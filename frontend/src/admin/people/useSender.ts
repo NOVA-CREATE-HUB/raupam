@@ -8,6 +8,8 @@ export interface Outgoing {
   recipients: string[]
   subject: string
   message: string
+  /** An announcement, which the server keeps from people who left or are under 18, however short the list. */
+  broadcast?: boolean
 }
 
 export const BATCH = 100
@@ -31,7 +33,7 @@ export function useSender() {
   const attempt = useRef({ content: '', keys: [] as string[] })
   const [progress, setProgress] = useState<{ batch: number; batches: number }>()
 
-  const send = useCallback(async ({ channel, recipients, subject, message }: Outgoing): Promise<Tally> => {
+  const send = useCallback(async ({ channel, recipients, subject, message, broadcast }: Outgoing): Promise<Tally> => {
     const content = JSON.stringify([channel, recipients, subject, message])
     const batches = Math.ceil(recipients.length / BATCH)
     if (attempt.current.content !== content) {
@@ -41,7 +43,7 @@ export function useSender() {
     try {
       for (const [i, idempotency_key] of attempt.current.keys.entries()) {
         setProgress({ batch: i + 1, batches })
-        const body = { recipients: recipients.slice(i * BATCH, (i + 1) * BATCH), message, idempotency_key }
+        const body = { recipients: recipients.slice(i * BATCH, (i + 1) * BATCH), message, idempotency_key, broadcast }
         const tally = await api.post<Tally>(`/comms/send-${channel}`, channel === 'email' ? { ...body, subject } : body)
         for (const state of Object.keys(total) as (keyof Tally)[]) total[state] += tally[state]
       }

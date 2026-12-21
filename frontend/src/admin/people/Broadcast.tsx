@@ -88,7 +88,7 @@ export function Broadcast({ onSeeLog, onSending }: BroadcastProps) {
     setProblem('')
     setResult(undefined)
     try {
-      const tally = await send({ ...draft, recipients: [...selected] })
+      const tally = await send({ ...draft, recipients: [...selected], broadcast: true })
       setResult({ tally, channel: draft.channel })
       if (tally.failed === 0 && delivered(tally)) {
         form.reset({ channel: draft.channel, subject: '', message: '' })

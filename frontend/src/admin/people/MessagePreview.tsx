@@ -2,7 +2,7 @@ import { useSettings } from '../../lib/settings'
 import { SmsCount } from './SmsCount'
 import type { Channel } from './useSender'
 
-/** What the person receiving it will see. Follows the layout in backend/src/services/email.ts. */
+/** What the person receiving it will see. Follows the layout in backend/src/services/templates.ts. */
 export function MessagePreview({ channel, subject, message }: { channel: Channel; subject: string; message: string }) {
   const { brand } = useSettings().settings
   if (channel === 'sms')
@@ -26,9 +26,7 @@ export function MessagePreview({ channel, subject, message }: { channel: Channel
             </p>
           ))}
         </div>
-        <p className="border-t px-5 py-4 text-xs text-muted">
-          {brand.full_name}, {brand.strapline}
-        </p>
+        <p className="border-t px-5 py-4 text-xs text-muted">{[brand.full_name, brand.strapline].filter(Boolean).join(', ')}</p>
       </div>
     </div>
   )

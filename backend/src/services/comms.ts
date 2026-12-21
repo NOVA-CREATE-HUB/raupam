@@ -43,6 +43,8 @@ interface Broadcast {
   recipients: string[]
   message: string
   key: string
+  /** Not a reply, even when it goes to one person. */
+  broadcast?: boolean
   actor: Profile
 }
 
@@ -297,22 +299,23 @@ export function createComms(store: Store, email: SendEmail, sms: SendSms) {
     // ------------------------------------------------------ messages from staff
 
     /** Leaves out people who unsubscribed, except when replying to one person who wrote to us. */
-    async emailMany({ recipients, subject, message, key, actor }: Broadcast & { subject: string }): Promise<Tally> {
+    async emailMany({ recipients, subject, message, key, broadcast, actor }: Broadcast & { subject: string }): Promise<Tally> {
       const voice = await readAdminSettings(store)
+      const toMany = broadcast || recipients.length > 1
       const isReply = async (address: string) =>
-        recipients.length === 1 && (await store.count('submissions', { where: { email: address } })) > 0
+        !toMany && (await store.count('submissions', { where: { email: address } })) > 0
       return inTurn(recipients, async (address) => {
         const subscriber = await subscriberFor(address)
         if (subscriber?.status === 'unsubscribed' && !(await isReply(address))) return { status: 'skipped' }
         // A message to many people is never sent to somebody under 18. A reply to one person is.
-        if (recipients.length > 1 && (await isMinor({ email: address }))) return { status: 'skipped' }
+        if (toMany && (await isMinor({ email: address }))) return { status: 'skipped' }
         const link = subscriber?.status === 'subscribed' ? templates.unsubscribeUrl(subscriber.unsubscribe_token) : undefined
         return deliverEmail(address, templates.staffMessage(voice, subject, message, link), { event: 'manual', key, actor }, link)
       })
     },
 
     /** Leaves out people whose latest message did not agree to texts, even for a single reply. */
-    async smsMany({ recipients, message, key, actor }: Broadcast): Promise<Tally> {
+    async smsMany({ recipients, message, key, broadcast, actor }: Broadcast): Promise<Tally> {
       const allowed: string[] = []
       for (const phone of recipients) {
         const { rows } = await store.list('submissions', {
@@ -320,7 +323,7 @@ export function createComms(store: Store, email: SendEmail, sms: SendSms) {
           order: [{ column: 'created_at', ascending: false }],
           limit: 1,
         })
-        const minor = recipients.length > 1 && (await isMinor({ phone }))
+        const minor = (broadcast || recipients.length > 1) && (await isMinor({ phone }))
         if ((!rows[0] || rows[0].sms_consent) && !minor) allowed.push(phone)
       }
       const subject = recipients.length > 1 ? 'Text to several people' : 'Text to one person'

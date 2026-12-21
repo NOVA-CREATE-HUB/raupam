@@ -13,8 +13,12 @@ const recipients = z
   .min(1, 'Add at least one person')
   .max(100, 'Send to at most 100 people at a time')
 
+/** Set for an announcement. One that comes down to a single person is still not a reply to them. */
+const broadcast = z.boolean().default(false)
+
 const emailSchema = z.object({
   recipients,
+  broadcast,
   subject: z.string().trim().min(1, 'Add a subject').max(150, 'Use at most 150 characters'),
   message: z.string().trim().min(1, 'Write a message').max(10_000, 'Use at most 10,000 characters'),
   idempotency_key: z.uuid(),
@@ -22,6 +26,7 @@ const emailSchema = z.object({
 
 const smsSchema = z.object({
   recipients,
+  broadcast,
   message: z.string().trim().min(1, 'Write a message').max(480, 'Use at most 480 characters'),
   idempotency_key: z.uuid(),
 })
@@ -60,18 +65,18 @@ export function commsController({ store, comms }: Context) {
   }
 
   const sendEmail: RequestHandler = async (req, res) => {
-    const { idempotency_key: key, subject, message, ...input } = emailSchema.parse(req.body)
+    const { idempotency_key: key, subject, message, broadcast, ...input } = emailSchema.parse(req.body)
     const to = clean(input.recipients, (value) => emailAddress.safeParse(value).data ?? null, 'email address')
-    const tally = await comms.emailMany({ recipients: to, subject, message, key, actor: req.staff! })
-    await note(req.staff!, 'Email', tally)
+    const tally = await comms.emailMany({ recipients: to, subject, message, key, broadcast, actor: req.staff! })
+    await note(req.staff!, 'an email', tally)
     res.json(tally)
   }
 
   const sendSms: RequestHandler = async (req, res) => {
-    const { idempotency_key: key, message, ...input } = smsSchema.parse(req.body)
+    const { idempotency_key: key, message, broadcast, ...input } = smsSchema.parse(req.body)
     const to = clean(input.recipients, normalisePhone, 'phone number')
-    const tally = await comms.smsMany({ recipients: to, message, key, actor: req.staff! })
-    await note(req.staff!, 'Text message', tally)
+    const tally = await comms.smsMany({ recipients: to, message, key, broadcast, actor: req.staff! })
+    await note(req.staff!, 'a text', tally)
     res.json(tally)
   }
 
