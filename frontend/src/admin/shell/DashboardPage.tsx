@@ -76,7 +76,7 @@ function nowCards(stats: Stats, admin: boolean, own: { drafts?: number; pending?
       label: stats.subscribers === 1 ? 'Subscriber' : 'Subscribers',
       value: stats.subscribers,
       note: 'On the email list',
-      to: '/admin/subscribers',
+      to: '/admin/subscribers?status=subscribed',
     },
   ]
 }

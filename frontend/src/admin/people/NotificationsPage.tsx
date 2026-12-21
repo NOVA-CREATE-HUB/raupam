@@ -2,14 +2,15 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../ui'
 import { Broadcast } from './Broadcast'
+import { oneOf } from './data'
 import { DeliveryLog } from './DeliveryLog'
 import { Tabs } from './Tabs'
 
 export default function NotificationsPage() {
   const [params, setParams] = useSearchParams()
   const [sending, setSending] = useState(false)
-  const channel = params.get('channel') ?? ''
-  const status = params.get('status') ?? ''
+  const channel = oneOf(params.get('channel'), ['email', 'sms'])
+  const status = oneOf(params.get('status'), ['sent', 'simulated', 'failed', 'pending'])
   // A link that names a status or channel, such as the dashboard's, is about the log.
   const view = params.get('view') === 'log' || channel || status ? 'log' : 'send'
 
