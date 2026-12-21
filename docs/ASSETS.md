@@ -41,7 +41,7 @@ The site's brown, rust, orange, yellow, green and gold were measured from the su
 
 The cloth patterns on the site are drawn by code written for this project, in the manner of kente. They are not copies of named traditional patterns.
 
-`frontend/public/grain.png` is a small texture laid over the public site. Its origin is not recorded in the repository, so confirm it before a real launch.
+`frontend/public/grain.png` is a small texture laid over the public site. It is seeded random noise, drawn for this project by `frontend/scripts/build-grain.mjs`.
 
 There are no stock photographs. No picture is presented as a photograph of RAU-PAM's work or people.
 

@@ -22,6 +22,17 @@ const SCENE_ALT =
   'The mural on a wall: two silhouetted figures clasp hands inside a heart of woven kente cloth.'
 const SAMPLE_NOTE = '*This entry is sample content. It shows how the page works and will be replaced once RAU-PAM confirms its programmes.*'
 
+/** What to look at in each gallery picture. The descriptions for people who cannot see them are separate. */
+const LOOK_FOR: Record<string, string> = {
+  'the-whole-wall': 'Read it from the outside in: two figures, the cloth between them, the map behind their hands, and the words along the bottom.',
+  'one-grip': 'Follow the orange outline and the green one. They cross so often that the grip reads as one shape.',
+  'over-and-under': 'Each band passes over one strip and under the next, so no single strip lies on top all the way round.',
+  'facing-across': 'Edged in orange, with its head level with the other figure’s. Neither one looks down.',
+  'where-the-strips-meet': 'At the foot of the heart the patterns change and the strips lock together, like the seams in a woven cloth.',
+  'paint-and-brick': 'Where the paint stops, bare brick takes over. The word Love sits right at the edge.',
+  'no-borders-drawn': 'The continent is one gold shape. Madagascar is there; country borders are not.',
+}
+
 /** Clearly marked sample entries. They describe ideas and the artwork, never claims about RAU-PAM. */
 const items: Seed[] = [
   {
@@ -79,7 +90,7 @@ const items: Seed[] = [
   ).map(
     ([slug, title, image, alt, category, tags], i): Seed => ({
       slug, type: 'gallery', title, category, tags: [...tags], sort_order: i, is_sample: false,
-      summary: alt, image_url: art(image), image_alt: alt,
+      summary: LOOK_FOR[slug], image_url: art(image), image_alt: alt,
     }),
   ),
   {

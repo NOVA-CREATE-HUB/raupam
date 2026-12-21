@@ -324,7 +324,7 @@ That is the idea carried in the name. **Real African Union** is about people bef
   join: {
     heading: 'Add your thread',
     intro:
-      'Write to us, offer your time or make a pledge. Every message adds one strip to the cloth on this page. Only the colour of your strip is public, never your details.',
+      'Contact us here. Ask a question, offer your time or make a pledge. Every message adds one strip to the cloth on this page. Only the colour of your strip is public, never your details.',
     categories: ['Pledge for unity', 'Volunteer', 'Partnership', 'General enquiry'],
   },
   contact: { email: '', phone: '', address: '' },
