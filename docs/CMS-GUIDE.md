@@ -142,11 +142,11 @@ Emails always use the site's light colours, whatever you choose for the dark loo
    - **Main image**: choose a picture. Then fill in **What the image shows**. This is read aloud to people who cannot see it, so say what is in the picture.
    - **Categories and tags** (publications, library items and pages): tick the ones that fit. Type in the box to find one. Administrators can type a new name there to add it.
    - **Date and place** (programmes): when and where, if you have them. You type the time in your own time zone, which is shown under the field. The site shows it in Accra time (GMT).
-   - **Video or document**: a file from the library, or a YouTube or Vimeo address.
-   - **In lists**: **Featured** puts the item before the others in its list. Programmes and library items have it. Publications are listed by date and have the flagship instead. **Sample** marks the item as an example, not real news.
+   - **Video or document**: a file from the library, or a YouTube or Vimeo address. Any address from their **Share** buttons works, Shorts and unlisted Vimeo films included.
+   - **In lists**: **Featured** puts the item before the others in its list. Programmes and library items have it. Publications are listed by date, the newest first, and have the flagship instead. **Sample** marks the item as an example, not real news.
    - **Search and sharing**: the title and description for search results, if you want them to differ.
 5. Select **Save draft**. Nobody outside the team can see a draft. A draft always saves, even when a part is not finished yet.
-6. Select **Preview** to see how it will look, as you type. You can switch between **Phone** and **Desktop**. **Saved version** opens the last saved version in a new tab.
+6. Select **Preview** to see how it will look, as you type. You can switch between **Phone** and **Desktop**. **Saved version** opens the last saved version in a new tab. An entry without a page of its own, such as a ritual or a chapter, is shown in its place among the others.
 7. Select **Publish**. It is on the site at once. A green note says that it is live. Select **View on site** to check it.
 
 If something is missing, publishing stops and the CMS says what and where, for example a picture without a description in a named section. Fix it and select **Publish** again.
@@ -182,7 +182,7 @@ Open **Our work** in the menu, then choose a list. These lists already have thei
 2. Change the text. In a list of short lines, such as **Core structures**, press Enter to add the next line. Hold Alt and press an arrow key to move a line. Press Backspace in an empty line to remove it.
 3. Select **Publish changes**. Editors cannot change published entries: see [ask for approval](#ask-for-approval).
 
-**Change the order.** Pillars follow their **Number**, from 1 to 12. In the other lists, administrators use the arrows beside each entry. The new order is saved at once.
+**Change the order.** Pillars follow their **Number**, from 1 to 12. In the other lists, administrators sort by **Order on site** and use the arrows beside each entry. The new order is saved at once. Featured entries always come first, so the arrows do not move an entry past them. With a search or filter on, the entries found change places among themselves and the others stay where they are.
 
 Each pillar has a page of its own. The other kinds are shown on the page **Our work**, so they have no picture and no search settings.
 
@@ -294,7 +294,7 @@ Open **Media**.
 
 **Add files.** Select **Upload files**, or drag files onto the page. You can add JPG, PNG, WebP, GIF, AVIF, MP4, WebM and PDF files up to 25 MB each. Large pictures are made smaller for you.
 
-**Describe a picture.** Select it, fill in **Alt text**, and select **Save details**. You can also add a title, a credit and a folder. Editors can upload files but cannot change their details.
+**Describe a picture.** Select it, fill in **Alt text**, and select **Save details**. You can also add a title, a credit and a folder. The credit is for the team: the site does not show it. Editors can upload files but cannot change their details.
 
 **Delete a file.** Select it, then **Delete this file**, then **Delete file**. If the file is still used in content or in Settings, the CMS refuses and tells you where. Remove it there first.
 
@@ -308,7 +308,8 @@ When you choose a picture for content or Settings, you can also select **Or past
 
 Open **Categories and tags**. Categories are broad groups. Tags are smaller topics.
 
-- **Add one:** select **Add**, fill in the **Name**, and select **Add category** or **Add tag**.
+- **Add one:** select **Add**, fill in the **Name**, and select **Add category** or **Add tag**. A category's description is for the team: the site does not show it.
+- **On the site:** publications and library items show their categories and tags, and visitors can filter the Publications page and each Library tab by category.
 - **Change one:** select the edit button beside it, make the change, and select **Save**.
 - **Delete one:** select the delete button beside it. If it is in use, choose another one to move its items to, then select **Move and delete**.
 
