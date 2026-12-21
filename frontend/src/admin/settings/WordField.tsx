@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react'
 import { useRef, type ReactNode } from 'react'
 import { maxLength, type Word } from '../../../../backend/src/shared/words'
 import { Input, Textarea } from '../../components/ui/Field'
+import { LinkField } from '../ui/LinkField'
 
 interface WordFieldProps {
   word: Word
@@ -36,7 +37,9 @@ export function WordField({ word, value, onChange, error, children }: WordFieldP
   const common = { label: word.label, value, hint: hint || undefined, error }
   return (
     <div ref={row} className={word.long ? 'col-span-full' : ''}>
-      {word.long ? (
+      {word.link ? (
+        <LinkField {...common} hides onChange={onChange} />
+      ) : word.long ? (
         <Textarea {...common} rows={2} className="field-sizing-content" onChange={(event) => onChange(event.target.value)} />
       ) : (
         <Input {...common} onChange={(event) => onChange(event.target.value)} />

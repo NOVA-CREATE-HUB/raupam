@@ -85,7 +85,7 @@ export function HomeHero() {
           {hero.mission && <p className="font-display not-first:mt-5 not-first:border-t not-first:border-gold not-first:pt-5 text-2xl leading-snug">{hero.mission}</p>}
         </div>
         <div className={`flex flex-col gap-3 px-5 sm:flex-row sm:items-start md:justify-end md:px-0 xl:col-start-3 xl:row-start-1 ${level} xl:flex-col xl:items-stretch 2xl:ml-auto 2xl:w-60`}>
-          <ButtonLink to={hero.primary_href}>{hero.primary_label}</ButtonLink>
+          {hero.primary_label && <ButtonLink to={hero.primary_href}>{hero.primary_label}</ButtonLink>}
           {hero.secondary_label && (
             <ButtonLink to={hero.secondary_href} variant="outline">
               {hero.secondary_label}

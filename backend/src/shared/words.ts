@@ -15,6 +15,8 @@ export interface Word {
   hint?: string
   /** Names that may be written in braces, such as {name}. */
   vars?: readonly string[]
+  /** An address, chosen like the links of the menu. */
+  link?: true
 }
 
 export interface WordGroup {
@@ -73,7 +75,7 @@ export const WORDS = {
   'about.contents_label': { label: 'Name of the list of parts', value: 'On this page', hint: 'Read out by screen readers.' },
   'about.mandate_heading': { label: 'Mandate heading', value: 'Our mandate' },
   'about.roles_lead': { label: 'Line before the four roles', value: '', optional: true, hint: 'The mandate text above usually leads into the roles already. Fill this only if it does not.' },
-  'about.constitution_link': { label: 'Link to the Constitution', value: 'Read the Constitution' },
+  'about.constitution_link': { label: 'Link to the Constitution', value: 'Read the Constitution', optional: true, hint: 'Opens the page chosen under Footer and newsletter. Hidden while that page is not public.' },
   'about.shift_heading': { label: 'Shift heading', value: 'The shift we make' },
   'about.shift_from': { label: 'Shift: first column', value: 'From' },
   'about.shift_to': { label: 'Shift: second column', value: 'To' },
@@ -254,7 +256,7 @@ export const WORDS = {
   'join.message_label': { label: 'Message field', value: 'Your message' },
   'join.button': { label: 'Send button', value: 'Send' },
   'join.privacy': { label: 'Note under the button', value: 'We store what you send so that somebody can reply, and only administrators can read it.', long: true },
-  'join.privacy_link': { label: 'Privacy link', value: 'How your details are used', hint: 'Opens the page named under Footer and newsletter, Address of the privacy page.' },
+  'join.privacy_link': { label: 'Privacy link', value: 'How your details are used', hint: 'Opens the page chosen under Footer and newsletter, Page about privacy.' },
   'join.count': { label: 'Under the cloth', value: '{strips} so far. Every message adds one.', vars: ['strips'], hint: '{strips} becomes “12 strips”.' },
   'join.count_loading': { label: 'Under the cloth, while it loads', value: 'Fetching the cloth…' },
   'join.count_failed': { label: 'Under the cloth, when it does not load', value: 'The cloth did not load. You can still write to us.', long: true },
@@ -317,9 +319,10 @@ export const WORDS = {
   'footer.news_thanks': { label: 'After signing up', value: 'Thank you. Your address is on the list. Every email has a link to leave it.', long: true },
   'footer.copyright': { label: 'Copyright line', value: '© {year} {name}', vars: ['year', 'name'], optional: true },
   'footer.sections_label': { label: 'Name of the footer links', value: 'Site sections', hint: 'Read out by screen readers.' },
-  'footer.constitution_link': { label: 'Link to the Constitution', value: 'Constitution', hint: 'Always in the footer, at /constitution.' },
+  'footer.constitution_link': { label: 'Link to the Constitution', value: 'Constitution', optional: true, hint: 'Hidden while the page is not public.' },
+  'footer.constitution_path': { label: 'Page of the Constitution', value: '/constitution', link: true, hint: 'The About page links to it too.' },
   'footer.privacy_link': { label: 'Link to the privacy page', value: 'How your details are used', optional: true, hint: 'Leave empty to hide it.' },
-  'footer.privacy_path': { label: 'Address of the privacy page', value: '/privacy', hint: 'A page under Content, such as /privacy. The join form links to it too.' },
+  'footer.privacy_path': { label: 'Page about privacy', value: '/privacy', link: true, hint: 'The join form links to it too.' },
   'footer.staff_link': { label: 'Link to the CMS', value: 'Staff sign in', optional: true, hint: 'Leave empty to hide it. The CMS stays at /admin.' },
 
   'unsubscribe.ask_heading': { label: 'Question', value: 'Stop our emails?' },
@@ -386,6 +389,7 @@ export const maxLength = (word: Word) => (word.long ? 800 : 120)
 /** Says what is wrong with a new wording, or nothing. */
 export function wordProblem(word: Word, text: string): string | undefined {
   if (!text.trim()) return word.optional ? undefined : 'Write something here'
+  if (word.link && !/^(\/(?!\/)|https:\/\/[^/\s]+)\S*$/.test(text.trim())) return 'Use a page such as /privacy, or a full https:// address'
   if (text.length > maxLength(word)) return `Use ${maxLength(word)} characters or fewer`
   const unknown = [...text.matchAll(/\{(\w*)\}/g)].find(([, name]) => !word.vars?.includes(name!))
   if (unknown) return word.vars ? `${unknown[0]} is not available here. You can use ${word.vars.map((name) => `{${name}}`).join(', ')}` : `${unknown[0]} is not available here`

@@ -13,6 +13,7 @@ import { PILLAR_LINKED, type Kind } from '../shared/kinds.js'
 import { recordActivity } from './activity.js'
 import { EMAIL_KEY_LIFE_MS, type Comms } from './comms.js'
 import { checkDetails, readDetails } from './details.js'
+import { followMove, RESERVED } from './links.js'
 import { slugify } from './slug.js'
 
 export interface Term {
@@ -56,13 +57,6 @@ export type ContentQuery = Omit<Query<ContentItem>, 'linked' | 'search' | 'detai
   /** For visitors: a pillar is only named, or matched, when it is published. */
   visitor?: boolean
 }
-
-/** Addresses the public site already uses, so a CMS page cannot take them. */
-const RESERVED = new Set([
-  'story', 'initiatives', 'updates', 'gallery', 'join', 'unsubscribe', 'admin', 'preview',
-  'about', 'work', 'programmes', 'publications', 'library',
-  'api', 'uploads', 'images', 'assets', 'fonts', 'robots', 'sitemap',
-])
 
 const EDITOR_STATUSES: ContentStatus[] = ['draft', 'pending']
 const ID_CHUNK = 100 // Keeps a Supabase request address under 8 KB.
@@ -460,6 +454,7 @@ export function createContentService(store: Store, comms: Comms) {
       if (!after) continue
       await saveLinks(id, { category_ids, tag_ids })
       await keepOneFlagship(after)
+      await followMove(store, before, after, actor)
       await finish(before, after, actor)
       return after
     }
