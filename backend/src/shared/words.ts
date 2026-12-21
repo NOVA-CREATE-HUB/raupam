@@ -44,7 +44,8 @@ export const WORD_GROUPS = {
   missing: { title: 'Page not found', path: '/no-such-page' },
 } as const satisfies Record<string, WordGroup>
 
-const SEARCH = 'An entry for this page under Search and sharing goes before it.'
+const SEARCH = 'An entry for this page under Search and sharing goes before it. Left empty, the general description there is used.'
+const LEVEL = 'The chapter finder on the join page uses it too.'
 
 export const WORDS = {
   'home.sketch_label': { label: 'Label under the first picture', value: 'Chalk sketch' },
@@ -180,9 +181,9 @@ export const WORDS = {
   'programmes.all_pillars': { label: 'Filter that shows every pillar', value: 'All pillars' },
   'programmes.all_levels': { label: 'Filter that shows every level', value: 'All levels' },
   'programmes.level_continental': { label: 'Continental level', value: 'Continental' },
-  'programmes.level_national': { label: 'National level', value: 'National' },
-  'programmes.level_campus': { label: 'Campus level', value: 'Campus' },
-  'programmes.level_high_school': { label: 'High-school level', value: 'High school' },
+  'programmes.level_national': { label: 'National level', value: 'National', hint: LEVEL },
+  'programmes.level_campus': { label: 'Campus level', value: 'Campus', hint: LEVEL },
+  'programmes.level_high_school': { label: 'High-school level', value: 'High school', hint: LEVEL },
   'programmes.showing': { label: 'How many are shown', value: 'Showing {shown} of {total}', vars: ['shown', 'total'] },
   'programmes.no_pillar': { label: 'Group of programmes without a pillar', value: 'Across the pillars' },
   'programmes.empty': { label: 'When there is nothing to show', value: 'Programmes will be listed here as they are confirmed.', long: true },
@@ -263,8 +264,11 @@ export const WORDS = {
   'join.message_label': { label: 'Message field', value: 'Your message' },
   'join.button': { label: 'Send button', value: 'Send' },
   'join.privacy': { label: 'Note under the button', value: 'We store what you send so that somebody can reply, and only administrators can read it.', long: true },
-  'join.privacy_link': { label: 'Privacy link', value: 'How your details are used', hint: 'Opens the page chosen under Footer and newsletter, Page about privacy.' },
+  'join.privacy_link': { label: 'Privacy link', value: 'How your details are used', optional: true, hint: 'Opens the page chosen under Footer and newsletter, Page about privacy. Hidden while that page is not public.' },
   'join.count': { label: 'Under the cloth', value: '{strips} so far. Every message adds one.', vars: ['strips'], hint: '{strips} becomes “12 strips”.' },
+  'join.strips_one': { label: 'One strip', value: '{count} strip', vars: ['count'] },
+  'join.strips_many': { label: 'More strips', value: '{count} strips', vars: ['count'] },
+  'join.cloth_label': { label: 'Name of the cloth, read out by screen readers', value: 'A woven cloth: {strips} so far.', vars: ['strips'] },
   'join.count_loading': { label: 'Under the cloth, while it loads', value: 'Fetching the cloth…' },
   'join.count_failed': { label: 'Under the cloth, when it does not load', value: 'The cloth did not load. You can still write to us.', long: true },
   'join.count_retry': { label: 'Button to load the cloth again', value: 'Load it again' },
@@ -272,6 +276,7 @@ export const WORDS = {
   'join.thanks': { label: 'Thank you, to everybody else', value: 'Thank you, {name}. Your strip is joining the others.', long: true, vars: ['name'] },
   'join.thanks_next': { label: 'What happens next', value: 'Your request is with the RAU-PAM Secretariat, who can reply to you at {email}.', long: true, vars: ['email'] },
   'join.thanks_private': { label: 'Privacy reminder', value: 'The strip carries your colours and nothing else. Your name and your words stay private.', long: true, optional: true },
+  'join.kept': { label: 'After a problem with sending', value: 'What you typed is still here.', optional: true, hint: 'Follows the sentence that says what went wrong.' },
   'join.again': { label: 'Button to write again', value: 'Send another request' },
   'join.contact_heading': { label: 'Contact details heading', value: 'Write to the Secretariat' },
   'join.contact_email': { label: 'Email label', value: 'Email' },
@@ -311,9 +316,9 @@ export const WORDS = {
   'join.chapters_contact': { label: 'Chapter finder: contact label', value: 'Contact' },
 
   'item.when': { label: 'Date of an event', value: 'When' },
+  'item.event_time': { label: 'How the date of an event is written', value: '{date}, {time} in Accra (GMT)', vars: ['date', 'time'], hint: 'The time is always the one in Ghana.' },
   'item.where': { label: 'Place', value: 'Where' },
-  'item.category': { label: 'Category', value: 'Category' },
-  'item.published': { label: 'Date published', value: 'Published' },
+  'item.category': { label: 'Categories', value: 'Category' },
   'item.tagged': { label: 'Tags', value: 'Tagged {tags}', vars: ['tags'] },
   'item.sample': { label: 'Mark on sample entries', value: 'Sample' },
   'item.document': { label: 'Document button', value: 'Download the document' },
@@ -373,6 +378,8 @@ export const MESSAGES = {
   'welcome.heading': { label: 'Heading', value: 'You are on the list' },
   'welcome.body': { label: 'Text', value: 'Thank you for subscribing. We will write when there is something worth reading.', long: true, vars: ['site'] },
   'welcome.note': { label: 'Small print', value: 'If this was not you, use the link below and we will not write again.', long: true, optional: true },
+  'welcome.leave': { label: 'Last line', value: 'You asked for these emails.', optional: true, hint: 'At the foot of every email to subscribers, in front of the link out.' },
+  'welcome.leave_link': { label: 'Link to stop the emails', value: 'Unsubscribe', hint: 'At the foot of every email to subscribers.' },
   'announce.body': { label: 'Text when an item has no summary', value: 'There is something new from {site}.', long: true, vars: ['site'] },
   'announce.button': { label: 'Button', value: 'Read more' },
   'alert.subject': { label: 'Email subject and heading', value: 'New message: {category}', vars: ['category'] },

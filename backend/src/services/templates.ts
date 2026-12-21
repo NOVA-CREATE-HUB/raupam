@@ -54,7 +54,7 @@ interface Layout {
   action?: { label: string; url: string }
   /** Small print under the message. */
   note?: string
-  unsubscribe?: string
+  unsubscribe?: { line: string; label: string; url: string }
 }
 
 /** Every email uses this one frame: a plain page, a light sheet, thin rules and flat colour, in the site's own light colours. */
@@ -63,7 +63,7 @@ function layout({ brand, theme }: Omit<Voice, 'messages'>, { subject: rawSubject
   const onButton = contrast(theme.accent, '#ffffff') >= 4.5 ? '#ffffff' : '#14100e'
   const signature = [brand.full_name, brand.strapline].filter(Boolean).join(', ')
 
-  const text = [heading, body, action && `${action.label}: ${action.url}`, note, signature, unsubscribe && `Unsubscribe: ${unsubscribe}`]
+  const text = [heading, body, action && `${action.label}: ${action.url}`, note, signature, unsubscribe && [unsubscribe.line, `${unsubscribe.label}: ${unsubscribe.url}`].filter(Boolean).join('\n')]
     .filter(Boolean)
     .join('\n\n')
 
@@ -88,7 +88,7 @@ ${row(
   `padding:22px 36px;border-top:1px solid ${theme.line};font:13px/1.6 ${SANS};color:${theme.muted}`,
   escapeHtml(signature) +
     (unsubscribe
-      ? `<br>You asked for these emails. <a href="${escapeHtml(unsubscribe)}" style="color:${theme.ink};text-decoration:underline">Unsubscribe</a>`
+      ? `<br>${escapeHtml(unsubscribe.line)} <a href="${escapeHtml(unsubscribe.url)}" style="color:${theme.ink};text-decoration:underline">${escapeHtml(unsubscribe.label)}</a>`
       : ''),
 )}
 </table></td></tr></table></body></html>`
@@ -122,6 +122,9 @@ export const submissionAlert = ({ brand, theme, messages, join }: Voice, { full_
   })
 }
 
+/** The way out, at the foot of every email to subscribers. */
+const wayOut = (messages: Messages, url: string) => ({ line: messages['welcome.leave'], label: messages['welcome.leave_link'], url })
+
 export const publishAlert = ({ brand, theme, messages }: Voice, { title, summary }: ContentItem, url: string) =>
   layout({ brand, theme }, {
     subject: fill(messages['published.subject'], { title }),
@@ -137,7 +140,7 @@ export const announcement = ({ brand, theme, messages }: Voice, item: ContentIte
     image: item.image_url ? { url: siteUrl(item.image_url), alt: item.image_alt } : undefined,
     body: item.summary || fill(messages['announce.body'], { site: brand.name }),
     action: { label: messages['announce.button'], url },
-    unsubscribe,
+    unsubscribe: wayOut(messages, unsubscribe),
   })
 
 export const subscriberWelcome = ({ brand, theme, messages }: Voice, unsubscribe: string) =>
@@ -146,7 +149,7 @@ export const subscriberWelcome = ({ brand, theme, messages }: Voice, unsubscribe
     heading: messages['welcome.heading'],
     body: fill(messages['welcome.body'], { site: brand.name }),
     note: messages['welcome.note'],
-    unsubscribe,
+    unsubscribe: wayOut(messages, unsubscribe),
   })
 
 export const passwordReset = ({ brand, theme, messages }: Voice, url: string) =>
@@ -159,8 +162,8 @@ export const passwordReset = ({ brand, theme, messages }: Voice, url: string) =>
   })
 
 /** Whatever a member of staff wrote. */
-export const staffMessage = ({ brand, theme }: Omit<Voice, 'messages'>, subject: string, message: string, unsubscribe?: string) =>
-  layout({ brand, theme }, { subject, body: message, unsubscribe })
+export const staffMessage = ({ brand, theme, messages }: Voice, subject: string, message: string, unsubscribe?: string) =>
+  layout({ brand, theme }, { subject, body: message, unsubscribe: unsubscribe ? wayOut(messages, unsubscribe) : undefined })
 
 // ------------------------------------------------------------ text messages
 

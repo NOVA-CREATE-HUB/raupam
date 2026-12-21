@@ -27,6 +27,7 @@ const INSET = 'px-5 sm:px-10'
  */
 export function JoinPathways() {
   const words = useWords()
+  const strips = useStrips()
   const still = useStill()
   const options = usePathways()
   const navigate = useNavigate()
@@ -62,7 +63,7 @@ export function JoinPathways() {
       <section id="join" className="frame grid max-w-none gap-x-16 gap-y-14 py-16 md:py-24 lg:min-h-[calc(100svh-4.5rem)] lg:grid-cols-2 lg:items-center xl:gap-x-24">
         <Thanks sent={sent} first={total === 1} onAgain={() => navigate('/join')} />
         <div>
-          <JoinLoom threads={data?.threads ?? []} added={added} label={`A woven cloth, one strip for each request: ${strips(total)} so far.`} />
+          <JoinLoom threads={data?.threads ?? []} added={added} label={words('join.cloth_label', { strips: strips(total) })} />
           <Tally loaded={Boolean(data)} total={total} failed={Boolean(error)} retry={reload} />
         </div>
       </section>
@@ -165,10 +166,15 @@ function Rise({ children, className }: { children: ReactNode; className: string 
   )
 }
 
-const strips = (n: number) => `${n.toLocaleString('en-GB')} ${n === 1 ? 'strip' : 'strips'}`
+/** "12 strips", in the words of the CMS. */
+function useStrips() {
+  const words = useWords()
+  return (n: number) => words(n === 1 ? 'join.strips_one' : 'join.strips_many', { count: n.toLocaleString('en-GB') })
+}
 
 function Tally({ loaded, total, failed, retry }: { loaded: boolean; total: number; failed: boolean; retry: () => void }) {
   const words = useWords()
+  const strips = useStrips()
   if (failed)
     return (
       <p className="text-sm text-muted">

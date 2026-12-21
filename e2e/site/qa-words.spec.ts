@@ -1,17 +1,17 @@
-import type { Page } from '@playwright/test'
+import type { Page, Route } from '@playwright/test'
 import { WORDS } from '../../backend/src/shared/words'
+import { expect, test } from '../support/own'
 import { visit } from '../support/pages'
-import { expect, test } from '../support/test'
 
 /**
  * Every sentence of Settings, Site wording, is on the site. Each is given a mark of its own, and the
- * pages are read in every state they have. The marks are laid over the answer the page gets, so
- * nothing is saved and other tests do not see them.
+ * pages are read in every state they have. The marks are laid over the answer the page gets, and the
+ * content comes from a server of its own, so what other tests write is not seen here.
  */
 const KEYS = Object.keys(WORDS) as (keyof typeof WORDS)[]
 const markOf = (key: string) => `Mk${String(KEYS.indexOf(key as never)).padStart(3, '0')}k`
-/** An address, so it cannot carry a mark. It has a test of its own. */
-const ADDRESSES = ['footer.privacy_path']
+/** Addresses, so they cannot carry a mark. They have a test of their own. */
+const ADDRESSES = ['footer.privacy_path', 'footer.constitution_path']
 
 const marked = Object.fromEntries(
   Object.entries<{ value: string; vars?: readonly string[] }>(WORDS).map(([key, { value, vars = [] }]) => [
@@ -22,7 +22,7 @@ const marked = Object.fromEntries(
 
 type Item = Record<string, unknown> & { type: string; details: Record<string, unknown> }
 
-test('every sentence of the site wording shows somewhere on the site', async ({ openAs }) => {
+test('every sentence of the site wording shows somewhere on the site', async ({ openAs, own }) => {
   test.setTimeout(150_000)
   const seen = new Set<string>()
 
@@ -43,8 +43,13 @@ test('every sentence of the site wording shows somewhere on the site', async ({ 
   const settings = { change: (_: Record<string, any>) => {} }
   const content = { change: (items: Item[], _type: string) => items, fail: false }
   const page = await openAs(null)
+  /** What the server of this test answers. */
+  const answerTo = async (route: Route) => {
+    const { pathname, search } = new URL(route.request().url())
+    return (await route.fetch({ url: own.origin + pathname + search })).json()
+  }
   await page.route('**/api/site-settings', async (route) => {
-    const answer = await (await route.fetch()).json()
+    const answer = await answerTo(route)
     answer.words = marked
     answer.contact = { email: 'office@example.com', phone: '+233 24 123 4567', address: 'Accra' }
     answer.social = { links: [{ label: 'YouTube', url: 'https://youtube.com/@raupam' }] }
@@ -54,7 +59,7 @@ test('every sentence of the site wording shows somewhere on the site', async ({ 
   await page.route(/\/api\/content\?/, async (route) => {
     // An answer the site cannot read is a failure without an error in the console.
     if (content.fail) return route.fulfill({ body: 'not an answer' })
-    const answer = await (await route.fetch()).json()
+    const answer = await answerTo(route)
     const items = content.change(answer.items, new URL(route.request().url()).searchParams.get('type')!)
     await route.fulfill({ json: { items, count: items.length } })
   })
@@ -66,6 +71,8 @@ test('every sentence of the site wording shows somewhere on the site', async ({ 
 
   // Header, home and theme.
   await go('/')
+  await expect(page.getByRole('slider', { name: marked['emblem.slider'] })).toBeVisible()
+  await read(page)
   await page.getByRole('banner').getByRole('button', { name: marked['header.theme_dark'] }).click()
   await read(page)
   await page.setViewportSize({ width: 1050, height: 900 })
@@ -111,13 +118,22 @@ test('every sentence of the site wording shows somewhere on the site', async ({ 
   const kinds = ['position_paper', 'annual_report', 'policy_blueprint', 'congress_news', 'note']
   content.change = (items, type) => (type === 'story' ? Array.from({ length: 6 }, (_, i) => ({ ...items[i % items.length]!, id: `made-${i}`, details: { kind: kinds[i % 5], flagship: i === 0 } })) : items)
   await go('/publications')
+  await expect(page.getByRole('button', { name: marked['publications.board_pause'] })).toBeVisible()
+  await read(page)
   await page.getByRole('button', { name: marked['publications.board_pause'] }).click()
   await read(page)
   settings.change = (all) => (all.features.motion = false)
   await go('/publications')
+  await expect(page.getByRole('button', { name: marked['publications.board_next'] })).toBeVisible()
+  await read(page)
   settings.change = () => {}
   content.change = (items, type) => (type === 'story' ? items.map((item) => ({ ...item, details: { kind: 'note', flagship: false } })) : items)
   await go('/publications?type=congress_news')
+  const [first, second] = ['Schools', 'Roads'].map((name) => ({ id: name, slug: name.toLowerCase(), name }))
+  content.change = (items) => items.map((item, i) => ({ ...item, categories: [i % 2 ? first : second], details: { ...item.details, kind: 'note', flagship: false } }))
+  await go('/publications?type=congress_news&category=roads')
+  content.change = (items) => items.map((item, i) => ({ ...item, categories: [i % 2 ? first : second], details: { collection: 'mural' } }))
+  await go('/library?tab=mural')
   content.change = empty
   await go('/publications')
   content.change = (items) => items
@@ -139,9 +155,14 @@ test('every sentence of the site wording shows somewhere on the site', async ({ 
 
   // One work of each kind, by itself.
   const asItem = (path: string, change: Record<string, unknown>) =>
-    page.route(`**/api/content/${path}`, async (route) => route.fulfill({ json: { ...(await (await route.fetch()).json()), ...change } }))
+    page.route(`**/api/content/${path}`, async (route) => route.fulfill({ json: { ...(await answerTo(route)), ...change } }))
   await asItem('leadership-academy', { event_date: '2027-01-05T10:00:00Z', location: 'Accra', media_url: 'https://example.com/a.pdf', details: { level: 'campus' } })
   await go('/programmes/leadership-academy')
+  const pillars = await (await page.request.get(`${own.origin}/api/content?type=pillar&limit=1`)).json()
+  await asItem('reading-the-emblem', { pillar_id: pillars.items[0].id })
+  await go('/publications/reading-the-emblem')
+  await asItem('constitution', { categories: [first], tags: [second] })
+  await go('/constitution')
   await asItem('leadership-academy', { media_url: 'https://example.com/' })
   await go('/programmes/leadership-academy')
 
@@ -173,7 +194,8 @@ test('every sentence of the site wording shows somewhere on the site', async ({ 
     if (cloth === 'slow') await new Promise<void>((done) => (release = done))
     await route.fulfill({ json: { total, threads: [] } })
   })
-  await page.route('**/api/submissions', (route) => route.fulfill({ status: 201, json: { thread: { seed: 7, category: 1 } } }))
+  let sent = false
+  await page.route('**/api/submissions', (route) => route.fulfill(sent ? { status: 201, json: { thread: { seed: 7, category: 1 } } } : { body: 'not an answer' }))
   for (const [state, count] of [['ok', 0], ['slow', 4], ['broken', 0]] as const) {
     total = count
     cloth = state
@@ -183,6 +205,12 @@ test('every sentence of the site wording shows somewhere on the site', async ({ 
       await form.getByLabel(marked[`join.${key}_label`]!, { exact: true }).fill(value)
     await form.getByLabel(marked['join.email_label']!, { exact: true }).fill('ama@example.com')
     await form.getByLabel(marked['join.consent_label']!).check()
+    if (!sent) {
+      await form.getByRole('button', { name: marked['join.button'] }).click()
+      await expect(form.getByRole('alert').filter({ hasText: marked['join.kept'] })).toBeVisible()
+      await read(page)
+      sent = true
+    }
     await form.getByRole('button', { name: marked['join.button'] }).click()
     await expect(page.getByRole('button', { name: marked['join.again'] })).toBeVisible()
     await read(page)

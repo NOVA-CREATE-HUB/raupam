@@ -68,7 +68,7 @@ export function MessageSample({ group, messages }: { group: MessageGroup; messag
               {email.leave && (
                 <>
                   <br />
-                  You asked for these emails. <span className="text-ink underline">Unsubscribe</span>
+                  {messages['welcome.leave']} <span className="text-ink underline">{messages['welcome.leave_link']}</span>
                 </>
               )}
             </p>

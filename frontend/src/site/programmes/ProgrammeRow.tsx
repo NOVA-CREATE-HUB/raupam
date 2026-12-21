@@ -46,7 +46,7 @@ export function ProgrammeRow({ item, compact = false, heading = 'h3' }: { item: 
                   <span className="font-semibold">{level}</span>
                 </span>
               )}
-              {item.event_date && <span className="text-muted">{formatEvent(item.event_date)}</span>}
+              {item.event_date && <span className="text-muted">{formatEvent(item.event_date, words)}</span>}
               {item.location && <span className="text-muted">{item.location}</span>}
               {item.is_sample && <SampleTag />}
             </p>

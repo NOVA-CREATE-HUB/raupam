@@ -132,7 +132,7 @@ export function PathwayForm({ option, form, onSent }: PathwayFormProps) {
         {errors.root && (
           <p id={`${ids}-root`} role="alert" tabIndex={-1} className="flex gap-2 text-sm font-medium outline-none">
             <TriangleAlert size={16} strokeWidth={2} aria-hidden="true" className="mt-0.5 shrink-0 text-accent" />
-            <span>{errors.root.message} What you typed is still here.</span>
+            <span>{errors.root.message} {words('join.kept')}</span>
           </p>
         )}
         <Button type="submit" busy={isSubmitting} className="min-h-13 px-9 text-base max-sm:w-full">
