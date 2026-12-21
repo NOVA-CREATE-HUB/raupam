@@ -125,7 +125,7 @@ These are fixed. Changing them needs a developer.
 - The error messages on forms, such as the note under a field that was not filled in correctly.
 - The few messages shown when the site itself cannot load, such as "The site is not answering." or "This page did not open properly."
 - The choices in the lists of the join form, such as the tracks of the Leadership Academy and the levels of study.
-- The names of a few small buttons that only screen readers hear, such as the light and dark switch.
+- A few names that only screen readers hear, such as "Loading".
 - The CMS's own screens and labels.
 - The artwork layers of the emblem that comes apart on the home page. You can switch that effect off, and change the words beside each layer under **Site wording**, **Emblem, taken apart**.
 
@@ -279,10 +279,12 @@ Use a page for something that stays, such as "About this site".
 
 A new page is not in the menu by itself. An administrator adds it under **Settings**, **Navigation**.
 
-**Pages that others link to.** Change the text of these pages as you need, but do not delete them or change their address, or the links stop working:
+**Pages that others link to.** Change the text of these pages as you need:
 
-- **Constitution**, at `/constitution`. It is in the menu and at the foot of every page. It has the preamble only, until you add the rest.
+- **Constitution**, at `/constitution`. The menu, the foot of every page and the About page lead there. It has the preamble only, until you add the rest.
 - **How your details are used**, at `/privacy`. The join form and the foot of the site lead there. Keep it true: if you change what you do with people's details, change this page too.
+
+While such a page is not published, visitors do not see the links to it in the menu, on the buttons of the home opening and at the foot of the site. They return when you publish it. If you change its address, those links follow it. Links inside the text of other pages do not, and links that people have already shared to the old address stop working.
 
 Some addresses are used by the site itself, such as `/about` and `/join`. The CMS does not accept them for a page.
 
@@ -343,10 +345,10 @@ If somebody else saved the same section while you had it open, nothing is saved 
 
 **Other sections**
 
-- **Brand**: **Short name**, **Full name**, **Strapline**, **Tagline**, **Motto**, **Logo**, **Browser tab icon**, and **Theme for first-time visitors** (**Follow their device**, **Light** or **Dark**). The tagline and the motto are the two lines at the foot of every page. The strapline stands under the full name at the top of the site on wide screens, and at the end of emails. The logo shows at the top and at the foot.
+- **Brand**: **Short name**, **Full name**, **Strapline**, **Tagline**, **Motto**, **Logo**, **Browser tab icon**, and **Theme for first-time visitors** (**Follow their device**, **Light** or **Dark**). The tagline and the motto are the two lines at the foot of every page. The strapline stands under the full name at the top of the site on wide screens, at the foot of every page, and at the end of emails. The logo shows at the top and at the foot.
 - **Contact details**: **Email**, **Phone** and **Address**. Anything left empty stays hidden.
 - **Social links**: select **Add a link**, choose the **Network** and paste the **Address**.
-- **Search and sharing**: the **Title**, **Description** and **Sharing image** for the site, and different ones for single pages under **Single pages** (**Add a page**).
+- **Search and sharing**: the **Title**, **Description** and **Sharing image** for the site, and different ones for single pages under **Single pages** (**Add a page**). What you write under **Single pages** goes first, then the page's name and **Description for search engines** under **Site wording**, then the general description.
 
 ## Change the wording of the site
 
@@ -467,6 +469,8 @@ To send people straight to one pathway, link to `/join?path=chapter`, `/join?pat
 4. Select **Save navigation**.
 
 If the labels are too long to fit, the links that do not fit go into a **More** menu. Shorter labels keep them in view.
+
+A note beside a link says when no published page has its address. Visitors do not see that link until the page is published.
 
 ## Change the automatic emails and SMS
 

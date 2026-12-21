@@ -59,7 +59,7 @@ export const GROUPS: { heading: string; sections: Section[] }[] = [
     heading: 'Reach',
     sections: [
       section({ name: 'contact', title: 'Contact details', description: 'Shown on the join page and in the footer. Anything left empty stays hidden.', sitePath: '/join', fields: (form) => <ContactFields form={form} /> }),
-      section({ name: 'social', title: 'Social links', description: 'Links to your accounts, shown in the footer.', sitePath: '/', fields: (form) => <SocialFields form={form} /> }),
+      section({ name: 'social', title: 'Social links', description: 'Links to your accounts, shown in the footer and on the join page.', sitePath: '/', fields: (form) => <SocialFields form={form} /> }),
       section({ name: 'seo', title: 'Search and sharing', description: 'What search engines and messaging apps show for each page.', sitePath: '/', fields: (form) => <SeoFields form={form} /> }),
     ],
   },

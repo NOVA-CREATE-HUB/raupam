@@ -20,7 +20,7 @@ function Programme({ item }: { item: ContentItem }) {
   const number = pillar ? numberOf(pillar) : null
   const facts: FactRow[] = [
     [words('programmes.level'), levelName(detailsOf(item, 'initiative').level)],
-    [words('item.when'), item.event_date && formatEvent(item.event_date)],
+    [words('item.when'), item.event_date && formatEvent(item.event_date, words)],
     [words('item.where'), item.location],
   ]
   const kicker = pillar && (

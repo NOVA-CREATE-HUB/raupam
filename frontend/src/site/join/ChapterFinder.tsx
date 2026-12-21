@@ -6,6 +6,7 @@ import { Select } from '../../components/ui/Field'
 import { useSettings, useWords } from '../../lib/settings'
 import type { ContentItem, Page } from '../../lib/types'
 import { useApi } from '../../lib/useApi'
+import { useLevelName } from '../programmes/ProgrammeRow'
 import { SampleTag } from '../SectionParts'
 
 type Level = ChapterDetails['level']
@@ -16,6 +17,7 @@ const detailsOf = (item: ContentItem) => item.details as Partial<ChapterDetails>
 /** Published chapters, which visitors can narrow by level and country. */
 export function ChapterFinder() {
   const words = useWords()
+  const levelName = useLevelName()
   const { chapters_empty } = useSettings().settings.join
   const ids = useId()
   const { data, error, loading, reload } = useApi<Page<ContentItem>>('/content?type=chapter&limit=200')
@@ -62,7 +64,7 @@ export function ChapterFinder() {
                 <fieldset>
                   <legend className="text-sm font-semibold">{words('join.chapters_level')}</legend>
                   <div className="mt-2 flex flex-wrap gap-y-1">
-                    {[{ key: '' as const, label: words('join.chapters_all') }, ...LEVELS.map((key) => ({ key, label: CHAPTER_LEVELS[key] }))].map(({ key, label }) => {
+                    {[{ key: '' as const, label: words('join.chapters_all') }, ...LEVELS.map((key) => ({ key, label: levelName(key) }))].map(({ key, label }) => {
                       const count = key ? all.filter((item) => detailsOf(item).level === key).length : all.length
                       return (
                         <button
@@ -131,8 +133,9 @@ export function ChapterFinder() {
 
 function Chapter({ item }: { item: ContentItem }) {
   const words = useWords()
+  const levelName = useLevelName()
   const { level, country, contact_email } = detailsOf(item)
-  const facts = [level && CHAPTER_LEVELS[level], country].filter(Boolean)
+  const facts = [levelName(level), country].filter(Boolean)
   return (
     <li id={item.slug} className="flex scroll-mt-28 flex-col gap-3 parted pt-6 pb-10">
       {facts.length > 0 && <p className="text-sm font-semibold text-muted">{facts.join(' · ')}</p>}

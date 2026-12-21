@@ -10,12 +10,12 @@ import { usePictureRatio } from './GalleryImages'
 export default function AboutPage() {
   const { story, pictures, brand } = useSettings().settings
   const words = useWords()
-  usePageMeta(words('about.title'), words('about.description') || story.heading)
+  usePageMeta(words('about.title'), words('about.description'))
   const lampRatio = usePictureRatio(pictures.lamp_url, 1600 / 1097, [1, 2.4])
   const closing = words('about.closing_text')
 
   const parts = [
-    { id: 'mandate', title: words('about.mandate_heading'), shown: Boolean(story.intro || story.roles.length) },
+    { id: 'mandate', title: words('about.mandate_heading'), shown: Boolean(story.intro || story.roles.length || words('about.constitution_link')) },
     { id: 'shift', title: words('about.shift_heading'), shown: story.shift.length > 0 },
     { id: 'structure', title: words('about.structure_heading'), shown: story.structure.length > 0 },
     { id: 'pipeline', title: words('about.pipeline_heading'), shown: story.pipeline.length > 0 },

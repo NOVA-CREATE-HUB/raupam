@@ -29,6 +29,8 @@ export function Mandate({ story }: { story: Story }) {
   const words = useWords()
   const { brand } = useSettings().settings
   // Keeps the short name whole: a narrow column would otherwise break it at its hyphen.
+  const link = words('about.constitution_link')
+  if (!story.intro && !story.roles.length && !link) return null
   const intro = brand.name.includes('-') ? story.intro.replaceAll(brand.name, brand.name.replaceAll('-', '-\u2060')) : story.intro
   return (
     <AboutPart id="mandate" title={words('about.mandate_heading')}>
@@ -37,17 +39,17 @@ export function Mandate({ story }: { story: Story }) {
         <div className="mt-12">
           {words('about.roles_lead') && <p className="mb-5 text-sm font-semibold text-muted">{words('about.roles_lead')}</p>}
           <ul className="grid gap-px border-y bg-line sm:grid-cols-2">
-            {story.roles.map((role) => (
-              <li key={role} className="bg-bg py-6 sm:px-6 sm:py-8 sm:odd:pl-0">
+            {story.roles.map((role, index) => (
+              <li key={index} className="bg-bg py-6 sm:px-6 sm:py-8 sm:odd:pl-0">
                 <p className="font-display text-[1.65rem] leading-[1.15] text-balance">{role}</p>
               </li>
             ))}
           </ul>
         </div>
       )}
-      {words('about.constitution_link') && (
+      {link && (
         <SiteTextLink to={words('footer.constitution_path')} className="mt-8">
-          {words('about.constitution_link')}
+          {link}
         </SiteTextLink>
       )}
     </AboutPart>
@@ -65,8 +67,8 @@ export function Shift({ shift }: { shift: Story['shift'] }) {
         <span>{words('about.shift_to')}</span>
       </div>
       <ul className="border-b">
-        {shift.map(({ from, to }) => (
-          <li key={from + to} className="grid grid-cols-[1.75rem_1fr] items-baseline gap-x-3 gap-y-1 parted py-5 sm:grid-cols-[minmax(0,4fr)_2.5rem_minmax(0,6fr)] sm:gap-x-0 sm:py-6">
+        {shift.map(({ from, to }, index) => (
+          <li key={index} className="grid grid-cols-[1.75rem_1fr] items-baseline gap-x-3 gap-y-1 parted py-5 sm:grid-cols-[minmax(0,4fr)_2.5rem_minmax(0,6fr)] sm:gap-x-0 sm:py-6">
             <p className="text-lg text-muted max-sm:col-span-2">
               <span className="sr-only">{words('about.shift_from')}: </span>
               {from}
@@ -154,8 +156,8 @@ export function Pipeline({ pipeline, supports }: { pipeline: Story['pipeline']; 
         <div className="mt-14 border-t-2 border-gold pt-6 lg:mt-16">
           <h3 className="font-sans text-sm font-semibold text-muted">{words('about.supports_heading')}</h3>
           <ul className="mt-4 grid gap-x-10 gap-y-4 md:grid-cols-3">
-            {supports.map((support) => (
-              <li key={support} className="font-display text-2xl leading-snug">
+            {supports.map((support, index) => (
+              <li key={index} className="font-display text-2xl leading-snug">
                 {support}
               </li>
             ))}
@@ -172,8 +174,8 @@ export function Safeguards({ safeguards }: { safeguards: string[] }) {
   return (
     <AboutPart id="safeguards" title={words('about.safeguards_heading')}>
       <ul className="border-b">
-        {safeguards.map((safeguard) => (
-          <li key={safeguard} className="flex items-baseline gap-5 parted py-5">
+        {safeguards.map((safeguard, index) => (
+          <li key={index} className="flex items-baseline gap-5 parted py-5">
             <span aria-hidden="true" className="size-2 shrink-0 -translate-y-1 rotate-45 border border-accent" />
             <span className="font-display text-[1.75rem] leading-tight">{safeguard}</span>
           </li>

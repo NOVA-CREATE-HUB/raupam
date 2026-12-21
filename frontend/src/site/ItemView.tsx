@@ -85,10 +85,10 @@ function LeadImage({ url, alt }: { url: string; alt: string }) {
 /** The catalogue details that are known for an item. */
 export function factsOf({ type, categories, location, event_date, published_at }: ContentItem, words: ReturnType<typeof useWords>): [string, string][] {
   const facts: [string, string][] = []
-  if (event_date) facts.push([words('item.when'), formatEvent(event_date)])
+  if (event_date) facts.push([words('item.when'), formatEvent(event_date, words)])
   if (location) facts.push([words('item.where'), location])
   if (categories.length) facts.push([words('item.category'), categories.map((category) => category.name).join(', ')])
-  if (type === 'story' && published_at) facts.push([words('item.published'), formatDate(published_at)])
+  if (type === 'story' && published_at) facts.push([words('publications.published'), formatDate(published_at)])
   return facts
 }
 

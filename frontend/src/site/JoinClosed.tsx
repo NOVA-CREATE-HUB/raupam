@@ -24,7 +24,7 @@ export function JoinClosed({ as: Heading = 'h2' }: { as?: 'h1' | 'h2' }) {
         {threads.length > 0 && (
           <div className="lg:col-span-2">
             <Band className="block" />
-            <Cloth threads={threads} className="block h-56 sm:h-72" label={`A woven cloth made of ${threads.length} ${threads.length === 1 ? 'strip' : 'strips'}.`} />
+            <Cloth threads={threads} className="block h-56 sm:h-72" label={words('join.cloth_label', { strips: words(threads.length === 1 ? 'join.strips_one' : 'join.strips_many', { count: threads.length }) })} />
             <Band className="block" />
           </div>
         )}

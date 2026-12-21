@@ -1,4 +1,5 @@
 import { itemPath, KINDS } from '../../../backend/src/shared/kinds'
+import type { useWords } from './settings'
 import type { ContentItem, ContentType } from './types'
 
 /** Public address of an item. Must match pathOf in backend/src/site.ts. */
@@ -17,13 +18,13 @@ export const linkTarget = (href: string) => (/^https?:/.test(href) ? { target: '
 
 /**
  * When something takes place. Events are in Ghana, so the hour is always the one on the clocks there,
- * wherever it is read.
+ * wherever it is read. `words` gives the sentence around it.
  */
-export const formatEvent = (iso: string) => {
+export const formatEvent = (iso: string, words: ReturnType<typeof useWords>) => {
   const at = new Date(iso)
   const day = at.toLocaleDateString('en-GB', { timeZone: 'Africa/Accra', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
   const time = at.toLocaleTimeString('en-GB', { timeZone: 'Africa/Accra', hour: '2-digit', minute: '2-digit' })
-  return `${day}, ${time} in Accra (GMT)`
+  return words('item.event_time', { date: day, time })
 }
 
 export const formatDate = (iso: string) =>

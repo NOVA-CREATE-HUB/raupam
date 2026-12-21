@@ -15,6 +15,18 @@ const linkStyle =
   'inline-flex min-h-11 items-center text-sm font-medium underline decoration-transparent decoration-1 underline-offset-[10px] transition-colors duration-300 hover:decoration-accent aria-[current=page]:decoration-accent aria-[current=page]:decoration-2'
 
 export function SiteNavLink({ item, className }: { item: Item; className: string }) {
+  const { pathname, search } = useLocation()
+  const [path, query] = item.href.split('?')
+  // A link to one tab is only the current one while that tab is open.
+  if (query && isPage(item.href) && !item.href.includes('#')) {
+    const open = new URLSearchParams(search)
+    const current = path === pathname && [...new URLSearchParams(query)].every(([name, value]) => open.get(name) === value)
+    return (
+      <Link to={item.href} aria-current={current ? 'page' : undefined} className={className}>
+        {item.label}
+      </Link>
+    )
+  }
   return isPage(item.href) && !item.href.includes('#') ? (
     <NavLink to={item.href} end={item.href === '/'} className={className}>
       {item.label}
@@ -26,8 +38,11 @@ export function SiteNavLink({ item, className }: { item: Item; className: string
   )
 }
 
-/** How many links fit in this many pixels beside the logo, leaving room for "More" when it is needed. */
-function countThatFit(items: Item[], room: number) {
+/** The pixels there are for links beside the logo on a small laptop, and on a wider screen. */
+export const MENU_ROOM = { lg: 480, xl: 640 }
+
+/** How many links fit in this many pixels, leaving room for "More" when it is needed. */
+export function countThatFit(items: Pick<Item, 'label'>[], room: number) {
   const widths = items.map((item) => item.label.length * 7.4 + 22)
   const total = widths.reduce((sum, width) => sum + width, 0)
   if (total < room) return items.length
@@ -41,7 +56,7 @@ export function SiteHeader() {
   const words = useWords()
   const [open, setOpen] = useState(false)
   const { items } = navigation
-  const fits = { lg: countThatFit(items, 480), xl: countThatFit(items, 640) }
+  const fits = { lg: countThatFit(items, MENU_ROOM.lg), xl: countThatFit(items, MENU_ROOM.xl) }
 
   return (
     <header className="sticky top-0 z-40 border-b bg-bg transition-colors duration-400">
