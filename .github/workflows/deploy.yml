@@ -10,10 +10,10 @@ on:
 permissions:
   contents: read
 
-# One deploy at a time, in order. A newer push waits rather than cancelling one already going live.
+# A newer push cancels the run of an older one, so that an older commit never goes live after a newer one.
 concurrency:
   group: deploy-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   test:
