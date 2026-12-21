@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, Route, Routes, useParams, useSearchParams } from 'react-router-dom'
 import { ButtonLink } from '../components/ui/Button'
 import { formatDateTime } from '../lib/content'
-import type { ContentItem, ContentStatus } from '../lib/types'
+import type { ContentItem, ContentStatus, ContentType } from '../lib/types'
 import { useApi } from '../lib/useApi'
 import { ItemView } from '../site/ItemView'
+import { Document } from '../site/PageView'
 import { SiteLayout } from '../site/SiteLayout'
 import { PREVIEW_ITEM, PREVIEW_READY, type PreviewMessage } from './content/editor/previewChannel'
 
@@ -13,12 +14,18 @@ export default function PreviewPage() {
   return params.has('embed') && window.parent !== window ? <LivePreview /> : <SavedPreview />
 }
 
+/** What the public site draws each kind with, so that a preview is what visitors will get. */
+const ON_SITE: Partial<Record<ContentType, (props: { item: ContentItem }) => ReactNode>> = {
+  page: Document,
+}
+
 /** An item in the real public layout, whatever its status. */
 function OnSite({ item }: { item: ContentItem }) {
+  const View = ON_SITE[item.type] ?? ItemView
   return (
     <Routes>
       <Route element={<SiteLayout />}>
-        <Route path="*" element={<ItemView item={item} />} />
+        <Route path="*" element={<View item={item} />} />
       </Route>
     </Routes>
   )

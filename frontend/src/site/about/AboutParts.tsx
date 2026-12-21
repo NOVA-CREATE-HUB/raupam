@@ -45,9 +45,11 @@ export function Mandate({ story }: { story: Story }) {
           </ul>
         </div>
       )}
-      <SiteTextLink to="/constitution" className="mt-8">
-        {words('about.constitution_link')}
-      </SiteTextLink>
+      {words('about.constitution_link') && (
+        <SiteTextLink to={words('footer.constitution_path')} className="mt-8">
+          {words('about.constitution_link')}
+        </SiteTextLink>
+      )}
     </AboutPart>
   )
 }

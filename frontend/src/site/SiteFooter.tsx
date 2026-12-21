@@ -67,10 +67,12 @@ export function SiteFooter() {
   const staff = words('footer.staff_link')
   const privacy = words('footer.privacy_link')
 
-  // Every section, the way to join and the Constitution, each once.
-  const sections = [...navigation.items, { label: navigation.cta_label, href: navigation.cta_href }, { label: words('footer.constitution_link'), href: '/constitution' }].filter(
-    (item, index, all) => all.findIndex(({ href }) => href === item.href) === index,
-  )
+  // Every section, the way to join and the Constitution, each once. The Constitution goes by its name here, wherever it stands.
+  const constitution = { label: words('footer.constitution_link'), href: words('footer.constitution_path') }
+  const sections = [...navigation.items, { label: navigation.cta_label, href: navigation.cta_href }, constitution]
+    .filter((item, index, all) => all.findIndex(({ href }) => href === item.href) === index)
+    .map((item) => (item.href === constitution.href ? constitution : item))
+    .filter(({ label }) => label)
 
   // The tagline keeps to one line on wide screens, however long it is.
   const fit = { '--wide': `${Math.min(5.6, 140 / brand.tagline.length)}vw`, '--narrow': `${Math.min(10.5, 304 / brand.tagline.length)}vw` } as CSSProperties

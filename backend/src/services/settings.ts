@@ -484,14 +484,8 @@ Kente is woven in narrow strips, one at a time, then sewn edge to edge until the
     title: 'RAU-PAM | Real African Union – The Pan-African Mandate',
     description: 'A permanent platform for forming disciplined leaders, building productive economies and realising a sovereign, integrated Africa.',
     image_url: '',
-    pages: [
-      { path: '/about', title: 'About | RAU-PAM', description: 'The mandate, structure, leadership pipeline and safeguards of the Real African Union – The Pan-African Mandate.' },
-      { path: '/work', title: 'Our work | RAU-PAM', description: 'The 12 foundational pillars, the economic engine, the four training modules, and rituals and culture.' },
-      { path: '/programmes', title: 'Programmes | RAU-PAM', description: 'Programmes organised under the 12 foundational pillars.' },
-      { path: '/publications', title: 'Publications | RAU-PAM', description: 'Position papers, the State of Africa Report, policy blueprints and Continental Congress news.' },
-      { path: '/library', title: 'Library | RAU-PAM', description: 'The Canon Library, films and podcasts, field photography and the mural.' },
-      { path: '/join', title: 'Join | RAU-PAM', description: 'Join a chapter, apply to the Leadership Academy, register interest in the Cooperative Fund, or write to the Secretariat.' },
-    ],
+    // The site's own pages are named and described in Site wording. An entry added here goes before it.
+    pages: [],
   },
   notice: {
     enabled: true,

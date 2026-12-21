@@ -85,10 +85,12 @@ interface LinkFieldProps {
   onChange: (value: string) => void
   error?: string
   hint?: string
+  /** For links in Settings, which the site leaves out while their page is not public. */
+  hides?: boolean
 }
 
 /** Where a button or link goes: a page of the site chosen by its name, or any address typed in. */
-export function LinkField({ label, value, onChange, error, hint }: LinkFieldProps) {
+export function LinkField({ label, value, onChange, error, hint, hides }: LinkFieldProps) {
   const items = usePublished()
   const [typing, setTyping] = useState(false)
   const path = value.trim()
@@ -99,7 +101,7 @@ export function LinkField({ label, value, onChange, error, hint }: LinkFieldProp
   const warning = missing && (
     <span className="flex gap-2 font-medium text-ink">
       <TriangleAlert size={16} strokeWidth={2} aria-hidden="true" className="mt-0.5 shrink-0 text-accent" />
-      No published page has this address. Visitors who follow it would see “Page not found”.
+      {hides ? 'No published page has this address, so visitors do not see this link. It shows once the page is published.' : 'No published page has this address. Visitors who follow it would see “Page not found”.'}
     </span>
   )
 
