@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Field'
 import { api } from '../../lib/api'
-import { requestReset } from '../../lib/session'
+import { requestReset, usesSupabase } from '../../lib/session'
 import type { Profile } from '../../lib/types'
 import { Notice } from '../library/Notice'
 import { useSetStaff, useStaff } from '../session'
@@ -93,7 +93,8 @@ function Password({ email }: { email: string }) {
       {state === 'sent' && (
         <div className="mb-5">
           <Notice kind="success">
-            A link is on its way to {email}. It works once and expires in an hour. If email is not connected yet, the link is in the server log.
+            A link is on its way to {email}. It works once and expires in an hour.
+            {!usesSupabase && ' If email is not connected yet, the link is in the server log.'}
           </Notice>
         </div>
       )}
