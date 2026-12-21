@@ -168,7 +168,7 @@ function DetailsForm({ media, folders, onSaved }: Pick<MediaDetailProps, 'media'
           error={errors.alt?.message}
         />
       )}
-      <Input label="Credit" hint="The artist or photographer, if known." {...register('credit')} error={errors.credit?.message} />
+      <Input label="Credit" hint="The artist or photographer, if known. For the team: the site does not show it." {...register('credit')} error={errors.credit?.message} />
       <Input label="Folder" list={listId} hint="Pick one, or type a new name to start a folder." {...register('folder')} error={errors.folder?.message} />
       <datalist id={listId}>
         {folders.map((name) => (
