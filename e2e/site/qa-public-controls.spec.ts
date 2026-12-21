@@ -44,7 +44,8 @@ test.describe('the header', () => {
     await open.click()
     await menu.getByRole('link', { name: 'Join', exact: true }).click()
     await expect(page).toHaveURL('/join')
-    // The page can scroll again once the menu is gone.
+    // The page can scroll again once the menu is gone. A new page starts at its top, so it is waited for first.
+    await expect(page.getByRole('link', { name: /^Join a campus/ })).toBeVisible()
     await page.mouse.wheel(0, 400)
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100)
   })
