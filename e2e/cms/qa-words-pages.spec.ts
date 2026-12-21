@@ -27,7 +27,7 @@ test('a page shows everything its editor holds, and the preview shows the same',
   await expect(main.getByText('Tagged Preamble')).toBeVisible()
   await expect(main.getByRole('heading', { name: 'PREAMBLE', exact: false })).toBeVisible()
   const text = (await main.innerText()).replace(/\s+/g, ' ')
-  expect(text, 'the date comes last, after the sections').toMatch(/Article one The name\. Category: .* Last updated \d+ \w+ \d{4}$/)
+  expect(text, 'the filing details stand under the title, the sections come last').toMatch(/Constitution Category: Founding texts Tagged Preamble Last updated \d+ \w+ \d{4} The preamble .* Article one The name\.$/)
 
   await page.goto(`/admin/content/${id}`)
   await page.getByRole('button', { name: 'Preview' }).click()
