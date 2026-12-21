@@ -4,6 +4,8 @@ import { useStill } from '../../lib/motion'
 import { useWords } from '../../lib/settings'
 import type { ContentItem } from '../../lib/types'
 import type { EngineDetails } from '../../../../backend/src/shared/kinds'
+import { SampleTag } from '../SectionParts'
+import { summaryBeside } from '../work/data'
 import { List, PartHead, PartStatus, usePublished } from './parts'
 
 /** The logo's dyes, one an engine, in the order the loop turns. */
@@ -152,6 +154,12 @@ function Detail({ engine, dye }: { engine: ContentItem; dye: string }) {
         {engine.title}
       </h3>
       {purpose && <p className="mt-5 max-w-xl text-lg leading-relaxed">{purpose}</p>}
+      {summaryBeside(engine, details.purpose) && <p className="mt-4 max-w-xl leading-relaxed text-muted">{engine.summary}</p>}
+      {engine.is_sample && (
+        <p className="mt-5">
+          <SampleTag />
+        </p>
+      )}
       <div className="mt-8 grid gap-8 sm:grid-cols-2">
         {Boolean(details.institutions?.length) && (
           <div>

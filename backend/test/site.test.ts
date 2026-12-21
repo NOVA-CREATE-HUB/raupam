@@ -36,6 +36,11 @@ describe('page details', () => {
     assert.equal(meta.image, '/images/x.webp')
   })
 
+  it('describes a pillar without a summary by its mission', async () => {
+    await store.insert('content_items', { slug: 'roads', type: 'pillar', status: 'published', title: 'Roads', details: { number: 12, mission: 'Build the roads that join us.' } })
+    assert.equal((await describePage(store, '/work/pillars/roads')).description, 'Build the roads that join us.')
+  })
+
   it('shortens hostile text without holding up the server', () => {
     const started = performance.now()
     for (const text of ['['.repeat(50_000), '!['.repeat(25_000), `${' '.repeat(49_999)}x`, '[a]('.repeat(12_500)]) excerpt(text)
