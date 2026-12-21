@@ -19,7 +19,7 @@ export function Emblem({ width, className = '', alt = '' }: { width: 160 | 480; 
   )
 }
 
-/** The emblem and lettering, or an uploaded logo. `full` adds the full name beside them where there is room. */
+/** The emblem and lettering, or an uploaded logo. `full` adds the full name and the strapline beside them where there is room. */
 export function Logo({ full = false }: { full?: boolean }) {
   const { brand } = useSettings().settings
   return (
@@ -34,7 +34,11 @@ export function Logo({ full = false }: { full?: boolean }) {
         </>
       )}
       {full && brand.full_name && (
-        <span className="hidden max-w-[12.5rem] border-l pl-3 text-xs leading-snug font-medium text-balance text-muted min-[87.5rem]:block">{brand.full_name}</span>
+        <span className="hidden max-w-[12.5rem] border-l pl-3 text-xs leading-snug text-balance text-muted min-[87.5rem]:block">
+          <span className={`font-medium ${brand.strapline ? 'line-clamp-2' : ''}`}>{brand.full_name}</span>
+          {/* Two lines of each are the most the header holds. */}
+          {brand.strapline && <span className="line-clamp-2">{brand.strapline}</span>}
+        </span>
       )}
     </span>
   )

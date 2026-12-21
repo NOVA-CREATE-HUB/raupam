@@ -26,9 +26,15 @@ function useDefaultTheme(theme: 'system' | 'light' | 'dark', free: boolean) {
   }, [theme, free])
 }
 
+/** The icons in index.html, for when an uploaded one is taken away again. */
+const ICONS: Record<string, string> = { icon: '/favicon-32.png', 'apple-touch-icon': '/favicon-180.png' }
+
 function useFavicon(url: string) {
   useEffect(() => {
-    if (url) document.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="apple-touch-icon"]').forEach((link) => (link.href = url))
+    document.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="apple-touch-icon"]').forEach((link) => {
+      const wanted = url || ICONS[link.rel]!
+      if (link.getAttribute('href') !== wanted) link.href = wanted
+    })
   }, [url])
 }
 

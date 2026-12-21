@@ -43,7 +43,7 @@ export default function AboutPage() {
             </nav>
           )}
         </div>
-        <ParticlePortrait src={pictures.portrait_url || '/images/derived/emblem-960.webp'} alt={pictures.portrait_alt} className="w-full max-lg:row-start-1 max-lg:mx-auto max-lg:max-w-md lg:col-span-6" />
+        <ParticlePortrait src={pictures.portrait_url || '/images/derived/emblem-960.webp'} darkSrc={pictures.portrait_url ? undefined : '/images/derived/emblem-inverse-960.webp'} alt={pictures.portrait_alt} className="w-full max-lg:row-start-1 max-lg:mx-auto max-lg:max-w-md lg:col-span-6" />
       </section>
 
       <Mandate story={story} />

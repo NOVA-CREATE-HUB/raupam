@@ -16,7 +16,7 @@ interface Slot {
   /** The artwork that came with the site. Its description matches defaultSettings.pictures in the backend. */
   supplied: string
   alt?: { name: Named<'alt'>; original: string }
-  /** Who took it. Emptied with the picture, since it belongs to that one. */
+  /** Who took it. Changes with the picture, like the description. */
   credit?: { name: Named<'credit'>; original: string }
 }
 
@@ -72,8 +72,9 @@ export function PictureFields({ form }: { form: FormOf<'pictures'> }) {
                 onChange={(next, media) => {
                   field.onChange(next)
                   // The description belongs to the picture, so the old one never stays behind.
-                  if (alt) setValue(alt.name, next ? (media?.alt ?? '') : alt.original, { shouldDirty: true })
-                  if (credit) setValue(credit.name, next ? '' : credit.original, { shouldDirty: true })
+                  const change = { shouldDirty: true, shouldValidate: formState.isSubmitted }
+                  if (alt) setValue(alt.name, next ? (media?.alt ?? '') : alt.original, change)
+                  if (credit) setValue(credit.name, next ? (media?.credit ?? '') : credit.original, change)
                 }}
                 error={fieldState.error?.message}
               />

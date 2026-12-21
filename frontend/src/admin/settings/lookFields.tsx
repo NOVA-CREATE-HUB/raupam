@@ -28,7 +28,7 @@ export function BrandFields({ form }: { form: FormOf<'brand'> }) {
           control={control}
           name="logo_url"
           render={({ field, fieldState }) => (
-            <MediaPicker label="Logo" kinds={['image']} supplied="/images/derived/lockup-640.webp" hint="Shown at the top of every page." value={field.value} onChange={field.onChange} error={fieldState.error?.message} />
+            <MediaPicker label="Logo" kinds={['image']} supplied="/images/derived/lockup-640.webp" hint="Shown at the top and at the foot of every page." value={field.value} onChange={field.onChange} error={fieldState.error?.message} />
           )}
         />
         <Controller
@@ -67,7 +67,7 @@ export function HeroFields({ form }: { form: FormOf<'hero'> }) {
             value={field.value}
             onChange={(url, media) => {
               field.onChange(url)
-              setValue('image_alt', url ? (media?.alt ?? '') : MURAL_ALT, { shouldDirty: true })
+              setValue('image_alt', url ? (media?.alt ?? '') : MURAL_ALT, { shouldDirty: true, shouldValidate: formState.isSubmitted })
             }}
             error={fieldState.error?.message}
           />

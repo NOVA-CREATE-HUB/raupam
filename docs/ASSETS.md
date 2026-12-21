@@ -60,7 +60,7 @@ Four stock photographs stand beside the four ways to join. They illustrate each 
 
 ### The emblem on dark grounds
 
-`emblem-inverse-160.webp` and `emblem-inverse-480.webp` are the supplied emblem with its dark brown turned to ivory. The cloth and the map keep their colours. The same script makes them.
+`emblem-inverse-160.webp`, `emblem-inverse-480.webp` and `emblem-inverse-960.webp` are the supplied emblem with its dark brown turned to ivory. The cloth and the map keep their colours. The same script makes them.
 
 No other stock photographs are used, and no picture is presented as a photograph of RAU-PAM's work or people.
 

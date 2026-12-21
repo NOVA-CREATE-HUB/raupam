@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useCallback, useEffect, useState } from 'react'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import { Select } from '../../components/ui/Field'
 import { useSettings } from '../../lib/settings'
 import type { AdminSettings } from '../../lib/types'
@@ -14,12 +14,16 @@ export default function SettingsPage() {
   const { replaceSettings } = useSettings()
   const { data, error, reload, setData } = useApi<AdminSettings>('/admin/settings')
   const [params, setParams] = useSearchParams()
-  const [shown, setShown] = useState(params.get('section'))
+  const asked = params.get('section')
+  const [shown, setShown] = useState(asked)
+  // The menu's own link to Settings, and the back button, change the address without a new page.
+  const { key } = useLocation()
+  useEffect(() => setShown(asked), [asked, key])
   const current = SECTIONS.find(({ name }) => name === shown) ?? SECTIONS[0]!
   // A section stays on the page once opened, so its unsaved changes survive a look at another one.
   const [visited, setVisited] = useState<ReadonlySet<SectionKey>>(new Set())
   const [dirty, setDirty] = useState<ReadonlySet<SectionKey>>(new Set())
-  const guard = useUnsavedGuard(dirty.size > 0)
+  const guard = useUnsavedGuard(dirty.size > 0, { sameQuery: false })
 
   const onDirty = useCallback((name: SectionKey, isDirty: boolean) => {
     setDirty((all) => {
@@ -42,7 +46,7 @@ export default function SettingsPage() {
   if (!visited.has(current.name)) setVisited(new Set(visited).add(current.name))
   const open = (name: string) => {
     setShown(name)
-    // The guard treats every change of address as leaving, except the ones made through it.
+    // While something is unsaved the guard keeps a copy of this entry in the history, so it changes the address itself.
     if (dirty.size) guard.rewrite(`${window.location.pathname}?section=${name}`)
     else setParams({ section: name }, { replace: true })
     window.scrollTo(0, 0)
