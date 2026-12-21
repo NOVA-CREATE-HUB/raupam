@@ -189,7 +189,7 @@ async function emblem() {
   }
 
   const inverse = invertBrown(art)
-  for (const width of [160, 480])
+  for (const width of [160, 480, 960])
     await save(toSharp(inverse).resize({ width, kernel: 'lanczos3' }).webp({ quality: 90, alphaQuality: 100, effort: 6 }), `emblem-inverse-${width}.webp`)
 
   for (const [size, pad] of [[32, 1], [180, 16]]) {
