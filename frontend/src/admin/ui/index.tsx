@@ -1,4 +1,5 @@
 import { Archive, Check, ChevronDown, ChevronLeft, ChevronRight, CircleDashed, Clock, PenLine, Search, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { Dropdown } from '../../components/ui/Dropdown'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
@@ -115,13 +116,12 @@ export function SearchInput({ value, onChange, label }: { value: string; onChang
 
 export function FilterSelect({ value, onChange, label, children, className = '' }: { value: string; onChange: (value: string) => void; label: string; children: ReactNode; className?: string }) {
   return (
-    <label className={`relative block ${className}`}>
-      <span className="sr-only">{label}</span>
-      <select value={value} onChange={(event) => onChange(event.target.value)} className="min-h-11 w-full appearance-none rounded-md bg-surface pr-9 pl-3 text-base shadow-soft md:text-sm">
+    <div className={`relative ${className}`}>
+      <Dropdown aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} className="min-h-11 w-full rounded-md bg-surface pr-9 pl-3 text-base shadow-soft md:text-sm">
         {children}
-      </select>
+      </Dropdown>
       <ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted" />
-    </label>
+    </div>
   )
 }
 

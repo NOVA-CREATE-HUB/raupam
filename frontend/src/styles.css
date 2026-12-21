@@ -150,6 +150,14 @@
     background: url('/grain.png');
   }
 
+  /* The CMS scrolls without a bar at the side of the window. Panels that scroll by themselves keep theirs. */
+  html:has(.cms) {
+    scrollbar-width: none;
+  }
+  html:has(.cms)::-webkit-scrollbar {
+    display: none;
+  }
+
   /* Staff judge the colour of artwork in the CMS, so nothing may sit over it there. */
   body:has(.cms)::after {
     display: none;
