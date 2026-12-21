@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { ButtonLink } from '../components/ui/Button'
 import { ParticlePortrait } from '../effects/ParticlePortrait'
 import { Spotlight } from '../effects/Spotlight'
@@ -34,9 +35,9 @@ export default function AboutPage() {
               <ul className="flex flex-wrap gap-x-6">
                 {parts.map(({ id, title }) => (
                   <li key={id}>
-                    <a href={`#${id}`} className="inline-flex min-h-11 items-center text-sm font-semibold underline decoration-transparent underline-offset-8 transition-colors duration-300 hover:decoration-accent">
+                    <Link to={`#${id}`} className="inline-flex min-h-11 items-center text-sm font-semibold underline decoration-transparent underline-offset-8 transition-colors duration-300 hover:decoration-accent">
                       {title}
-                    </a>
+                    </Link>
                   </li>
                 ))}
               </ul>
