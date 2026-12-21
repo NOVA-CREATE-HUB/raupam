@@ -128,7 +128,6 @@ These are fixed. Changing them needs a developer.
 - The names of a few small buttons that only screen readers hear, such as the light and dark switch.
 - The CMS's own screens and labels.
 - The artwork layers of the emblem that comes apart on the home page. You can switch that effect off, and change the words beside each layer under **Site wording**, **Emblem, taken apart**.
-- The emblem and lettering at the foot of every page. **Logo** under **Brand** changes only the logo at the top.
 
 Emails always use the site's light colours, whatever you choose for the dark look.
 
@@ -344,7 +343,7 @@ If somebody else saved the same section while you had it open, nothing is saved 
 
 **Other sections**
 
-- **Brand**: **Short name**, **Full name**, **Strapline**, **Tagline**, **Motto**, **Logo**, **Browser tab icon**, and **Theme for first-time visitors** (**Follow their device**, **Light** or **Dark**). The tagline and the motto are the two lines at the foot of every page.
+- **Brand**: **Short name**, **Full name**, **Strapline**, **Tagline**, **Motto**, **Logo**, **Browser tab icon**, and **Theme for first-time visitors** (**Follow their device**, **Light** or **Dark**). The tagline and the motto are the two lines at the foot of every page. The strapline stands under the full name at the top of the site on wide screens, and at the end of emails. The logo shows at the top and at the foot.
 - **Contact details**: **Email**, **Phone** and **Address**. Anything left empty stays hidden.
 - **Social links**: select **Add a link**, choose the **Network** and paste the **Address**.
 - **Search and sharing**: the **Title**, **Description** and **Sharing image** for the site, and different ones for single pages under **Single pages** (**Add a page**).
@@ -381,7 +380,7 @@ Emails use the light colours. The CMS keeps its own colours, so that it stays re
 
 These are the pictures that belong to the pages themselves: **First picture in the opening slider**, **Portrait made of dots**, **Picture under the lamp**, and one for each way to join: **Join: chapter**, **Join: Leadership Academy**, **Join: Cooperative Fund** and **Join: policy, partnership or press**. The main artwork at the top of the home page is under **Home opening**. The picture of a single programme or publication is set in the item itself.
 
-For each one, select **Choose another** or **Replace** to pick a picture from the library. Fill in **Described in words** for people who cannot see it. **Use the supplied one** brings back the original. The four join pictures also have a **Photo credit**, shown in the corner of the picture. They fill the page behind the form, so choose wide ones with the subject on the right. Then select **Save pictures**.
+For each one, select **Choose another** or **Replace** to pick a picture from the library. Fill in **Described in words** for people who cannot see it. **Use the supplied one** brings back the original. The four join pictures also have a **Photo credit**, shown in the corner of the picture. A description and a credit written in the library come along with the picture. They fill the page behind the form, so choose wide ones with the subject on the right. Then select **Save pictures**.
 
 The opening slider moves from a sketch to the finished artwork. If you change only the main artwork under **Home opening**, the slider makes way for your picture.
 

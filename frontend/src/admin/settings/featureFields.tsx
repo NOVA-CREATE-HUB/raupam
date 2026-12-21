@@ -22,7 +22,7 @@ const EFFECTS: Row[] = [
   ['liquid', 'Pictures that ripple', 'Library, on its walls of pictures. A picture moves like cloth under the pointer.'],
   ['magnetic', 'Letters that lean', 'Foot of every page. The tagline leans towards the pointer.'],
   ['footer', 'Footer that draws in', 'Foot of every page. It arrives tall, then closes up as people reach it.'],
-  ['reveal', 'Fade in on scroll', 'Every page. Parts appear gently as people reach them.'],
+  ['reveal', 'Fade in on scroll', 'Our work, programmes, publications, the Library and pages made of sections. Parts appear gently as people reach them.'],
 ]
 
 export function FeatureFields({ form }: { form: FormOf<'features'> }) {
