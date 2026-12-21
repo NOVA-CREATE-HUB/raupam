@@ -83,7 +83,7 @@ export function JoinFields({ form }: { form: FormOf<'join'> }) {
       <Textarea label="Introduction" rows={4} {...register('intro')} error={errors.intro?.message} />
       <Group
         title="What people can write about"
-        hint="Each choice gives its messages one colour in the cloth. If you rename one, messages already sent keep the old name and leave the cloth."
+        hint="Each choice gives its messages one colour in the cloth. If you rename or remove one, messages already sent stay in the cloth, in another colour."
       >
         <TextList
           label="Choice"

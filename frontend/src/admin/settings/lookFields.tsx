@@ -89,7 +89,7 @@ export function HeroFields({ form }: { form: FormOf<'hero'> }) {
 function foldingMenu(items: { label: string }[]) {
   const length = items.reduce((sum, { label }) => sum + label.length * 7.4 + 20, 0)
   if (length < 390) return
-  return `These labels are too long to fit beside the logo${length < 500 ? ' on a small laptop' : ''}, so the links fold into the menu button${length < 500 ? ' there' : ' on every screen'}. Shorten a label or remove a link to keep them in view.`
+  return `These labels are too long to fit beside the logo${length < 500 ? ' on a small laptop' : ''}, so some links move into the “More” menu${length < 500 ? ' there' : ' on every screen'}. Shorten a label or remove a link to keep them all in view.`
 }
 
 export function NavigationFields({ form }: { form: FormOf<'navigation'> }) {

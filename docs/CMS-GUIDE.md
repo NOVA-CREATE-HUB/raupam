@@ -1,0 +1,443 @@
+# CMS guide
+
+This guide is for the people who run the site. You do not need any technical knowledge. Words in **bold** are the ones you see on the screen.
+
+**Find a task**
+
+- [Sign in](#sign-in)
+- [What each role can do](#what-each-role-can-do)
+- [Changing anything on the site](#changing-anything-on-the-site)
+- [Write an update, initiative or gallery item](#write-an-update-initiative-or-gallery-item)
+- [Ask for approval](#ask-for-approval) and [approve someone's work](#approve-someones-work)
+- [Schedule something for later](#schedule-something-for-later)
+- [Change or take down something](#change-or-take-down-something)
+- [Make a page](#make-a-page)
+- [Use the picture library](#use-the-picture-library)
+- [Organise categories and tags](#organise-categories-and-tags)
+- [Use Settings](#use-settings)
+- [Change the wording of the site](#change-the-wording-of-the-site)
+- [Change the colours and fonts](#change-the-colours-and-fonts)
+- [Change the pictures of the site](#change-the-pictures-of-the-site)
+- [Turn effects and features on or off](#turn-effects-and-features-on-or-off)
+- [Change the home page](#change-the-home-page)
+- [Change the menu](#change-the-menu)
+- [Change the automatic emails and SMS](#change-the-automatic-emails-and-sms)
+- [Read and answer messages](#read-and-answer-messages)
+- [Look after subscribers](#look-after-subscribers)
+- [Send an announcement](#send-an-announcement)
+- [What "Simulated" means](#what-simulated-means)
+- [Manage the team](#manage-the-team)
+- [Fix a common problem](#fix-a-common-problem)
+
+## Sign in
+
+1. Go to your site's address followed by `/admin`, or select **Staff sign in** at the foot of the site.
+2. Enter your **Email** and **Password**.
+3. Select **Sign in**.
+
+**Forgot your password?** Select that link on the sign-in page, enter your email and select **Send the link**. Open the link in the email, enter the new password twice, and select **Save password**. It must have at least 10 characters. If the page says **This link no longer works**, select **Send a new link**.
+
+To sign out, open your account menu at the top right and select **Sign out**.
+
+On a phone, select the menu button at the top to see the list of screens.
+
+If you are signed out while you are writing, for example because your session ran out, sign in again. The CMS keeps what you had typed and puts it back. Then save it.
+
+## What each role can do
+
+| Role | Can do |
+| --- | --- |
+| **Editor** | Write drafts, send them for approval, upload files |
+| **Administrator** | All of that, and publish, schedule and delete content, answer messages, manage subscribers, send announcements, and change everything in **Settings** |
+| **Super administrator** | All of that, and manage the **Team** |
+
+If a screen or button in this guide is missing for you, your role does not include it.
+
+## Changing anything on the site
+
+*For administrators.* Everything visitors see can be changed in the CMS, except the few things listed at the end of this section. Here is where to go.
+
+| To change | Go to |
+| --- | --- |
+| An initiative, update, gallery item or page | **Content** |
+| A new page, such as "About this site" | **Content**, **New**, **Page** |
+| Pictures and files used in content | **Media** |
+| The groups used to filter content | **Categories and tags** |
+| The name, logo, strapline, tagline and browser tab icon | **Settings**, **Brand** |
+| Whether first-time visitors see the light or dark look | **Settings**, **Brand**, **Theme for first-time visitors** |
+| The colours of the whole site, and the fonts | **Settings**, **Colours and fonts** |
+| The artwork of the home page and the story page | **Settings**, **Pictures**. The main artwork at the top of the home page is under **Home opening** |
+| The join form, the newsletter sign-up, the light and dark switch, and each moving effect | **Settings**, **Effects and features** |
+| The headline, introduction and buttons at the top of the home page | **Settings**, **Home opening** |
+| Which parts of the home page show, and in what order | **Settings**, **Home sections** |
+| Any heading, label, button or small sentence on the site | **Settings**, **Site wording** |
+| The story, mission, vision and leaders | **Settings**, **Story and leadership** |
+| The words above the join form, and what people can write about | **Settings**, **Join form** |
+| The menu at the top of the site | **Settings**, **Navigation** |
+| The notice that some entries are samples | **Settings**, **Sample notice** |
+| Email address, phone number and postal address | **Settings**, **Contact details** |
+| Links to social networks | **Settings**, **Social links** |
+| What search engines and shared links show | **Settings**, **Search and sharing**. For one item, its own **Search and sharing** panel in **Content** |
+| Which emails and SMS the site sends by itself, and who on your team is told | **Settings**, **Notifications** |
+| What those emails and SMS say | **Settings**, **Automatic messages** |
+| Who can use the CMS | **Team** (super administrators only) |
+
+Changes in **Settings** show on the site as soon as you save. A page that a visitor already has open shows them after a reload.
+
+### What cannot be changed in the CMS
+
+These are fixed. Changing them needs a developer.
+
+- The error messages on forms, such as the note under a field that was not filled in correctly.
+- The messages shown while something loads, or when it cannot load, such as "Fetching the cloth…" or "This page did not open properly."
+- The names of buttons and controls that screen readers hear, and the small control buttons on the moving effects.
+- The word **More** on the menu, when the menu has too many links to fit.
+- The CMS's own screens and labels.
+- The artwork layers of the emblem that comes apart on the home page. You can switch that effect off, and change the words beside each layer under **Site wording**, **Emblem, taken apart**.
+- The emblem and lettering at the foot of every page. **Logo** under **Brand** changes only the logo at the top.
+
+Emails always use the site's light colours, whatever you choose for the dark look.
+
+## Write an update, initiative or gallery item
+
+1. On the **Dashboard**, select **Write an update** or **New initiative**. For a gallery item, open **Content** and select **New**, then **Gallery item**. On the **Gallery** tab the button says **New gallery item**.
+2. Type the title at the top, then a short **Summary**. The summary appears in lists.
+3. Write the text under it. Use the buttons above the text for headings, bold, links, lists, quotes and pictures.
+4. Fill in the settings panel. Only the parts you need:
+   - **Main image**: choose a picture. Then fill in **What the image shows**. This is read aloud to people who cannot see it, so say what is in the picture.
+   - **Categories and tags**: tick the ones that fit. Type in the box to find one. Administrators can type a new name there to add it.
+   - **Date and place** (initiatives): when and where, if you have them. You type the time in your own time zone, which is shown under the field. The site shows it in Accra time (GMT).
+   - **Video or document**: a file from the library, or a YouTube or Vimeo address.
+   - **In lists**: **Featured** highlights the item. **Sample** marks it as an example, not real news.
+   - **Search and sharing**: the title and description for search results, if you want them to differ.
+5. Select **Save draft**. Nobody outside the team can see a draft. A draft always saves, even when a part is not finished yet.
+6. Select **Preview** to see how it will look, as you type. You can switch between **Phone** and **Desktop**. **Saved version** opens the last saved version in a new tab.
+7. Select **Publish**. It is on the site at once. A green note says that it is live. Select **View on site** to check it.
+
+If something is missing, publishing stops and the CMS says what and where, for example a picture without a description in a named section. Fix it and select **Publish** again.
+
+If you are an editor, you will see **Submit for review** instead of **Publish**.
+
+You can save at any time with Ctrl+S, or Command+S on a Mac.
+
+## Ask for approval
+
+*For editors.*
+
+1. Write and save your draft.
+2. Select **Submit for review**. Its status becomes **In review**.
+3. An administrator sees it on their Dashboard and publishes it.
+
+To take it back and keep working, open the item's menu (**More actions**, the **…** button) and select **Move back to draft**.
+
+To suggest a change to something already published, open its menu in the **Content** list and select **Duplicate**. Change the copy and submit it.
+
+The CMS does not send an email when something is waiting. If it is urgent, tell an administrator.
+
+## Approve someone's work
+
+*For administrators.*
+
+1. The **Dashboard** shows how many items are waiting for your approval. Select that line.
+2. Open an item, read it, and use **Preview**.
+3. Select **Publish**. If it needs more work, open the menu (**…**) and select **Move to draft**, then tell the author what to change.
+
+To publish several at once, tick them in the **Content** list and select **Publish**. If one of them is not ready, none are published, and a message names the ones to finish.
+
+## Schedule something for later
+
+*For administrators.*
+
+1. Open the item and save it.
+2. Open the menu (**…**) and select **Schedule**.
+3. Under **Goes live on**, choose the date and time. It uses your own time zone.
+4. Select **Schedule**.
+
+The status becomes **Scheduled**, and the item is published within about half a minute of that time. To change your mind, open the menu again. You can choose **Change the time**, **Publish now** or **Move to draft**.
+
+If you have the item open when its time comes, the CMS shows that it is live. Anything you typed and did not save stays unsaved, so save it if you want it.
+
+## Change or take down something
+
+*For administrators. Editors can change only drafts and items in review.*
+
+**Change it.** Open the item from **Content**, make the change, and select **Publish changes**. Visitors see it the next time they load the page. Until you select the button, they see the old version.
+
+**Take it down but keep it.** In the menu (**…**), select **Unpublish** to turn it back into a draft, or **Archive** to put it away. The CMS asks first, for example **Take this off the site?**
+
+**Delete it.** In the menu, select **Delete**. This cannot be undone. If you are not sure, use **Archive**.
+
+**Find it.** In **Content**, use the tabs (**All**, **Initiatives**, **Updates**, **Gallery**, **Pages**), the search box, or the filters for status, category and author.
+
+**Copy it.** In the list, open the item's menu and select **Duplicate**. The copy starts as a draft.
+
+## Make a page
+
+Use a page for something that stays, such as "About this site".
+
+1. Open **Content**, select **New**, then **Page**. On the **Pages** tab the button says **New page**.
+2. Add a title and summary. Check **Address on the site**, because it becomes the web address.
+3. Under **Add a section**, choose what you need:
+
+   | Section | Use it for |
+   | --- | --- |
+   | **Opening** | The top of the page |
+   | **Text and image** | Words beside a picture |
+   | **Points** | A short set of points |
+   | **Quotes** | What someone said. Use only real quotes, with permission |
+   | **Invitation** | A button that leads somewhere |
+   | **Pictures** | A group of pictures |
+
+4. For a button, choose where it goes from the list of pages, or choose **Another address** and type it. The CMS warns you if no published page has that address.
+5. Use the arrows to change the order. If you remove a section by mistake, select **Undo** straight away.
+6. Preview it, then publish it.
+
+A new page is not in the menu by itself. An administrator adds it under **Settings**, **Navigation**.
+
+The page "About this site" at `/about-this-site` is where the **Privacy link** under the join form leads. Change its text as you need, but do not delete it or change its address, or that link stops working. You find the link under **Site wording**, **Join page and form**.
+
+## Use the picture library
+
+Open **Media**.
+
+**What is there already.** If your site was set up with the sample content, the library starts with fifteen pictures: pieces of the supplied artwork, and the covers of the sample items.
+
+**Add files.** Select **Upload files**, or drag files onto the page. You can add JPG, PNG, WebP, GIF, AVIF, MP4, WebM and PDF files up to 25 MB each. Large pictures are made smaller for you.
+
+**Describe a picture.** Select it, fill in **Alt text**, and select **Save details**. You can also add a title, a credit and a folder. Editors can upload files but cannot change their details.
+
+**Delete a file.** Select it, then **Delete this file**, then **Delete file**. If the file is still used in content or in Settings, the CMS refuses and tells you where. Remove it there first.
+
+When you choose a picture for content or Settings, you can also select **Or paste a web address** to use a picture that is somewhere else online.
+
+**Before you upload,** make sure you may use the picture. If it shows people, make sure they agree.
+
+## Organise categories and tags
+
+*For administrators.*
+
+Open **Categories and tags**. Categories are broad groups. Tags are smaller topics.
+
+- **Add one:** select **Add**, fill in the **Name**, and select **Add category** or **Add tag**.
+- **Change one:** select the edit button beside it, make the change, and select **Save**.
+- **Delete one:** select the delete button beside it. If it is in use, choose another one to move its items to, then select **Move and delete**.
+
+## Use Settings
+
+*For administrators.*
+
+Open **Settings**. The sections are in five groups:
+
+| Group | Sections |
+| --- | --- |
+| **Look** | **Brand**, **Colours and fonts**, **Pictures**, **Effects and features** |
+| **Home page** | **Home opening**, **Home sections** |
+| **Pages and words** | **Site wording**, **Story and leadership**, **Join form**, **Navigation**, **Sample notice** |
+| **Reach** | **Contact details**, **Social links**, **Search and sharing** |
+| **Messages** | **Notifications**, **Automatic messages** |
+
+Choose a section, make your change, then select its save button, for example **Save home opening**. The message says **Saved. The site shows it now.** Select **View on site** to see it. A section with changes that are not saved yet says **Not saved yet** and has a dot beside its name. To go back to what was saved, select **Discard changes**.
+
+If you try to leave with changes that are not saved, the CMS asks **Leave without saving?** Select **Cancel** to stay, or **Leave and lose changes**.
+
+If somebody else saved the same section while you had it open, nothing is saved and the CMS says **Someone else changed this**. **Load the newer version** shows their changes and drops yours. **Save mine anyway** replaces theirs with yours.
+
+**Change the home page headline**
+
+1. Open **Settings**, then **Home opening**.
+2. Edit **Headline**.
+3. Select **Save home opening**.
+4. Select **View on site**.
+
+**Remove the demonstration notice.** When the site has real content, open **Sample notice**, turn off **Show the notice**, and save.
+
+**Other sections**
+
+- **Brand**: **Short name**, **Full name**, **Strapline**, **Tagline**, **Logo**, **Browser tab icon**, and **Theme for first-time visitors** (**Follow their device**, **Light** or **Dark**).
+- **Story and leadership**: the **Heading**, **Story**, **Mission** and **Vision** of the story page, and the people who lead (**Add a person**). Leave **Mission** or **Vision** empty to leave it off the page.
+- **Join form**: the **Heading** and **Introduction** above the form, and **What people can write about**, up to 8 choices. Each choice has its own colour in the cloth. If you rename or remove a choice, messages already sent stay in the cloth, in another colour.
+- **Contact details**: **Email**, **Phone** and **Address**. Anything left empty stays hidden.
+- **Social links**: select **Add a link**, choose the **Network** and paste the **Address**.
+- **Search and sharing**: the **Title**, **Description** and **Sharing image** for the site, and different ones for single pages under **Single pages** (**Add a page**).
+
+## Change the wording of the site
+
+*For administrators.* Open **Settings**, **Site wording**.
+
+1. Type a few words of the sentence you want in **Find a sentence**. Or choose a **Page**, such as **Home page**, **Story page** or **Footer and newsletter**, to see all of its wording.
+2. Change the text. Some sentences contain a name in braces, such as `{name}`. The site puts the real value in its place. Keep the braces, or use the buttons beside the field to put a name back.
+3. Select **Save site wording**.
+
+**Use the original** beside a sentence brings back the wording that came with the site. Some sentences can be left empty, and the field says so. For example, empty **Link to the CMS** hides **Staff sign in** at the foot of the site.
+
+If the search finds the words in another section, such as **Home opening**, it lists them under **In other places**, with a button to open that section.
+
+## Change the colours and fonts
+
+*For administrators.* Open **Settings**, **Colours and fonts**.
+
+1. Under **Light**, **Dark** and **Cloth and highlights**, choose a square to pick a colour, or type its code, such as `#ab421c`. The samples change as you go.
+2. Under **Fonts**, choose the font for **Headings** and for **Everything else**. The sample shows them.
+3. Select **Save colours and fonts**. The site changes when you save.
+
+If text and its background would be hard to read, the CMS says which pair, for example "… would be hard to read on …". You can still save, but please choose another colour, because some visitors will not be able to read the text. The text on buttons turns white or near-black by itself, whichever is easier to read.
+
+**Back to the logo colours**, then **Use the logo colours**, brings back all fifteen original colours. The fonts stay as they are. Nothing changes for visitors until you save.
+
+Emails use the light colours. The CMS keeps its own colours, so that it stays readable, but its buttons follow yours.
+
+## Change the pictures of the site
+
+*For administrators.* Open **Settings**, **Pictures**.
+
+These are the pictures that belong to the pages themselves: **First picture in the opening slider**, **Portrait made of dots**, **Left of the story**, **Right of the story**, **Above the story** and **Picture under the lamp**. The main artwork at the top of the home page is under **Home opening**. Pictures of single initiatives and updates are under **Content**.
+
+For each one, select **Choose another** or **Replace** to pick a picture from the library. Fill in **Described in words** for people who cannot see it. **Use the supplied one** brings back the original. Then select **Save pictures**.
+
+The opening slider moves from a sketch to the finished artwork. If you change only the main artwork under **Home opening**, the slider makes way for your picture.
+
+## Turn effects and features on or off
+
+*For administrators.* Open **Settings**, **Effects and features**.
+
+**What visitors can use**
+
+- **Join form**. When it is off, the join page shows your contact details instead, if you have filled them in under **Contact details**.
+- **Newsletter sign-up**, at the foot of every page.
+- **Light and dark switch**. When it is off, visitors see the look chosen under **Brand**, **Theme for first-time visitors**.
+
+**Movement**: **Sketch to mural slider**, **Emblem that comes apart**, **Falling letters**, **Picture made of dots**, **Lamp in the dark**, **Departure board**, **Pictures that ripple**, **Letters that lean** and **Fade in on scroll**. When one is off, its words and pictures stay on the site without the movement.
+
+Select **Save effects and features**. Nothing is deleted.
+
+## Change the home page
+
+*For administrators.*
+
+- **Home opening**: **Headline**, **Introduction**, **Mission line**, **Main artwork** and **Artwork described in words**, and two buttons. For each button, choose where it goes (**First button goes to**), from the list of pages or **Another address**. Leave the second button empty to hide it.
+- **Home sections**: the **Opening** is always first. Under it are **Emblem, taken apart**, **Falling letters**, **Story**, **Initiatives**, **Updates**, **Gallery** and **Join**. Use the arrows to change the order. Switch a part off to hide it. Then select **Save home sections**.
+
+## Change the menu
+
+*For administrators.* Open **Settings**, **Navigation**.
+
+1. Select **Add a link**. Fill in **Label** and choose where it **Goes to**. The menu can hold 8 links.
+2. Use the arrows to put it in the right place.
+3. **Menu button** is the one coloured button at the end of the menu. Give it a **Label** and choose where it **Goes to**.
+4. Select **Save navigation**.
+
+If the labels are too long to fit, the links that do not fit go into a **More** menu. Shorter labels keep them in view.
+
+## Change the automatic emails and SMS
+
+*For administrators.*
+
+**Whether they are sent.** In **Settings**, **Notifications**:
+
+- **Thank-you email** and **Thank-you SMS**, to people who use the join form
+- **Welcome email**, to new subscribers
+- **Email subscribers about new items**, when an initiative or update is first published. This is off at the start, and never sends samples
+- **Alerts to your team**, about new messages and newly published items, by email or SMS. Add up to 10 email addresses and 10 phone numbers. Phone numbers must be Ghanaian
+
+**What they say.** In **Settings**, **Automatic messages**, choose a **Message**:
+
+- **To the person who wrote to you**
+- **To a new subscriber**
+- **To subscribers, when something is published**
+- **To your team, about a new message**
+- **To your team, when something is published**
+- **To staff who forgot their password**. This one is used only on a site that runs without Supabase. With Supabase, Supabase sends that email.
+
+Change the text, then select **Save automatic messages**. The sample beside it shows how the message will look.
+
+## Read and answer messages
+
+*For administrators.*
+
+Messages come from the join form. Open **Messages**. The **Unread** tab has the new ones. The other tabs are **All**, **Read**, **Contacted** and **Archived**.
+
+1. Select a message to read it. It is then marked as read.
+2. To answer, write under **Reply** and select **Send email**. You can choose **SMS** if the person gave a phone number and agreed to SMS. Then select **Send SMS**.
+3. The message moves to **Contacted** only when your reply was really sent. If no email or SMS service is connected yet, the reply is recorded as Simulated, nobody receives it, the message stays where it was and your words are kept. The same happens if the reply failed.
+
+If you answered in another way, such as by phone, select **Mark contacted**. Select **Archive** when you are finished. **Delete** removes the message for good.
+
+**Export CSV** saves the messages as a file you can open in a spreadsheet. It contains personal details, so keep it safe and delete it when you no longer need it.
+
+## Look after subscribers
+
+*For administrators.*
+
+Open **Subscribers** to see everyone who signed up for news by email.
+
+- If someone asks to stop, find them and select **Unsubscribe**. They can also do it themselves with the link in any news email.
+- Use **Resubscribe** only if the person asked for it.
+- Delete someone if they ask you to remove their details.
+- **Export CSV** saves the list as a file.
+
+## Send an announcement
+
+*For administrators.*
+
+1. Open **Notifications** and stay on **Send a message**.
+2. Choose **Email** or **SMS**.
+3. Choose **Subscribers** or **People who wrote to you**, and tick the people. SMS goes only to people who wrote to you, gave a number and agreed to SMS.
+4. Write your message. An SMS can have up to 480 characters.
+5. Select **Review and send**. Check the message and the number of people.
+6. Select the send button, for example **Send email to 12**. This cannot be undone.
+
+More than 100 people are sent to in groups of 100, one after the other. The CMS says **Keep this page open** while it sends.
+
+The result shows how many were **Sent**, **Simulated**, **Failed** or **Skipped**. Skipped people were left out, for example because they unsubscribed.
+
+The **Delivery log** tab lists every email and SMS. **Unconfirmed** means that sending started but no answer came back. The CMS does not send it again by itself, so that nobody gets it twice.
+
+When **Email subscribers about new items** is on and the email service was down, or the server restarted, the site carries on with the announcement by itself when it can. It does this for items published in the last 23 hours.
+
+## What "Simulated" means
+
+**Simulated** means that no email or SMS service is connected yet. The message was recorded, but nobody received it. This is normal on a test site.
+
+To send for real, ask the person who looks after the server to connect the services. The [deployment guide](DEPLOYMENT.md#9-turn-on-email) explains how. Messages that were simulated are not sent later.
+
+## Manage the team
+
+*For super administrators.*
+
+Open **Team**.
+
+**Add someone**
+
+1. Select **Add a person**.
+2. Enter their **Name** and **Email**, and choose a **Role**. Give people the lowest role that lets them do their work.
+3. Under **Temporary password**, select **Make one**, then **Copy**.
+4. Select **Add person**.
+5. Give them the password yourself, in a private way. The CMS does not email it. Ask them to change it after they sign in.
+
+**Change a role.** Choose the new role beside their name and confirm with **Change role**.
+
+**Remove someone.** Select the remove button beside their name, then **Remove person**. Do this as soon as someone leaves.
+
+You cannot change your own role or remove yourself. Another super administrator must do it, so it is wise to have two.
+
+**Change your own name or password.** Open **Profile** from your account menu. For a new password, select **Email me a link**.
+
+## Fix a common problem
+
+| What you see | What to do |
+| --- | --- |
+| **That email and password do not match.** | Check both and try again, or use **Forgot your password?** After too many tries, wait fifteen minutes |
+| **Your account is not set up yet** | Ask a super administrator to add you to the **Team** |
+| **This page needs a different role** | Ask an administrator to do it, or a super administrator to change your role |
+| The password email does not arrive | Look in the spam folder. If email is not connected, ask the person who looks after the server |
+| You cannot publish, and a message says that things need fixing | Read the note beside each field, and the name of the section it is in. Most often a picture has no description, or a button has no address |
+| **Someone else saved this** | Another person changed the item while you had it open. **Load their version** drops your changes. **Replace it with mine** drops theirs. If you are not sure, copy your text somewhere safe first, then load theirs |
+| **Someone else changed this**, in Settings | Another person saved the same section. **Load the newer version** drops your changes. **Save mine anyway** drops theirs |
+| **Leave without saving?**, in an item | Select **Keep editing**, then save. **Leave without saving** drops your changes |
+| Your change is not on the site | Load the page again. Then check that you selected **Publish changes** or the save button in Settings, and not only **Preview** |
+| Text on the site is hard to read after a colour change | Open **Colours and fonts** and read the warning. Choose another colour, or select **Back to the logo colours** and save |
+| A scheduled item did not appear | Open it and check the time. If the time has passed, select **Publish now** and tell the person who looks after the server |
+| A file will not upload | Check that it is one of the kinds listed above and under 25 MB. iPhone photos in HEIC format must be saved as JPG first |
+| A picture cannot be deleted | It is still in use. The message says where |
+| You cannot choose SMS for a reply | The person gave no phone number, or did not agree to SMS |
+| An email or SMS says **Failed** | Read the reason in the **Delivery log**. Check the address or number |
