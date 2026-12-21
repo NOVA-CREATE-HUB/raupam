@@ -316,6 +316,12 @@ export function createContentService(store: Store, comms: Comms) {
     if (before?.type === 'pillar' && typeChanged && (await store.count('content_items', { where: { pillar_id: before.id } }))) {
       throw new HttpError(400, 'Programmes or publications belong to this pillar. Move them to another pillar first.', { type: 'Keep this a pillar' })
     }
+    // A summary that only repeats the mission or purpose goes on repeating it, so no page keeps the old words.
+    const lead = type === 'pillar' ? 'mission' : type === 'engine' ? 'purpose' : null
+    if (lead && before?.summary && !typeChanged && prepared.details && fields.summary === undefined && before.summary === before.details?.[lead]) {
+      const words = prepared.details[lead] as string
+      prepared.summary = words.length <= 500 ? words : ''
+    }
     // Pillars are listed by their number, which also orders them wherever sort_order is used.
     if (type === 'pillar' && prepared.details) prepared.sort_order = prepared.details.number as number
     return prepared

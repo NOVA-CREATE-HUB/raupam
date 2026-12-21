@@ -120,6 +120,8 @@ for (const { kind, fields, shows } of CASES) {
         // In a list only its own entry counts, because others may be samples too.
         const own = visitor.locator(`li[id="${item.slug}"], section[id="${item.slug}"], li:has(> div > a[href$="/${item.slug}"])`)
         const scope = !address.includes('{slug}') && (await own.count()) ? own.first() : main
+        // Pictures in lists are only fetched as they come near the window.
+        if (scope !== main) await scope.scrollIntoViewIfNeeded()
         const gone = await missingFrom(scope, words, mark)
         if (gone.length) missing.push(`${address}: ${gone.join(', ')}`)
       }
@@ -137,6 +139,14 @@ for (const { kind, fields, shows } of CASES) {
     }
   })
 }
+
+test('the engines stay on the Training tab when no module is published', async ({ openAs }) => {
+  const visitor = await openAs(null)
+  await visitor.route(/\/api\/content\?type=module/, (route) => route.fulfill({ json: { items: [], count: 0 } }))
+  await visit(visitor, '/work?tab=training')
+  await expect(visitor.getByRole('heading', { name: 'Ideology production' })).toBeVisible()
+  await expect(visitor.getByRole('heading', { name: 'Four training modules' })).toHaveCount(0)
+})
 
 for (const { type, list, details } of [
   { type: 'story', list: '/publications', details: { kind: 'policy_blueprint' } },

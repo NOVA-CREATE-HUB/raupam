@@ -1,7 +1,7 @@
 import { Markdown } from '../../components/Markdown'
 import { Reveal } from '../../components/Reveal'
 import { useWords } from '../../lib/settings'
-import { Blank } from '../SectionParts'
+import { Blank, SampleTag } from '../SectionParts'
 import type { KindList } from './data'
 import { ListsState } from './Parts'
 
@@ -26,6 +26,11 @@ export function RitualsPanel({ list }: { list: KindList }) {
                     </p>
                   )}
                   {ritual.body && <Markdown className="mt-4 text-muted">{ritual.body}</Markdown>}
+                  {ritual.is_sample && (
+                    <p className="mt-4">
+                      <SampleTag />
+                    </p>
+                  )}
                 </div>
               </Reveal>
             </li>

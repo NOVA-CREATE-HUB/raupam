@@ -3,8 +3,8 @@ import { Markdown } from '../../components/Markdown'
 import { Reveal } from '../../components/Reveal'
 import { useWords } from '../../lib/settings'
 import type { ContentItem } from '../../lib/types'
-import { Blank } from '../SectionParts'
-import { detailsOf, linesOf, listOf, type KindList } from './data'
+import { Blank, SampleTag } from '../SectionParts'
+import { detailsOf, linesOf, listOf, summaryBeside, type KindList } from './data'
 import { Fact, ListsState, RuledList } from './Parts'
 
 /** The engine that funds the work. Editors may rename it, so it is known by "econom" in its address or name. */
@@ -46,6 +46,16 @@ export function EngineSummary({ engine, heading = 'h2' }: { engine: ContentItem;
               {purpose || engine.summary}
             </p>
           )}
+          {summaryBeside(engine, purpose) && (
+            <p dir="auto" className="mt-5 max-w-[56ch] text-lg leading-relaxed text-muted">
+              {engine.summary}
+            </p>
+          )}
+          {engine.is_sample && (
+            <p className="mt-6">
+              <SampleTag />
+            </p>
+          )}
           {engine.body && <Markdown className="mt-8 max-w-[60ch] text-lg">{engine.body}</Markdown>}
         </div>
         <dl className={`grid gap-8 ${wide ? 'sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1' : ''}`}>
@@ -83,11 +93,14 @@ function Layers({ layers }: { layers: ContentItem[] }) {
                 <h3 dir="auto" className="text-3xl leading-tight md:text-[2rem]">
                   {layer.title}
                 </h3>
-                {layer.summary && (
-                  <p dir="auto" className="max-w-[52ch] leading-relaxed text-muted md:pt-1.5">
-                    {layer.summary}
-                  </p>
-                )}
+                <div className="flex flex-col items-start gap-3 md:pt-1.5">
+                  {layer.summary && (
+                    <p dir="auto" className="max-w-[52ch] leading-relaxed text-muted">
+                      {layer.summary}
+                    </p>
+                  )}
+                  {layer.is_sample && <SampleTag />}
+                </div>
               </Reveal>
             </li>
           )
@@ -155,6 +168,11 @@ function Decades({ decades }: { decades: ContentItem[] }) {
                   </ul>
                 )}
                 {decade.summary && <p dir="auto" className="mt-4 text-muted">{decade.summary}</p>}
+                {decade.is_sample && (
+                  <p className="mt-4">
+                    <SampleTag />
+                  </p>
+                )}
               </Reveal>
             </li>
           )

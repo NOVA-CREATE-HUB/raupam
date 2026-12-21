@@ -94,7 +94,7 @@ export async function describePage(store: Store, path: string): Promise<PageMeta
   return {
     ...base,
     title: item.seo_title || `${item.title} | ${brand.name}`,
-    description: item.seo_description || item.summary || excerpt(item.body || bodyOf(item.sections)) || base.description,
+    description: item.seo_description || item.summary || excerpt(String(item.details?.mission ?? '')) || excerpt(item.body || bodyOf(item.sections)) || base.description,
     image: item.image_url || imageOf(item.sections) || base.image,
   }
 }

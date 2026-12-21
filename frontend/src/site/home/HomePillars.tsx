@@ -26,7 +26,7 @@ export function HomePillars() {
         />
         <ul className="mt-12 grid gap-px border-y bg-line sm:grid-cols-2 lg:mt-16 lg:grid-cols-3 xl:grid-cols-4">
           {items.map((pillar, index) => {
-            const mission = (pillar.details as Partial<PillarDetails>).mission || pillar.summary
+            const line = pillar.summary || (pillar.details as Partial<PillarDetails>).mission
             return (
               <li key={pillar.id} className="bg-bg">
                 <Link to={pathOf(pillar)} className="group relative grid h-full grid-cols-[2.5rem_1fr_auto] items-baseline gap-x-2 py-4 sm:flex sm:min-h-56 sm:flex-col sm:items-stretch sm:gap-3 sm:px-6 sm:py-8 xl:min-h-64">
@@ -38,7 +38,7 @@ export function HomePillars() {
                   <span dir="auto" className="font-display text-2xl leading-[1.05] font-medium text-balance max-sm:col-start-2 max-sm:row-start-1 sm:text-[1.75rem] underline decoration-transparent decoration-1 underline-offset-[0.2em] transition-colors duration-300 group-hover:decoration-accent sm:mt-auto">
                     {pillar.title}
                   </span>
-                  {mission && <span className="line-clamp-3 text-[0.9375rem] leading-relaxed text-muted max-sm:hidden">{mission}</span>}
+                  {line && <span className="line-clamp-3 text-[0.9375rem] leading-relaxed text-muted max-sm:hidden">{line}</span>}
                 </Link>
               </li>
             )

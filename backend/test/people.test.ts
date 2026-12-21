@@ -428,8 +428,9 @@ test('team', async () => {
 
 test('site wording, colours and switches', async () => {
   const put = (key: string, value: unknown, who = 'admin') => h.api('PUT', '/site-settings', { key, value }, who as never)
-  const pub = (await h.api('GET', '/site-settings')).body
-  assert.equal(pub.messages, undefined)
+  assert.equal((await h.api('GET', '/site-settings')).body.messages, undefined)
+  // The CMS starts from what is saved. Visitors get no label for a link whose page is not public.
+  const pub = (await h.api('GET', '/admin/settings', undefined, 'admin')).body
 
   // Only what differs from the original is stored, and unknown names are dropped. Visitors do not get the
   // words of a link whose page is not public, so what is saved starts from the settings of the CMS.

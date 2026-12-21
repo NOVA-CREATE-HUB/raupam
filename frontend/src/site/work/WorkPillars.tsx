@@ -4,7 +4,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { Reveal } from '../../components/Reveal'
 import { useWords } from '../../lib/settings'
 import type { ContentItem } from '../../lib/types'
-import { Blank } from '../SectionParts'
+import { Blank, SampleTag } from '../SectionParts'
 import { detailsOf, listOf, numberOf, pathOf, type KindList } from './data'
 import { Fact, ListsState, RuledList } from './Parts'
 
@@ -117,6 +117,11 @@ function PillarEntry({ pillar }: { pillar: ContentItem }) {
                 <p dir="auto" className="mt-5 max-w-[40ch] text-lg leading-relaxed text-muted md:text-xl">
                   <span className="sr-only">{words('work.mission')}: </span>
                   {mission || pillar.summary}
+                </p>
+              )}
+              {pillar.is_sample && (
+                <p className="mt-5">
+                  <SampleTag />
                 </p>
               )}
               <Link to={pathOf(pillar)} className="group mt-6 inline-flex min-h-11 items-center gap-2 text-sm font-semibold">
