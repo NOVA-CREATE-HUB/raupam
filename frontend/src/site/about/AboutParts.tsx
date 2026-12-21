@@ -36,9 +36,9 @@ export function Mandate({ story }: { story: Story }) {
       {story.roles.length > 0 && (
         <div className="mt-12">
           {words('about.roles_lead') && <p className="mb-5 text-sm font-semibold text-muted">{words('about.roles_lead')}</p>}
-          <ul className="grid gap-px border-y bg-line sm:grid-cols-2">
+          <ul className="grid gap-px overflow-clip border-t pb-px sm:grid-cols-2">
             {story.roles.map((role) => (
-              <li key={role} className="bg-bg py-6 sm:px-6 sm:py-8 sm:odd:pl-0">
+              <li key={role} className="py-6 shadow-[0_0_0_1px_var(--line)] sm:px-6 sm:py-8 sm:odd:pl-0">
                 <p className="font-display text-[1.65rem] leading-[1.15] text-balance">{role}</p>
               </li>
             ))}

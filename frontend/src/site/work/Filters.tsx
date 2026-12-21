@@ -31,9 +31,9 @@ export function Filters({ label, choices, chosen }: { label: string; choices: Ch
                 aria-current={active ? 'true' : undefined}
                 className={`group flex min-h-11 items-center gap-2 px-4 py-2 text-sm font-semibold transition-colors duration-300 ${active ? 'bg-button text-on-button' : ''}`}
               >
-                {lead && <span className={`font-display text-base font-normal lining-nums ${active ? '' : 'text-accent'}`}>{lead}</span>}
+                {lead && <span className={`shrink-0 font-display text-base font-normal lining-nums ${active ? '' : 'text-accent'}`}>{lead}</span>}
                 <span className={`underline underline-offset-8 transition-colors duration-300 ${active ? 'decoration-transparent' : 'decoration-transparent group-hover:decoration-accent'}`}>{name}</span>
-                <span className={`font-normal tabular-nums ${active ? '' : 'text-muted'} ${count === 0 && !active ? 'opacity-60' : ''}`}>
+                <span className={`shrink-0 font-normal tabular-nums ${active ? '' : 'text-muted'} ${count === 0 && !active ? 'opacity-60' : ''}`}>
                   <span className="sr-only">, </span>
                   {count}
                 </span>

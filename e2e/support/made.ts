@@ -7,7 +7,7 @@ export async function withItems(page: Page, type: string, items: Made[]) {
   await page.route(`**/api/content?type=${type}&*`, async (route) => {
     const response = await route.fetch()
     const { items: [first] } = await response.json()
-    const base = { sections: [], tags: [], categories: [], summary: '', body: '', image_url: '', image_alt: '', media_url: '', location: '', event_date: null, is_sample: false, pillar_id: null, published_at: '2026-11-02T09:00:00.000Z', created_at: '2026-11-02T09:00:00.000Z', updated_at: '2026-11-02T09:00:00.000Z', ...first }
+    const base = { ...first, sections: [], tags: [], categories: [], summary: '', body: '', image_url: '', image_alt: '', media_url: '', location: '', event_date: null, is_sample: false, pillar_id: null, published_at: '2026-11-02T09:00:00.000Z', created_at: '2026-11-02T09:00:00.000Z', updated_at: '2026-11-02T09:00:00.000Z' }
     const made = items.map((item, i) => ({ ...base, type, id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, slug: `made-${i}`, ...item }))
     await route.fulfill({ response, json: { items: made, count: made.length } })
   })

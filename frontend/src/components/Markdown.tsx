@@ -7,8 +7,8 @@ const plain = (text: string) =>
   text
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/^\s*(-{3,}|\*{3,}|_{3,})\s*$/gm, '')
-    .replace(/^\s*(#+|>|[-*]|\d+\.)\s+/gm, '')
+    .replace(/^[ \t]*(-{3,}|\*{3,}|_{3,})[ \t]*$/gm, '')
+    .replace(/^[ \t]*(#+|>|[-*]|\d+\.)[ \t]+/gm, '')
     .replace(/[*_`]/g, '')
     .split(/\n{2,}/)
     .filter((paragraph) => paragraph.trim())

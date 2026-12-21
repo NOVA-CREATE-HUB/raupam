@@ -34,7 +34,9 @@ export function Logo({ full = false }: { full?: boolean }) {
         </>
       )}
       {full && brand.full_name && (
-        <span className="hidden max-w-[12.5rem] border-l pl-3 text-xs leading-snug font-medium text-balance text-muted min-[87.5rem]:block">{brand.full_name}</span>
+        <span className="hidden max-w-[12.5rem] border-l pl-3 text-xs leading-snug font-medium text-balance text-muted min-[87.5rem]:block">
+          <span className="line-clamp-3">{brand.full_name}</span>
+        </span>
       )}
     </span>
   )
