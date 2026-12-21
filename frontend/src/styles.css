@@ -120,6 +120,11 @@
     background: url('/grain.png');
   }
 
+  /* Staff judge the colour of artwork in the CMS, so nothing may sit over it there. */
+  body:has(.cms)::after {
+    display: none;
+  }
+
   h1,
   h2,
   h3 {

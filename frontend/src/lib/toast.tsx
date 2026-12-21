@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, TriangleAlert, X } from 'lucide-react'
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 
 type Kind = 'success' | 'error'
 interface Toast {
@@ -21,10 +21,24 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setTimeout(() => dismiss(id), kind === 'error' ? 9000 : 6000)
   }, [])
 
+  // Open dialogs sit in the browser's top layer. Joining it again for each message keeps messages in front.
+  const shelf = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const element = shelf.current
+    if (!element || toasts.length === 0) return
+    if (element.matches(':popover-open')) element.hidePopover()
+    element.showPopover()
+  }, [toasts])
+
   return (
     <Context value={show}>
       {children}
-      <div aria-live="polite" className="fixed inset-x-4 bottom-4 z-80 flex flex-col items-end gap-2 sm:left-auto sm:w-96">
+      <div
+        ref={shelf}
+        popover="manual"
+        aria-live="polite"
+        className="fixed inset-auto right-4 bottom-4 m-0 w-[min(24rem,calc(100vw-2rem))] flex-col items-end gap-2 overflow-visible bg-transparent p-0 open:flex"
+      >
         <AnimatePresence>
           {toasts.map(({ id, kind, message }) => (
             <motion.div
@@ -37,7 +51,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             >
               {kind === 'success' ? <Check size={18} className="mt-0.5 shrink-0" /> : <TriangleAlert size={18} className="mt-0.5 shrink-0" />}
               <p className="flex-1">{message}</p>
-              <button onClick={() => dismiss(id)} aria-label="Dismiss message" className="-m-2 p-2">
+              <button type="button" onClick={() => dismiss(id)} aria-label="Dismiss message" className="-m-2 p-2">
                 <X size={16} />
               </button>
             </motion.div>

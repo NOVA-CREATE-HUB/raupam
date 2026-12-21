@@ -48,7 +48,7 @@ export function Dialog({ open, onClose, title, children, shape = 'box' }: Dialog
     >
       <div className="flex items-center justify-between gap-4 border-b px-6 py-3">
         <h2 className="text-2xl">{title}</h2>
-        <button onClick={onClose} aria-label="Close" className="-mr-3 grid size-11 place-items-center">
+        <button type="button" onClick={onClose} aria-label="Close" className="-mr-3 grid size-11 place-items-center">
           <X size={20} />
         </button>
       </div>
