@@ -86,7 +86,7 @@ export function teamController({ store, auth }: Context) {
     if (current.role === input.role) return void res.json(current)
     const updated = await changeRole(id, current.role, input.role)
     await recordActivity(store, req.staff!, {
-      action: 'changed role', entity_type: 'team', entity_id: id, summary: `${updated.full_name || updated.email} to ${ROLE_NAME[updated.role]}`,
+      action: 'changed the role of', entity_type: 'team', entity_id: id, summary: `${updated.full_name || updated.email} to ${ROLE_NAME[updated.role]}`,
     })
     res.json(updated)
   }

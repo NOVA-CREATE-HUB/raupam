@@ -121,6 +121,15 @@ export interface DetailsByKind {
 /** The four ways to join, in the order the join page offers them. `?path=` uses these keys. */
 export const PATHWAYS = ['chapter', 'academy', 'fund', 'policy'] as const
 export type Pathway = (typeof PATHWAYS)[number]
+/** Short names for staff: lists, filters, the export and the activity list. The public wording is in Settings, Join page. */
+export const PATHWAY_NAMES: Record<Pathway, string> = {
+  chapter: 'Chapter',
+  academy: 'Leadership Academy',
+  fund: 'Cooperative Fund',
+  policy: 'Policy, partnership or press',
+}
+/** What a message is about. One sent before the pathways keeps the topic it was sent with. */
+export const pathwayName = (category: string) => (Object.hasOwn(PATHWAY_NAMES, category) ? PATHWAY_NAMES[category as Pathway] : category)
 
 export const SCHOOL_LEVELS = { high_school: 'High school', undergraduate: 'Undergraduate', postgraduate: 'Postgraduate' } as const
 export const ACADEMY_TRACKS = {
