@@ -7,38 +7,121 @@ import type { Activity, ContentItem, Page, Stats } from '../../lib/types'
 import { useApi } from '../../lib/useApi'
 import { useStaff } from '../session'
 import { ErrorState, Panel, Skeleton, StatusBadge } from '../ui'
-import { Attention } from './Attention'
+import { KpiGrid, KpiSkeleton, type KpiProps } from './Kpi'
 import { allows } from './navigation'
-import { greeting, plural, timeAgo } from './time'
-import { Deliveries, Trends } from './Trends'
+import { greeting, timeAgo } from './time'
+import { Trends } from './Trends'
 
 const PERIODS = [7, 30, 90] as const
 
 const Heading = ({ children }: { children: ReactNode }) => <h2 className="text-3xl">{children}</h2>
 
-/** Current totals, each a way into the list it counts. */
-function Totals({ stats, admin }: { stats: Stats; admin: boolean }) {
+/** How many of this person's own items have a status: the API counts them for us. */
+function useOwnCount(status: 'draft' | 'pending', userId: string | null) {
+  return useApi<Page<ContentItem>>(userId && `/admin/content?status=${status}&author=${userId}&limit=1`).data?.count
+}
+
+const ofThem = (own: number | undefined, total: number) =>
+  own === undefined ? '' : own === 0 ? 'None of them yours' : own === total ? (total === 1 ? 'It is yours' : 'All of them yours') : `${own} of them yours`
+
+/** Where things stand now, each card a way into the list it counts. */
+function nowCards(stats: Stats, admin: boolean, own: { drafts?: number; pending?: number }): KpiProps[] {
   const { content } = stats
-  const figures = [
-    [content.published, 'Published', '/admin/content?status=published'],
-    [content.draft, content.draft === 1 ? 'Draft' : 'Drafts', '/admin/content?status=draft'],
-    [content.pending, 'In review', '/admin/content?status=pending'],
-    [content.scheduled, 'Scheduled', '/admin/content?status=scheduled'],
-    [stats.media, stats.media === 1 ? 'Media file' : 'Media files', '/admin/media'],
-    ...(admin ? ([[stats.subscribers, stats.subscribers === 1 ? 'Subscriber' : 'Subscribers', '/admin/subscribers']] as const) : []),
-  ] as const
-  return (
-    <ul aria-label="Totals now" className="grid grid-cols-3 gap-y-5 sm:flex sm:flex-wrap sm:gap-x-12">
-      {figures.map(([value, label, to]) => (
-        <li key={label}>
-          <Link to={to} className="group block min-h-11">
-            <span className="block text-2xl leading-tight font-semibold">{value.toLocaleString('en-GB')}</span>
-            <span className="text-sm text-muted decoration-accent underline-offset-4 group-hover:text-ink group-hover:underline">{label}</span>
-          </Link>
-        </li>
-      ))}
-    </ul>
-  )
+  const cards: KpiProps[] = [
+    {
+      label: 'Published',
+      value: content.published,
+      note: content.scheduled ? `${content.scheduled} more scheduled to go live` : 'Live on the site now',
+      to: '/admin/content?status=published',
+    },
+    {
+      label: content.draft === 1 ? 'Draft' : 'Drafts',
+      value: content.draft,
+      note: content.draft ? ofThem(own.drafts, content.draft) : 'Nothing half written',
+      to: '/admin/content?status=draft',
+    },
+    {
+      label: stats.media === 1 ? 'Media file' : 'Media files',
+      value: stats.media,
+      note: 'Pictures and documents in the library',
+      to: '/admin/media',
+    },
+  ]
+  if (!admin) {
+    cards.unshift({
+      label: 'In review',
+      value: content.pending,
+      note: content.pending ? `${ofThem(own.pending, content.pending)}. An administrator publishes them.` : 'Nothing is waiting to be published',
+      to: '/admin/content?status=pending',
+    })
+    return cards
+  }
+  return [
+    {
+      label: stats.unread_messages === 1 ? 'Unread message' : 'Unread messages',
+      value: stats.unread_messages,
+      note: stats.unread_messages ? 'Sent through the site and not yet opened' : 'Every message has been read',
+      to: '/admin/messages?status=new',
+      waiting: stats.unread_messages > 0,
+    },
+    {
+      label: 'Waiting for approval',
+      value: content.pending,
+      note: content.pending ? 'Sent for review and ready for you to publish' : 'Nothing needs approval',
+      to: '/admin/content?status=pending',
+      waiting: content.pending > 0,
+    },
+    ...cards,
+    {
+      label: stats.subscribers === 1 ? 'Subscriber' : 'Subscribers',
+      value: stats.subscribers,
+      note: 'Signed up for news by email',
+      to: '/admin/subscribers',
+    },
+  ]
+}
+
+/** What happened in the chosen period. Editors see the totals but not the screens behind them. */
+function periodCards({ period }: Stats, admin: boolean): KpiProps[] {
+  const cards: KpiProps[] = [
+    { label: 'Newly published', value: period.published, note: `Went live in the last ${period.days} days` },
+    {
+      label: 'Messages received',
+      value: period.submissions,
+      note: period.submissions ? 'From the forms on the site' : 'No one has written in this period',
+      to: admin ? '/admin/messages' : undefined,
+    },
+    {
+      label: 'New subscribers',
+      value: period.new_subscribers,
+      note: period.new_subscribers ? 'Joined the email list' : 'No one joined in this period',
+      to: admin ? '/admin/subscribers' : undefined,
+    },
+  ]
+  if (!admin) return cards
+
+  const { email, sms } = period
+  const sent = email.sent + sms.sent
+  const simulated = email.simulated + sms.simulated
+  const failed = email.failed + sms.failed
+  const total = sent + simulated + failed
+  const note = !total
+    ? 'Nothing was sent in this period'
+    : failed
+      ? `${failed} failed. The log says why.`
+      : simulated
+        ? `${simulated === total ? 'All' : simulated} simulated: no provider is connected`
+        : `${email.sent} by email, ${sms.sent} by SMS`
+  return [
+    ...cards,
+    {
+      label: 'Emails and texts',
+      value: total,
+      note,
+      to: failed ? '/admin/notifications?status=failed' : '/admin/notifications',
+      waiting: failed > 0,
+    },
+  ]
 }
 
 function PeriodFilter({ days, onChange }: { days: number; onChange: (days: number) => void }) {
@@ -121,6 +204,7 @@ export default function DashboardPage() {
     if (data) previous.current = data
   }, [data])
   const stats = data ?? previous.current
+  const own = { drafts: useOwnCount('draft', staff.user_id), pending: useOwnCount('pending', admin ? null : staff.user_id) }
 
   return (
     <>
@@ -142,25 +226,21 @@ export default function DashboardPage() {
         </div>
       </header>
 
-      <Attention staff={staff} />
+      {error && !stats ? (
+        <Panel>
+          <ErrorState error={error} retry={reload} />
+        </Panel>
+      ) : !stats ? (
+        <KpiSkeleton count={admin ? 6 : 4} />
+      ) : (
+        <>
+          <KpiGrid label="Where things stand" cards={nowCards(stats, admin, own)} />
 
-      <section className="mt-12" aria-labelledby="period">
-        {error && !stats ? (
-          <Panel>
-            <ErrorState error={error} retry={reload} />
-          </Panel>
-        ) : !stats ? (
-          <Skeleton rows={4} />
-        ) : (
-          <>
-            <Totals stats={stats} admin={admin} />
-            <div className="mt-12 mb-5 flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <h2 id="period" className="text-3xl">
-                  The last {days} days
-                </h2>
-                <p className="mt-1 text-sm text-muted">{plural(stats.period.published, 'item')} published.</p>
-              </div>
+          <section className="mt-14" aria-labelledby="period">
+            <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+              <h2 id="period" className="text-3xl">
+                The last {days} days
+              </h2>
               <PeriodFilter days={days} onChange={setDays} />
             </div>
             {error && (
@@ -168,15 +248,15 @@ export default function DashboardPage() {
                 These figures are for the last {stats.period.days} days. The new ones did not load: {error.message}
               </p>
             )}
-            <Panel className={`transition-opacity ${data ? '' : 'opacity-60'}`}>
-              <div className={admin ? 'grid grid-cols-1 gap-x-12 gap-y-10 xl:grid-cols-[minmax(0,1fr)_19rem]' : ''}>
+            <div className={`transition-opacity ${data ? '' : 'opacity-60'}`}>
+              <KpiGrid label={`The last ${stats.period.days} days`} cards={periodCards(stats, admin)} />
+              <Panel className="mt-5">
                 <Trends daily={stats.period.daily} />
-                {admin && <Deliveries email={stats.period.email} sms={stats.period.sms} />}
-              </div>
-            </Panel>
-          </>
-        )}
-      </section>
+              </Panel>
+            </div>
+          </section>
+        </>
+      )}
 
       <div className="mt-12 grid grid-cols-1 gap-12 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <section>

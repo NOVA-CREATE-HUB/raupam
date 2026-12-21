@@ -2,7 +2,7 @@
 
 One Node server runs everything: the public site, the CMS and the API. Supabase holds the database, uploaded files and staff accounts. Resend sends email and Arkesel sends SMS. The site works without the last two, but messages are then only simulated.
 
-We tested the production build on one computer. We have not deployed it to a host or connected it to live services yet, so follow the checks in [step 11](#11-check-the-site) carefully.
+The demonstration copy runs on Render, at https://raupam.onrender.com, with Supabase in Ireland and the server in Frankfurt. Email and SMS are not connected there yet, so they are simulated. Follow the checks in [step 11](#11-check-the-site) on any new host.
 
 ## 1. What you need
 
@@ -50,7 +50,7 @@ These notes come from each host's own documentation. We have not tested the site
 
 | Host | Suits this project | Watch out for |
 | --- | --- | --- |
-| Render | Runs a Node server. Adds HTTPS | Free web services stop after 15 minutes without visits and take about a minute to wake. Scheduled items wait until then. Choose a service that stays on |
+| Render | Runs a Node server. Adds HTTPS. Tested: build command `npm ci --include=dev && npm run build`, start command `npm start`, health check `/api/health`, `NODE_VERSION` 22 | Free web services stop after 15 minutes without visits and take about a minute to wake. Scheduled items wait until then. Choose a service that stays on |
 | Railway | Runs a Node server. Adds HTTPS | Leave the setting that lets a service sleep turned off |
 | Fly.io | Runs containers. Adds HTTPS | Needs a Dockerfile, which this project does not have. By default it stops idle machines, so keep at least one running |
 
@@ -108,7 +108,7 @@ Hosts pass visits through one or more proxies. The server needs the number so th
 - **Too low:** all visitors share one limit, so the join form soon refuses everyone.
 - **Too high:** a visitor can pretend to be someone else and avoid the limits.
 
-Start with `1`, then test it on the live site. Each answer from the API has a `RateLimit` header that says how many requests are left this minute, as `r=`.
+Start with `1`, then test it on the live site. On Render we measured `2`: with `1`, visitors who reach the site through the same Render edge server share one limit. Each answer from the API has a `RateLimit` header that says how many requests are left this minute, as `r=`.
 
 1. Run these two commands, one after the other:
 

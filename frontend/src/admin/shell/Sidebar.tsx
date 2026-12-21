@@ -23,15 +23,32 @@ const RailBand = () => (
   </div>
 )
 
-/** The supplied lettering, used as a mask so that it takes the rail's text colour. */
-function Wordmark() {
+/**
+ * The logo, or the one uploaded in Brand settings. The emblem's figures are nearly black and the rail is
+ * dark in both themes, so it stands on a linen plate.
+ */
+function BrandMark({ narrow }: { narrow?: boolean }) {
   const { brand } = useSettings().settings
+  const plate = 'grid shrink-0 place-items-center rounded-md bg-on-rail'
+  const lettering = !narrow && !brand.logo_url
   return (
-    <Link to="/admin" aria-label={`${brand.name} admin, dashboard`} className="inline-flex min-h-11 items-center">
-      <span
-        className="block aspect-[800/161] w-32 bg-on-rail"
-        style={{ mask: 'url(/images/derived/wordmark.webp) left center / contain no-repeat' }}
-      />
+    <Link to="/admin" className="flex min-h-12 min-w-0 items-center gap-3 rounded-md">
+      {brand.logo_url ? (
+        <span className={`${plate} h-12 px-2 ${narrow ? 'w-12' : 'max-w-48'}`}>
+          <img src={brand.logo_url} alt={brand.name} className="max-h-9 w-auto max-w-full object-contain" />
+        </span>
+      ) : (
+        <span className={`${plate} size-12`}>
+          <img src="/images/derived/emblem-160.webp" alt={brand.name} width={40} height={32} />
+        </span>
+      )}
+      {lettering && (
+        <span className="flex min-w-0 flex-col gap-1.5">
+          <span aria-hidden="true" className="block aspect-[800/161] w-28 bg-on-rail" style={{ mask: 'url(/images/derived/wordmark.webp) left center / contain no-repeat' }} />
+          <span className="text-xs font-medium tracking-wide text-on-rail/65">Admin</span>
+        </span>
+      )}
+      <span className="sr-only">, dashboard</span>
     </Link>
   )
 }
@@ -94,14 +111,8 @@ export function Sidebar(props: SidebarProps) {
       className={`sticky top-0 hidden h-dvh shrink-0 flex-col overflow-hidden bg-rail text-on-rail transition-[width] duration-300 ease-out lg:flex ${props.narrow ? 'w-[4.75rem]' : 'w-64'}`}
     >
       <RailBand />
-      <div className={`flex h-16 shrink-0 items-center ${props.narrow ? 'justify-center' : 'px-6'}`}>
-        {props.narrow ? (
-          <Link to="/admin" aria-label="Dashboard" className="grid size-11 place-items-center rounded-md bg-on-rail">
-            <img src="/images/derived/emblem-160.webp" alt="" width={36} height={28} />
-          </Link>
-        ) : (
-          <Wordmark />
-        )}
+      <div className={`flex h-20 shrink-0 items-center ${props.narrow ? 'justify-center' : 'px-5'}`}>
+        <BrandMark narrow={props.narrow} />
       </div>
       <Navigation {...props} />
     </aside>
@@ -141,8 +152,8 @@ export function Drawer({ open, onClose, ...props }: SidebarProps & { open: boole
       className="m-0 h-dvh max-h-none w-[min(19rem,86vw)] max-w-none bg-rail text-on-rail transition-transform duration-300 ease-out backdrop:bg-[#1a0403]/60 open:flex open:flex-col starting:open:-translate-x-full"
     >
       <RailBand />
-      <div className="flex h-16 shrink-0 items-center justify-between pr-3 pl-6">
-        <Wordmark />
+      <div className="flex h-20 shrink-0 items-center justify-between gap-3 pr-3 pl-5">
+        <BrandMark />
         <button onClick={onClose} aria-label="Close menu" className="grid size-11 place-items-center rounded-md hover:bg-on-rail/10">
           <X size={20} strokeWidth={1.6} />
         </button>

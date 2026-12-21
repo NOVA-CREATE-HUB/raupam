@@ -1,4 +1,4 @@
-import { Bell, FileText, Images, LayoutDashboard, Mail, Settings, Tags, UserRound, Users, UsersRound, type LucideIcon } from 'lucide-react'
+import { FileText, Images, LayoutDashboard, Mail, Send, Settings, Tags, UserRound, Users, UsersRound, type LucideIcon } from 'lucide-react'
 import type { Role } from '../../lib/types'
 
 const RANK: Record<Role, number> = { editor: 0, admin: 1, super_admin: 2 }
@@ -31,7 +31,7 @@ export const NAVIGATION: { heading?: string; items: NavItem[] }[] = [
     items: [
       { to: '/admin/messages', label: 'Messages', icon: Mail, role: 'admin', count: 'messages' },
       { to: '/admin/subscribers', label: 'Subscribers', icon: Users, role: 'admin' },
-      { to: '/admin/notifications', label: 'Notifications', icon: Bell, role: 'admin' },
+      { to: '/admin/notifications', label: 'Notifications', icon: Send, role: 'admin' },
     ],
   },
   {

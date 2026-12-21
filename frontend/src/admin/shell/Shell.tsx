@@ -7,6 +7,7 @@ import type { Stats } from '../../lib/types'
 import { useApi } from '../../lib/useApi'
 import { onRefreshCounts, useStaff } from '../session'
 import { Skeleton } from '../ui'
+import { AlertBell } from './AlertBell'
 import { allows, titleOf } from './navigation'
 import { Drawer, Sidebar, type Counts } from './Sidebar'
 import { UserMenu } from './UserMenu'
@@ -96,6 +97,7 @@ export function Shell({ onSignOut }: { onSignOut: () => void }) {
             <ArrowUpRight size={16} strokeWidth={1.75} aria-hidden="true" />
             <span className="sr-only"> (opens in a new tab)</span>
           </a>
+          <AlertBell />
           <ThemeToggle className="rounded-md text-muted transition-colors hover:bg-line/60 hover:text-ink" />
           <UserMenu onSignOut={onSignOut} />
         </header>

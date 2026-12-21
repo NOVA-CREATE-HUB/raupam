@@ -51,6 +51,17 @@ test.describe('as an editor', () => {
       await expect(page.getByRole('heading', { level: 1, name: 'This page needs a different role' })).toBeVisible()
     }
   })
+
+  test('the dashboard and the bell show an editor their own work, not approvals or messages', async ({ page }) => {
+    await page.goto('/admin')
+    const cards = page.getByRole('list', { name: 'Where things stand' })
+    await expect(cards.getByText('In review', { exact: true })).toBeVisible()
+    await expect(cards.getByText(/Waiting for approval|Unread message|Subscriber/)).toHaveCount(0)
+    await page.getByRole('banner').getByRole('button', { name: /^Your work, / }).click()
+    const panel = page.getByRole('region', { name: 'Waiting for you' })
+    await expect(panel).toBeVisible()
+    await expect(panel.getByText(/To approve|Unread message/)).toHaveCount(0)
+  })
 })
 
 test.describe('as an administrator', () => {
@@ -65,6 +76,27 @@ test.describe('as an administrator', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'This page needs a different role' })).toBeVisible()
     // Settings are for administrators too.
     expect((await call('admin', 'GET', '/admin/settings')).status()).toBe(200)
+  })
+
+  test('the bell in the header lists work to approve, and closes back onto itself', async ({ page, call }) => {
+    const item = await addContent(call, { title: unique('Waiting at the bell'), status: 'pending' }, 'editor')
+    await page.goto('/admin')
+    const bell = page.getByRole('banner').getByRole('button', { name: /^Approvals and messages, \d+ to approve/ })
+    await bell.click()
+    const panel = page.getByRole('region', { name: 'Waiting for you' })
+    await expect(panel.getByRole('heading', { name: /^To approve/ })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(panel).toHaveCount(0)
+    await expect(bell).toBeFocused()
+
+    await bell.click()
+    await page.getByRole('heading', { level: 1 }).click()
+    await expect(panel).toHaveCount(0)
+
+    // The newest is listed first, so the one just added is among those shown.
+    await bell.press('Enter')
+    await panel.getByRole('link', { name: new RegExp(item.title) }).click()
+    await expect(page).toHaveURL(`/admin/content/${item.id}`)
   })
 
   test('work in review can be sent back to its writer', async ({ page, call }) => {

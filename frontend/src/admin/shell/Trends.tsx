@@ -1,6 +1,4 @@
-import { TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import type { Stats } from '../../lib/types'
 import { BarChart, niceTop } from './BarChart'
 
@@ -76,56 +74,6 @@ export function Trends({ daily }: { daily: Daily }) {
           {asTable ? 'Show as charts' : 'Show as a table'}
         </button>
       </div>
-    </div>
-  )
-}
-
-const OUTCOMES = [
-  ['sent', 'Sent'],
-  ['simulated', 'Simulated'],
-  ['failed', 'Failed'],
-] as const
-
-export function Deliveries({ email, sms }: Pick<Stats['period'], 'email' | 'sms'>) {
-  const simulated = email.simulated + sms.simulated
-  const failed = email.failed + sms.failed
-  return (
-    <div>
-      <table className="w-full text-sm">
-        <caption className="mb-2 text-left text-base font-semibold">Email and SMS</caption>
-        <thead className="text-muted">
-          <tr>
-            <th scope="col" className="py-2 text-left font-medium">
-              <span className="sr-only">Outcome</span>
-            </th>
-            <th scope="col" className="w-20 py-2 text-right font-medium">Email</th>
-            <th scope="col" className="w-20 py-2 text-right font-medium">SMS</th>
-          </tr>
-        </thead>
-        <tbody>
-          {OUTCOMES.map(([key, label]) => (
-            <tr key={key} className="border-t">
-              <th scope="row" className="py-2.5 text-left font-medium">
-                {label}
-                {key === 'failed' && failed > 0 && <TriangleAlert size={15} aria-hidden="true" className="ml-2 inline -translate-y-px text-accent" />}
-              </th>
-              {[email[key], sms[key]].map((value, i) => (
-                <td key={i} className={`py-2.5 text-right tabular-nums ${value ? 'font-semibold' : 'text-muted'}`}>{value}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="mt-3 text-sm text-muted">
-        {simulated > 0
-          ? 'Simulated messages reached nobody. No provider is connected for them, so they were only written to the server log.'
-          : failed > 0
-            ? 'Failed messages were refused by the provider. The log says why.'
-            : 'Counts every message the site or the team sent.'}
-      </p>
-      <Link to={failed > 0 ? '/admin/notifications?status=failed' : '/admin/notifications'} className="mt-1 inline-flex min-h-11 items-center text-sm font-medium underline decoration-accent underline-offset-4">
-        {failed > 0 ? `Look at ${failed === 1 ? 'the failed message' : `the ${failed} failed messages`}` : 'Open the log'}
-      </Link>
     </div>
   )
 }
