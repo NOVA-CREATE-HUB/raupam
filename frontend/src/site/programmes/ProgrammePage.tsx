@@ -11,7 +11,7 @@ export default function ProgrammePage() {
   return <ItemGate state={state}>{(item) => <Programme key={item.id} item={item} />}</ItemGate>
 }
 
-function Programme({ item }: { item: ContentItem }) {
+export function Programme({ item }: { item: ContentItem }) {
   const words = useWords()
   const levelName = useLevelName()
   const pillars = usePillars()

@@ -12,7 +12,7 @@ export default function PublicationPage() {
   return <ItemGate state={state}>{(item) => <Publication key={item.id} item={item} />}</ItemGate>
 }
 
-function Publication({ item }: { item: ContentItem }) {
+export function Publication({ item }: { item: ContentItem }) {
   const words = useWords()
   const typeName = useTypeName()(detailsOf(item, 'story').kind)
   const pillars = usePillars()

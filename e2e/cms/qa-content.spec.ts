@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test'
+import type { FrameLocator, Locator, Page } from '@playwright/test'
 import { addContent } from '../support/cms'
 import { visit } from '../support/pages'
 import { expect, test, unique } from '../support/test'
@@ -92,6 +92,9 @@ async function missingFrom(scope: Locator, words: string[], mark: string) {
   return missing
 }
 
+/** An item's own entry on a page that lists several. */
+const entryIn = (page: Page | FrameLocator, slug: string) => page.locator(`li[id="${slug}"], section[id="${slug}"], li:has(> div > a[href$="/${slug}"])`)
+
 test.use({ role: 'admin', refusals: [/^GET \/api\/content\/[\w-]+ 404$/] })
 
 for (const { kind, fields, shows } of CASES) {
@@ -118,7 +121,7 @@ for (const { kind, fields, shows } of CASES) {
         await visit(visitor, address.replace('{slug}', item.slug))
         await expect(main.getByText(title).or(visitor.getByRole('dialog', { name: title })).first(), address).toBeVisible()
         // In a list only its own entry counts, because others may be samples too.
-        const own = visitor.locator(`li[id="${item.slug}"], section[id="${item.slug}"], li:has(> div > a[href$="/${item.slug}"])`)
+        const own = entryIn(visitor, item.slug)
         const scope = !address.includes('{slug}') && (await own.count()) ? own.first() : main
         // Pictures in lists are only fetched as they come near the window.
         if (scope !== main) await scope.scrollIntoViewIfNeeded()
@@ -136,6 +139,47 @@ for (const { kind, fields, shows } of CASES) {
     } finally {
       await call('admin', 'DELETE', `/content/${item.id}`)
       for (const path of terms) await call('admin', 'DELETE', path)
+    }
+  })
+}
+
+for (const { kind, fields, shows } of CASES) {
+  test(`the preview of ${/^[aei]/.test(kind) ? 'an' : 'a'} ${kind.replace('_', ' ')} is what visitors get`, async ({ page, call, openAs }) => {
+    test.slow()
+    const mark = unique('P').replace(' ', '')
+    const item = await addContent(call, { type: kind, title: `Title ${mark}`, is_sample: true, sort_order: 15, ...fields(mark) })
+    const [address, all] = Object.entries(shows).at(-1)!
+    const words = all.filter((word) => !['Category', 'Tag'].includes(word))
+    const place = async (at: Page | FrameLocator) => {
+      const own = entryIn(at, item.slug)
+      return !address.includes('{slug}') ? own.first() : at.getByRole('dialog').or(at.locator('main')).last()
+    }
+    const read = async (at: Page | FrameLocator) => (await (await place(at)).innerText()).replace(/\s+/g, ' ')
+    try {
+      await page.goto(`/admin/content/${item.id}`)
+      await page.getByRole('button', { name: 'Preview' }).click()
+      const frame = page.frameLocator('iframe[title="How this will look on the site"]')
+      for (const device of ['Phone', 'Desktop']) {
+        await page.getByRole('button', { name: device, exact: true }).click()
+        await expect(frame.locator('main').getByText(`Title ${mark}`).first()).toBeInViewport()
+        expect(await missingFrom(await place(frame), words, mark), `${device} preview`).toEqual([])
+      }
+      const typed = await read(frame)
+      const saved = await page.context().newPage()
+      await saved.goto(`/preview/${item.id}`)
+      await expect(saved.locator('main').getByText(`Title ${mark}`).first()).toBeInViewport()
+      await expect(saved.getByRole('complementary', { name: 'Preview' })).toContainText('This is a draft')
+      await expect.poll(() => read(saved)).toBe(typed)
+
+      expect((await call('admin', 'PUT', `/content/${item.id}`, { status: 'published' })).status()).toBe(200)
+      const visitor = await openAs(null)
+      await visit(visitor, address.replace('{slug}', item.slug))
+      await expect(await place(visitor)).toContainText(mark)
+      // A library item opens in a window on the site, with its own buttons around the same work.
+      if (kind === 'gallery') expect(await missingFrom(await place(visitor), words, mark)).toEqual([])
+      else await expect.poll(() => read(visitor)).toBe(typed)
+    } finally {
+      await call('admin', 'DELETE', `/content/${item.id}`)
     }
   })
 }

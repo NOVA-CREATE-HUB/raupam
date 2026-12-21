@@ -12,6 +12,32 @@ import { pathOf } from '../work/data'
 
 export const isVideo = (item: ContentItem) => ['embed', 'video'].includes(mediaKind(item.media_url) ?? '')
 
+/** A work and what is written about it. Also what the CMS preview of a library item shows. */
+export function Work({ item, children }: { item: ContentItem; children?: ReactNode }) {
+  const words = useWords()
+  return (
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-10">
+      <Stage key={item.id} item={item} />
+      <div className="flex flex-col gap-5 lg:justify-end">
+        {item.summary && (
+          <p dir="auto" className="text-lg">
+            {item.summary}
+          </p>
+        )}
+        {item.body && <Markdown className="text-sm text-muted">{item.body}</Markdown>}
+        {item.categories.length > 0 && <p className="text-sm text-muted">{item.categories.map((category) => category.name).join(', ')}</p>}
+        {item.tags.length > 0 && <p className="text-sm text-muted">{words('item.tagged', { tags: item.tags.map((tag) => tag.name).join(', ') })}</p>}
+        {item.is_sample && (
+          <p>
+            <SampleTag />
+          </p>
+        )}
+        {children}
+      </div>
+    </div>
+  )
+}
+
 /** One work, as large as fits, with the works beside it a key or a swipe away. */
 export function Viewer({ item, items, onClose }: { item: ContentItem; items: ContentItem[]; onClose: () => void }) {
   const words = useWords()
@@ -54,22 +80,8 @@ export function Viewer({ item, items, onClose }: { item: ContentItem; items: Con
 
   return (
     <Dialog open onClose={onClose} title={item.title} shape="wide">
-      <div {...swipe} className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-10">
-        <Stage key={item.id} item={item} />
-        <div className="flex flex-col gap-5 lg:justify-end">
-          {item.summary && (
-            <p dir="auto" className="text-lg">
-              {item.summary}
-            </p>
-          )}
-          {item.body && <Markdown className="text-sm text-muted">{item.body}</Markdown>}
-          {item.categories.length > 0 && <p className="text-sm text-muted">{item.categories.map((category) => category.name).join(', ')}</p>}
-          {item.tags.length > 0 && <p className="text-sm text-muted">{words('item.tagged', { tags: item.tags.map((tag) => tag.name).join(', ') })}</p>}
-          {item.is_sample && (
-            <p>
-              <SampleTag />
-            </p>
-          )}
+      <div {...swipe}>
+        <Work item={item}>
           {several && (
             <div className="flex items-center gap-2 border-t pt-4">
               <Step label={words('library.previous', { title: beside(-1).title })} onClick={() => go(-1)}>
@@ -84,7 +96,7 @@ export function Viewer({ item, items, onClose }: { item: ContentItem; items: Con
               </p>
             </div>
           )}
-        </div>
+        </Work>
       </div>
     </Dialog>
   )

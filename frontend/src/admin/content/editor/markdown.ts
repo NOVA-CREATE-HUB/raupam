@@ -14,7 +14,11 @@ export const extensions = [
   Markdown,
 ]
 
-/** The serializer writes every &, < and > as an entity. Keep the plain character wherever Markdown reads it the same way. */
+/**
+ * The serializer writes every &, < and > as an entity, and puts a backslash before every underscore. Keep the plain
+ * character wherever Markdown reads it the same way. A backslash left in a web address would become part of it when
+ * the text is next opened.
+ */
 function plainCharacters(markdown: string): string {
   return markdown
     .split(/(```[\s\S]*?```|`[^`\n]*`)/)
@@ -24,7 +28,8 @@ function plainCharacters(markdown: string): string {
         : part
             .replace(/&lt;(?![a-z/!?])/gi, '<')
             .replace(/(?<=\S[^\n]*)&gt;/g, '>')
-            .replace(/&amp;(?!#?\w+;)/g, '&'),
+            .replace(/&amp;(?!#?\w+;)/g, '&')
+            .replace(/(?<=[\p{L}\p{N}])\\_(?=[\p{L}\p{N}])/gu, '_'),
     )
     .join('')
 }

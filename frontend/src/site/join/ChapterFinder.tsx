@@ -4,10 +4,10 @@ import { CHAPTER_LEVELS, type ChapterDetails } from '../../../../backend/src/sha
 import { Button } from '../../components/ui/Button'
 import { Select } from '../../components/ui/Field'
 import { useSettings, useWords } from '../../lib/settings'
-import type { ContentItem, Page } from '../../lib/types'
-import { useApi } from '../../lib/useApi'
+import type { ContentItem } from '../../lib/types'
 import { useLevelName } from '../programmes/ProgrammeRow'
 import { SampleTag } from '../SectionParts'
+import { useKind } from '../work/data'
 
 type Level = ChapterDetails['level']
 const LEVELS = (Object.keys(CHAPTER_LEVELS) as (keyof typeof CHAPTER_LEVELS)[]).filter((key): key is Level => key !== 'continental')
@@ -20,11 +20,10 @@ export function ChapterFinder() {
   const levelName = useLevelName()
   const { chapters_empty } = useSettings().settings.join
   const ids = useId()
-  const { data, error, loading, reload } = useApi<Page<ContentItem>>('/content?type=chapter&limit=200')
+  const { items: all, error, loading, reload } = useKind('chapter')
   const [level, setLevel] = useState<Level | ''>('')
   const [country, setCountry] = useState('')
 
-  const all = useMemo(() => data?.items ?? [], [data])
   const countries = useMemo(
     () => [...new Set(all.map((item) => detailsOf(item).country?.trim()).filter((name): name is string => Boolean(name)))].sort((a, b) => a.localeCompare(b)),
     [all],

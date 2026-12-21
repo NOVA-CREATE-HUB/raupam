@@ -1,13 +1,23 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Route, Routes, useParams, useSearchParams } from 'react-router-dom'
 import { ButtonLink } from '../components/ui/Button'
 import { formatDateTime } from '../lib/content'
 import type { ContentItem, ContentStatus, ContentType } from '../lib/types'
 import { useApi } from '../lib/useApi'
-import { ItemView } from '../site/ItemView'
+import { keepTrying } from '../lib/useScroll'
+import { ChapterFinder } from '../site/join/ChapterFinder'
+import LibraryPage from '../site/library/LibraryPage'
+import { Work } from '../site/library/LibraryViewer'
 import { Document } from '../site/PageView'
+import { Previewed } from '../site/previewed'
+import { Programme } from '../site/programmes/ProgrammePage'
+import { Publication } from '../site/publications/PublicationPage'
 import { SiteLayout } from '../site/SiteLayout'
+import { Pillar } from '../site/work/PillarPage'
+import { isEconomic } from '../site/work/WorkEconomy'
+import WorkPage from '../site/work/WorkPage'
 import { PREVIEW_ITEM, PREVIEW_READY, type PreviewMessage } from './content/editor/previewChannel'
+import { hasOwnPage } from './content/kinds'
 
 export default function PreviewPage() {
   const [params] = useSearchParams()
@@ -15,19 +25,71 @@ export default function PreviewPage() {
 }
 
 /** What the public site draws each kind with, so that a preview is what visitors will get. */
-const ON_SITE: Partial<Record<ContentType, (props: { item: ContentItem }) => ReactNode>> = {
+const ON_SITE: Record<ContentType, (props: { item: ContentItem }) => ReactNode> = {
   page: Document,
+  initiative: Programme,
+  story: Publication,
+  pillar: ({ item }) => <Pillar pillar={item} />,
+  // On the site a work opens in a window over the wall, which would cover the bar at the foot of a saved preview.
+  gallery: ({ item }) => (
+    <article className="frame pt-10 pb-20 md:pt-16 md:pb-28">
+      <h1 dir="auto" className="mb-8 text-4xl wrap-anywhere md:text-5xl">
+        {item.title}
+      </h1>
+      <Work item={item} />
+    </article>
+  ),
+  // Kinds without a page of their own are shown where they appear, among the others.
+  engine: ({ item }) => <WorkPage at={isEconomic(item) ? 'economy' : 'training'} />,
+  economic_layer: () => <WorkPage at="economy" />,
+  decade: () => <WorkPage at="economy" />,
+  module: () => <WorkPage at="training" />,
+  ritual: () => <WorkPage at="rituals" />,
+  canon: () => <LibraryPage at="canon" />,
+  chapter: () => <ChapterFinder />,
 }
 
 /** An item in the real public layout, whatever its status. */
 function OnSite({ item }: { item: ContentItem }) {
-  const View = ON_SITE[item.type] ?? ItemView
+  const View = ON_SITE[item.type]
+  const { id, type, slug } = item
+  // An entry on a longer page is brought into view at first, and not again while it is being written.
+  const address = useRef(slug)
+  useEffect(() => {
+    address.current = slug
+  })
+  useEffect(() => {
+    if (hasOwnPage(type)) return
+    const show = () =>
+      keepTrying(() => {
+        const entry = document.getElementById(address.current)
+        // Not scrollIntoView, which would also move the editor around this frame.
+        if (entry) window.scrollTo({ top: entry.getBoundingClientRect().top + window.scrollY - 120, behavior: 'instant' })
+        return Boolean(entry)
+      })
+    let stop = show()
+    // Changing between phone and desktop moves everything on the page.
+    let width = window.innerWidth
+    const onResize = () => {
+      if (window.innerWidth === width) return
+      width = window.innerWidth
+      stop()
+      stop = show()
+    }
+    window.addEventListener('resize', onResize)
+    return () => {
+      stop()
+      window.removeEventListener('resize', onResize)
+    }
+  }, [id, type])
   return (
-    <Routes>
-      <Route element={<SiteLayout />}>
-        <Route path="*" element={<View item={item} />} />
-      </Route>
-    </Routes>
+    <Previewed value={item}>
+      <Routes>
+        <Route element={<SiteLayout />}>
+          <Route path="*" element={<View item={item} />} />
+        </Route>
+      </Routes>
+    </Previewed>
   )
 }
 

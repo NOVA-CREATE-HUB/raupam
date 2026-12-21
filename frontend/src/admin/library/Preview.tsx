@@ -1,6 +1,6 @@
 import { FileText, Film, ImageOff } from 'lucide-react'
 import { useState } from 'react'
-import type { Kind } from './files'
+import { kindOf, type Kind } from './files'
 
 interface PreviewProps {
   url: string
@@ -23,7 +23,8 @@ export function Preview({ url, kind, alt = '', playable, className = '' }: Previ
         <FileText size={36} strokeWidth={1.25} />
       </div>
     )
-  if (broken === url)
+  // A YouTube, Vimeo or web page address is not a film the browser can open.
+  if (broken === url || (kind === 'video' && !kindOf(url)))
     return (
       <div className={`${centred} content-center gap-2 p-3 text-center text-xs`}>
         {kind === 'image' ? <ImageOff size={28} strokeWidth={1.25} /> : <Film size={28} strokeWidth={1.25} />}

@@ -253,7 +253,10 @@ export function SettingsPanel({ form, item, editable, autoSlug, onSlugTouched }:
           />
           {type === 'pillar' ? (
             <p className="text-sm text-muted">Pillars are listed by their number.</p>
+          ) : type === 'story' ? (
+            <p className="text-sm text-muted">Publications are listed by date, the newest first. The flagship stands on top.</p>
           ) : (
+            setup.ordered && (
             <Input
               type="number"
               inputMode="numeric"
@@ -262,6 +265,7 @@ export function SettingsPanel({ form, item, editable, autoSlug, onSlugTouched }:
               error={errors.sort_order?.message}
               {...register('sort_order', { valueAsNumber: true })}
             />
+            )
           )}
           {admin && (
             <Select

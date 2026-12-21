@@ -171,7 +171,7 @@ function TermForm({ kind, term, onSaved, onClose }: { kind: Kind; term?: AnyTerm
         hint={term && slug !== term.slug ? 'Links people have shared to the old filter will stop working.' : 'Used in filter links'}
         onChange={(event) => setSlug(event.target.value.toLowerCase().replace(/\s+/g, '-'))}
       />
-      {described && <Input label="Description (optional)" value={description} error={problems.description} onChange={(event) => setDescription(event.target.value)} />}
+      {described && <Input label="Description (optional)" hint="For the team: the site does not show it." value={description} error={problems.description} onChange={(event) => setDescription(event.target.value)} />}
       <div className="flex flex-wrap justify-end gap-3">
         <Button variant="quiet" onClick={onClose}>
           Cancel

@@ -26,9 +26,9 @@ const time = (item: ContentItem) => (item.published_at ? Date.parse(item.publish
 /** The flagship first, then the most recently published. */
 const newest = (items: ContentItem[]) => [...items].sort((a, b) => Number(flagship(b)) - Number(flagship(a)) || time(b) - time(a))
 
-/** The newest three: the first set large, the other two beside it. */
+/** The newest three: the first set large, the other two beside it. An old flagship still counts, so all of them are asked for. */
 export function HomePublications() {
-  const { items, loading, error, reload } = usePublished('story', 24)
+  const { items, loading, error, reload } = usePublished('story', 200)
   const words = useWords()
   if (loading || error) return <PartStatus error={error} retry={reload} />
   const [lead, ...others] = newest(items).slice(0, 3)
