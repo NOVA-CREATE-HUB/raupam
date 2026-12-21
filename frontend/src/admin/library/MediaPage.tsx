@@ -72,7 +72,7 @@ export default function MediaPage() {
             No file fits that search.
           </EmptyState>
         ) : (
-          <EmptyState title="The library is empty">Upload the first file above. It can then be used on any page, update or gallery item.</EmptyState>
+          <EmptyState title="The library is empty">Upload the first file above. It can then be used on any page, programme, publication or library item.</EmptyState>
         )}
       </div>
 

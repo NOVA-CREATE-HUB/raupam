@@ -32,7 +32,7 @@ export interface KindSetup {
   terms: boolean
   /** Can be marked to come first in its list. Publications are listed by date and have the flagship instead. */
   featured: boolean
-  /** Listed by sort_order, which the list can change; pillars go by their number instead. */
+  /** Listed by sort_order, which the list can change; pillars go by their number and publications by their date instead. */
   ordered: boolean
 }
 
@@ -71,7 +71,7 @@ export const SETUP: Record<Kind, KindSetup> = {
     media: 'video-document',
     terms: true,
     featured: false,
-    ordered: true,
+    ordered: false,
   },
   gallery: {
     icon: Library,

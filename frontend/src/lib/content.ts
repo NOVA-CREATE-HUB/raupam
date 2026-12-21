@@ -32,16 +32,26 @@ export const formatDate = (iso: string) =>
 export const formatDateTime = (iso: string) =>
   new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 
-/** Turns a YouTube or Vimeo link into its privacy-friendly embed address, or returns null. */
+/** Turns a YouTube or Vimeo link, in any of the forms their Share buttons give, into its privacy-friendly embed address, or returns null. */
 export function embedUrl(url: string): string | null {
-  const youtube = url.match(/^https:\/\/(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{11})/)
-  if (youtube) return `https://www.youtube-nocookie.com/embed/${youtube[1]}`
-  const vimeo = url.match(/^https:\/\/(?:www\.)?vimeo\.com\/(\d+)/)
-  return vimeo ? `https://player.vimeo.com/video/${vimeo[1]}` : null
+  if (!URL.canParse(url)) return null
+  const { protocol, hostname, pathname, searchParams } = new URL(url)
+  if (protocol !== 'https:') return null
+  const host = hostname.replace(/^(www|m|music)\./, '')
+  if (host === 'youtu.be' || host === 'youtube.com' || host === 'youtube-nocookie.com') {
+    const path = host === 'youtu.be' ? pathname.slice(1) : pathname.replace(/^\/(shorts|live|embed)\//, '')
+    const id = pathname === '/watch' ? (searchParams.get('v') ?? '') : path
+    return /^[\w-]{11}\/?$/.test(id) ? `https://www.youtube-nocookie.com/embed/${id.slice(0, 11)}` : null
+  }
+  if (host !== 'vimeo.com' && host !== 'player.vimeo.com') return null
+  // An unlisted film needs the code that follows its number.
+  const [, id, code] = pathname.match(/^\/(?:video\/|channels\/[^/]+\/)?(\d+)(?:\/(\w+))?\/?$/) ?? []
+  const hash = code ?? searchParams.get('h')
+  return id ? `https://player.vimeo.com/video/${id}${hash ? `?h=${encodeURIComponent(hash)}` : ''}` : null
 }
 
 /** The order the API gives visitors: featured first, then by order number, then the newest. An item that is not live yet counts as published now. */
 export function bySiteOrder(a: ContentItem, b: ContentItem) {
-  const time = (item: ContentItem) => (item.published_at ? Date.parse(item.published_at) : Date.now())
-  return Number(b.is_featured) - Number(a.is_featured) || a.sort_order - b.sort_order || time(b) - time(a) || (a.id < b.id ? -1 : 1)
+  const time = (item: ContentItem) => (item.published_at ? Date.parse(item.published_at) : Infinity)
+  return Number(b.is_featured) - Number(a.is_featured) || a.sort_order - b.sort_order || (time(a) === time(b) ? 0 : time(b) - time(a)) || (a.id < b.id ? -1 : 1)
 }

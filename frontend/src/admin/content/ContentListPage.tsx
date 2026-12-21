@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { api, type ApiError } from '../../lib/api'
-import { formatDateTime, pathOf, TYPE_NAMES } from '../../lib/content'
+import { bySiteOrder, formatDateTime, pathOf, TYPE_NAMES } from '../../lib/content'
 import { useToast } from '../../lib/toast'
 import type { Category, ContentItem, ContentStatus, ContentType, Page, Profile } from '../../lib/types'
 import { useApi } from '../../lib/useApi'
@@ -25,6 +25,9 @@ const STATUSES: [ContentStatus, string][] = [
   ['scheduled', 'Scheduled'],
   ['archived', 'Archived'],
 ]
+
+/** What the API can sort by. */
+const COLUMNS = ['updated_at', 'title', 'published_at', 'status']
 
 const newLink = (type: ContentType) => `/admin/content/new?type=${type}`
 
@@ -54,8 +57,10 @@ export default function ContentListPage() {
   const setup = type && SETUP[type]
   // Lists whose order is shown on the site start in that order: our work, the canon, chapters.
   const ordersFirst = Boolean(type && (type === 'pillar' || (setup && setup.ordered && !['initiative', 'story', 'gallery'].includes(type))))
-  const sort = get('sort') || (ordersFirst ? 'order' : 'updated_at')
-  const byOrder = Boolean(type) && sort === 'order'
+  const canOrder = Boolean(setup && (type === 'pillar' || setup.ordered))
+  const asked = get('sort')
+  const sort = COLUMNS.includes(asked) || (asked === 'order' && canOrder) ? asked : ordersFirst ? 'order' : 'updated_at'
+  const byOrder = sort === 'order'
   const direction = get('direction') === 'asc' ? 'asc' : 'desc'
   const offset = byOrder ? 0 : Math.max(0, Number(get('offset')) || 0)
   const filters = ['status', 'category', 'author', 'q', 'pillar', 'kind', 'collection'].filter((key) => get(key))
@@ -136,7 +141,7 @@ export default function ContentListPage() {
       navigate(`/admin/content/${copy.id}`)
     })
 
-  /** Moves one item and numbers the list again in tens, saving only the items whose number changed. */
+  /** Moves one item and numbers the whole kind again in tens, saving only the items whose number changed. */
   const [said, setSaid] = useState('')
   async function reorder(from: number, to: number) {
     if (!page) return
@@ -144,8 +149,14 @@ export default function ContentListPage() {
     next.splice(to, 0, ...next.splice(from, 1))
     setMoving(next)
     setSaid(`${next[to]!.title} is now ${to + 1} of ${next.length}.`)
-    const changes = next.map((item, i) => ({ item, order: (i + 1) * 10 })).filter(({ item, order }) => item.sort_order !== order)
     await attempt(async () => {
+      // With a search or filter on, the items on screen trade places among themselves, and the hidden ones stay put.
+      const all = filters.length ? inSiteOrder((await api.get<Page<ContentItem>>(`/admin/content?type=${type}&limit=200`)).items) : page.items
+      const shown = new Set(next.map(({ id }) => id))
+      const fresh = new Map(all.map((item) => [item.id, item]))
+      const queue = next.flatMap(({ id }) => fresh.get(id) ?? [])
+      const order = all.map((item) => (shown.has(item.id) ? queue.shift()! : item))
+      const changes = order.map((item, i) => ({ item, order: (i + 1) * 10 })).filter(({ item, order }) => item.sort_order !== order)
       await Promise.all(changes.map(({ item, order }) => api.put(`/content/${item.id}`, { sort_order: order, expected_updated_at: item.updated_at })))
     })
     reload()
@@ -161,7 +172,10 @@ export default function ContentListPage() {
         changed = results.filter((result) => result.status === 'fulfilled').length
         if (changed < drafts.length) toast(`${plural(drafts.length - changed, 'item')} could not be submitted. Open them to see why.`, 'error')
       } else {
-        changed = (await api.post<{ changed: number }>('/admin/content/bulk', { ids: chosen.map((item) => item.id), action })).changed
+        // The API takes a hundred at a time.
+        changed = 0
+        for (let at = 0; at < chosen.length; at += 100)
+          changed += (await api.post<{ changed: number }>('/admin/content/bulk', { ids: chosen.slice(at, at + 100).map((item) => item.id), action })).changed
       }
       toast(`${plural(changed, 'item')} ${BULK[action].done}`)
       setSelected(new Set())
@@ -197,7 +211,6 @@ export default function ContentListPage() {
       return next
     })
 
-  const canOrder = Boolean(type && (type === 'pillar' || SETUP[type].ordered))
   const pillarNames = new Map(pillars?.map((pillar) => [pillar.id, pillarLabel(pillar)]))
 
   const allSelected = Boolean(page?.items.length) && selected.size === page?.items.length
@@ -388,7 +401,7 @@ export default function ContentListPage() {
                     </td>
                     {canOrder && (
                       <td className="px-1 whitespace-nowrap">
-                        <OrderCell item={item} index={i} count={page.items.length} byOrder={byOrder} movable={byOrder && admin && type !== 'pillar' && !loading} onMove={reorder} />
+                        <OrderCell item={item} index={i} items={page.items} byOrder={byOrder} movable={byOrder && admin && type !== 'pillar' && !loading} onMove={reorder} />
                       </td>
                     )}
                     <td className="px-3 py-2.5">
@@ -428,7 +441,7 @@ export default function ContentListPage() {
                     </p>
                   </div>
                   {byOrder && admin && type !== 'pillar' ? (
-                    <OrderCell item={item} index={page.items.indexOf(item)} count={page.items.length} byOrder movable={!loading} onMove={reorder} stacked />
+                    <OrderCell item={item} index={page.items.indexOf(item)} items={page.items} byOrder movable={!loading} onMove={reorder} stacked />
                   ) : null}
                   <Menu label={`Actions for ${item.title}`} items={actionsFor(item)} />
                 </li>
@@ -440,7 +453,7 @@ export default function ContentListPage() {
               {type === 'pillar'
                 ? 'In the order of their numbers, as on the site. Change a pillar’s number to move it.'
                 : admin
-                  ? 'In the order the site shows them. Use the arrows to move an item; the change is saved at once.'
+                  ? `In the order the site shows them${setup?.featured ? ', featured ones first' : ''}. Use the arrows to move an item; the change is saved at once.`
                   : 'In the order the site shows them. An administrator can change it.'}
             </p>
           ) : (
@@ -540,10 +553,10 @@ function Check({ label, checked, partial = false, onChange }: { label: string; c
   )
 }
 
-/** The site's order: pillars by number, everything else by its order number, then by title. */
+/** The site's order: pillars by number, everything else as the API lists it. */
 function inSiteOrder(items: ContentItem[]) {
-  const key = (item: ContentItem) => (item.type === 'pillar' ? Number((item.details as { number?: number }).number) || 99 : item.sort_order)
-  return [...items].sort((a, b) => key(a) - key(b) || a.title.localeCompare(b.title))
+  const number = (item: ContentItem) => (item.type === 'pillar' ? Number((item.details as { number?: number }).number) || 99 : 0)
+  return [...items].sort((a, b) => number(a) - number(b) || bySiteOrder(a, b))
 }
 
 function OrderHeader({ active, pillars, change }: { active: boolean; pillars: boolean; change: (next: Record<string, string>) => void }) {
@@ -564,7 +577,7 @@ function OrderHeader({ active, pillars, change }: { active: boolean; pillars: bo
 interface OrderCellProps {
   item: ContentItem
   index: number
-  count: number
+  items: ContentItem[]
   byOrder: boolean
   movable: boolean
   onMove: (from: number, to: number) => void
@@ -572,8 +585,10 @@ interface OrderCellProps {
 }
 
 /** Its place on the site, with arrows to move it. The keyboard stays on the arrow that was pressed. */
-function OrderCell({ item, index, count, byOrder, movable, onMove, stacked }: OrderCellProps) {
+function OrderCell({ item, index, items, byOrder, movable, onMove, stacked }: OrderCellProps) {
   const place = item.type === 'pillar' ? (item.details as { number?: number }).number || '–' : byOrder ? index + 1 : item.sort_order
+  // Featured items stand before the rest whatever their numbers, so nothing moves across that line.
+  const free = (to: number) => items[to]?.is_featured === item.is_featured
   const arrow = 'grid size-11 place-items-center rounded-md text-muted hover:bg-line hover:text-ink disabled:opacity-30'
   const move = (to: number, direction: 'up' | 'down') => {
     onMove(index, to)
@@ -588,10 +603,10 @@ function OrderCell({ item, index, count, byOrder, movable, onMove, stacked }: Or
       {!stacked && <span className={`w-7 text-center lining-nums tabular-nums ${byOrder || item.type === 'pillar' ? 'font-display text-lg' : 'text-muted'}`}>{place}</span>}
       {movable && (
         <>
-          <button type="button" data-move={`${item.id}-up`} className={arrow} disabled={index === 0} onClick={() => move(index - 1, 'up')} aria-label={`Move ${item.title} up`}>
+          <button type="button" data-move={`${item.id}-up`} className={arrow} disabled={!free(index - 1)} onClick={() => move(index - 1, 'up')} aria-label={`Move ${item.title} up`}>
             <ArrowUp size={16} />
           </button>
-          <button type="button" data-move={`${item.id}-down`} className={arrow} disabled={index === count - 1} onClick={() => move(index + 1, 'down')} aria-label={`Move ${item.title} down`}>
+          <button type="button" data-move={`${item.id}-down`} className={arrow} disabled={!free(index + 1)} onClick={() => move(index + 1, 'down')} aria-label={`Move ${item.title} down`}>
             <ArrowDown size={16} />
           </button>
         </>
