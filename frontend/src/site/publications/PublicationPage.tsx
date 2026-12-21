@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { Link } from 'react-router-dom'
 import { formatDate } from '../../lib/content'
 import { useWords } from '../../lib/settings'
@@ -35,6 +36,18 @@ function Publication({ item }: { item: ContentItem }) {
       ),
     ],
     [words('item.where'), item.location],
+    [
+      words('item.category'),
+      item.categories.length > 0 &&
+        item.categories.map((category, i) => (
+          <Fragment key={category.id}>
+            {i > 0 && ', '}
+            <Link to={`/publications?category=${category.slug}`} className="underline decoration-line underline-offset-4 transition-colors duration-300 hover:decoration-accent">
+              {category.name}
+            </Link>
+          </Fragment>
+        )),
+    ],
   ]
   const kicker = (typeName || isFlagship(item)) && (
     <>

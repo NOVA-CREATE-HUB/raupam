@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import type { ContentItem, Term } from '../../lib/types'
 
 export interface Choice {
   key: string
@@ -45,6 +46,23 @@ export function Filters({ label, choices, chosen }: { label: string; choices: Ch
     </nav>
   )
 }
+
+/** The category in the address, and a choice for each category that these items carry. `counted` are the ones the other filters leave. */
+export function categoryFilter(items: ContentItem[], counted: ContentItem[], pathname: string, params: URLSearchParams, all: string) {
+  const used = new Map<string, Term>(items.flatMap((item) => item.categories.map((category) => [category.slug, category] as const)))
+  const asked = params.get('category') ?? ''
+  const chosen = used.has(asked) ? asked : ''
+  const choices: Choice[] = [
+    { key: '', label: all, count: counted.length, href: withParam(pathname, params, 'category', '') },
+    ...[...used.values()]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map(({ slug, name }) => ({ key: slug, label: name, count: counted.filter((item) => inCategory(item, slug)).length, href: withParam(pathname, params, 'category', slug) })),
+  ]
+  return { chosen, choices }
+}
+
+/** Whether an item carries the category. With none chosen, every item does. */
+export const inCategory = (item: ContentItem, slug: string) => !slug || item.categories.some((category) => category.slug === slug)
 
 /** The address of the list with one filter changed and the others kept. */
 export function withParam(pathname: string, params: URLSearchParams, name: string, value: string) {

@@ -140,9 +140,11 @@ export function PathwayForm({ option, form, onSent }: PathwayFormProps) {
         </Button>
         <p className="text-sm text-muted">
           {words('join.privacy')}{' '}
-          <Link to={words('footer.privacy_path')} className="text-ink underline decoration-accent underline-offset-4">
-            {words('join.privacy_link')}
-          </Link>
+          {words('join.privacy_link') && (
+            <Link to={words('footer.privacy_path')} className="text-ink underline decoration-accent underline-offset-4">
+              {words('join.privacy_link')}
+            </Link>
+          )}
         </p>
       </div>
     </form>

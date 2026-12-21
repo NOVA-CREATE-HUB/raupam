@@ -118,7 +118,7 @@ export function SettingsPanel({ form, item, editable, autoSlug, onSlugTouched }:
           {slugChanges && (
             <p className="flex gap-2.5 rounded-md bg-hold-fill p-3 text-sm text-hold">
               <TriangleAlert size={17} className="mt-0.5 shrink-0" aria-hidden />
-              This page is live. Links people have already shared to the old address will stop working.
+              This page is live. The menu and the foot of the site follow it to the new address, but links people have already shared to the old one will stop working.
             </p>
           )}
         </Group>

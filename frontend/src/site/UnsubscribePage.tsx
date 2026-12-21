@@ -8,7 +8,7 @@ import { usePageMeta } from '../lib/usePageMeta'
 /** Asks first. Mail scanners open every link in an email, so opening this page must not unsubscribe anyone. */
 export default function UnsubscribePage() {
   const words = useWords()
-  usePageMeta('Unsubscribe')
+  usePageMeta(words('unsubscribe.title'))
   const [params] = useSearchParams()
   const token = params.get('token') ?? ''
   const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle')

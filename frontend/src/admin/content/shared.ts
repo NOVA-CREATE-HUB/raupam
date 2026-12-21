@@ -55,7 +55,7 @@ export const TAKE_DOWN = {
   draft: { title: 'Take this off the site?', confirmLabel: 'Unpublish' },
   archived: { title: 'Archive this?', confirmLabel: 'Archive' },
 } as const
-export const TAKE_DOWN_EFFECT = 'Its page will stop working for visitors. You can publish it again at any time.'
+export const TAKE_DOWN_EFFECT = 'Its page will stop working for visitors, and links to it in the menu and at the foot of the site are hidden until you publish it again.'
 
 /** The fields the API accepts for a copy of an item. The server gives it a new address. */
 export const copyOf = (item: ContentItem) => ({
