@@ -1,4 +1,5 @@
 import { Controller, useFieldArray } from 'react-hook-form'
+import { PAGE_WORDS } from '../../../../backend/src/shared/words'
 import { Input, Select, Switch, Textarea } from '../../components/ui/Field'
 import { useSettings } from '../../lib/settings'
 import type { NotificationSettings } from '../../lib/types'
@@ -7,23 +8,16 @@ import { AddButton, Group, RowTools, TextList } from './Lists'
 import type { FormOf } from './SectionForm'
 import { SharePreview } from './SharePreview'
 
-/** The fixed pages. Items made in the CMS carry their own search title and description. */
-const PAGES: Record<string, string> = {
-  '/about': 'About',
-  '/work': 'Our work',
-  '/programmes': 'Programmes',
-  '/publications': 'Publications',
-  '/library': 'Library',
-  '/join': 'Join',
-}
-
 export function SeoFields({ form }: { form: FormOf<'seo'> }) {
-  const { brand } = useSettings().settings
+  const { brand, words } = useSettings().settings
+  /** The fixed pages, as Site wording has them. Items made in the CMS carry their own search title and description. */
+  const own = (path: string) => (Object.hasOwn(PAGE_WORDS, path) ? PAGE_WORDS[path as keyof typeof PAGE_WORDS] : undefined)
+  const nameOf = (path: string) => (own(path) ? words[own(path)!.title] : path)
   const { register, control, formState, watch } = form
   const { errors } = formState
   const { fields, append, move, remove } = useFieldArray({ control, name: 'pages' })
   const { title, description, image_url, pages } = watch()
-  const free = Object.keys(PAGES).filter((path) => !pages.some((page) => page.path === path))
+  const free = Object.keys(PAGE_WORDS).filter((path) => !pages.some((page) => page.path === path))
   return (
     <>
       <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
@@ -41,11 +35,11 @@ export function SeoFields({ form }: { form: FormOf<'seo'> }) {
         <SharePreview title={title} description={description} image={image_url} path="/" />
       </div>
 
-      <Group title="Single pages" hint="Give a page its own title and description. Your own pages (such as the Constitution), programmes, publications, pillars and library items have these in their own editor.">
+      <Group title="Single pages" hint="A page here goes by this title and description in searches and shared links, instead of its name and description in Site wording. Your own pages (such as the Constitution), programmes, publications, pillars and library items have these in their own editor.">
         <ul className="flex flex-col gap-8">
           {fields.map((field, i) => {
             const page = pages[i] ?? field
-            const name = PAGES[page.path] ?? page.path
+            const name = nameOf(page.path)
             const problems = errors.pages?.[i]
             return (
               <li key={field.id} className="border-b pb-8">
@@ -58,14 +52,14 @@ export function SeoFields({ form }: { form: FormOf<'seo'> }) {
                     <Select label="Page" {...register(`pages.${i}.path`)} error={problems?.path?.message}>
                       {[page.path, ...free].map((path) => (
                         <option key={path} value={path}>
-                          {PAGES[path] ?? path}
+                          {nameOf(path)}
                         </option>
                       ))}
                     </Select>
                     <Input label="Title" hint={`${page.title.length} of 70 characters. Empty means “${name} | ${brand.name}”.`} {...register(`pages.${i}.title`)} error={problems?.title?.message} />
-                    <Textarea label="Description" rows={3} hint={`${page.description.length} of 200 characters. Empty means the one above.`} {...register(`pages.${i}.description`)} error={problems?.description?.message} />
+                    <Textarea label="Description" rows={3} hint={`${page.description.length} of 200 characters. Empty means the one in Site wording.`} {...register(`pages.${i}.description`)} error={problems?.description?.message} />
                   </div>
-                  <SharePreview title={page.title || `${name} | ${brand.name}`} description={page.description || description} image={image_url} path={page.path} />
+                  <SharePreview title={page.title || `${name} | ${brand.name}`} description={page.description || (own(page.path) && words[own(page.path)!.description]) || description} image={image_url} path={page.path} />
                 </div>
               </li>
             )

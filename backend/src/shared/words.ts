@@ -44,6 +44,8 @@ export const WORD_GROUPS = {
   missing: { title: 'Page not found', path: '/no-such-page' },
 } as const satisfies Record<string, WordGroup>
 
+const SEARCH = 'An entry for this page under Search and sharing goes before it.'
+
 export const WORDS = {
   'home.sketch_label': { label: 'Label under the first picture', value: 'Chalk sketch' },
   'home.mural_label': { label: 'Label under the finished picture', value: 'Finished mural' },
@@ -70,8 +72,8 @@ export const WORDS = {
   'home.error': { label: 'When a part does not load', value: 'This part of the page did not load.' },
   'home.retry': { label: 'Button to try again', value: 'Try again' },
 
-  'about.title': { label: 'Name of the page', value: 'About', hint: 'Shown in the browser tab.' },
-  'about.description': { label: 'Description for search engines', value: 'The mandate, structure, leadership pipeline and safeguards of RAU-PAM.', long: true, optional: true },
+  'about.title': { label: 'Name of the page', value: 'About', hint: 'Shown in the browser tab and by search engines.' },
+  'about.description': { label: 'Description for search engines', hint: SEARCH, value: 'The mandate, structure, leadership pipeline and safeguards of RAU-PAM.', long: true, optional: true },
   'about.contents_label': { label: 'Name of the list of parts', value: 'On this page', hint: 'Read out by screen readers.' },
   'about.mandate_heading': { label: 'Mandate heading', value: 'Our mandate' },
   'about.roles_lead': { label: 'Line before the four roles', value: '', optional: true, hint: 'The mandate text above usually leads into the roles already. Fill this only if it does not.' },
@@ -127,7 +129,7 @@ export const WORDS = {
 
   'work.title': { label: 'Heading', value: 'Our work' },
   'work.intro': { label: 'Introduction', value: 'The 12 foundational pillars, the economic engine that funds the work from within, the training every member goes through, and the rituals and culture that hold it together.', long: true, optional: true },
-  'work.description': { label: 'Description for search engines', value: 'The 12 foundational pillars of RAU-PAM, its economic engine, its four training modules, and its rituals and culture.', long: true, optional: true },
+  'work.description': { label: 'Description for search engines', hint: SEARCH, value: 'The 12 foundational pillars of RAU-PAM, its economic engine, its four training modules, and its rituals and culture.', long: true, optional: true },
   'work.tabs_label': { label: 'Name of the tabs, read out by screen readers', value: 'Parts of our work' },
   'work.tab_pillars': { label: 'Pillars tab', value: 'The 12 pillars' },
   'work.tab_economy': { label: 'Economic engine tab', value: 'Economic engine' },
@@ -172,7 +174,7 @@ export const WORDS = {
 
   'programmes.title': { label: 'Heading', value: 'Programmes' },
   'programmes.intro': { label: 'Introduction', value: 'Every programme belongs to one of the 12 pillars and runs at a chapter level, from high-school chapters to the continent.', long: true, optional: true },
-  'programmes.description': { label: 'Description for search engines', value: 'Programmes of RAU-PAM, organised under the 12 foundational pillars.', long: true, optional: true },
+  'programmes.description': { label: 'Description for search engines', hint: SEARCH, value: 'Programmes of RAU-PAM, organised under the 12 foundational pillars.', long: true, optional: true },
   'programmes.pillar_filter': { label: 'Name of the pillar filter', value: 'Pillar' },
   'programmes.level_filter': { label: 'Name of the chapter level filter', value: 'Chapter level' },
   'programmes.all_pillars': { label: 'Filter that shows every pillar', value: 'All pillars' },
@@ -193,7 +195,7 @@ export const WORDS = {
 
   'publications.title': { label: 'Heading', value: 'Publications' },
   'publications.intro': { label: 'Introduction', value: 'Position papers, the annual State of Africa Report, model policy blueprints and news from the Continental Congress.', long: true, optional: true },
-  'publications.description': { label: 'Description for search engines', value: 'Position papers, the State of Africa Report, policy blueprints and congress news from RAU-PAM.', long: true, optional: true },
+  'publications.description': { label: 'Description for search engines', hint: SEARCH, value: 'Position papers, the State of Africa Report, policy blueprints and congress news from RAU-PAM.', long: true, optional: true },
   'publications.board_label': { label: 'Name of the moving board, read out by screen readers', value: 'Latest publications' },
   'publications.board_pause': { label: 'Moving board: stop it', value: 'Pause the board' },
   'publications.board_play': { label: 'Moving board: start it', value: 'Play the board' },
@@ -218,7 +220,7 @@ export const WORDS = {
 
   'library.title': { label: 'Heading', value: 'Library' },
   'library.intro': { label: 'Introduction', value: 'The Canon Library, films and podcasts, photographs from the field, and the mural.', long: true, optional: true },
-  'library.description': { label: 'Description for search engines', value: 'The RAU-PAM Canon Library, films and podcasts, field photography and the mural.', long: true, optional: true },
+  'library.description': { label: 'Description for search engines', hint: SEARCH, value: 'The RAU-PAM Canon Library, films and podcasts, field photography and the mural.', long: true, optional: true },
   'library.tabs_label': { label: 'Name of the tabs, read out by screen readers', value: 'Parts of the library' },
   'library.tab_canon': { label: 'Canon tab', value: 'Canon Library' },
   'library.tab_film': { label: 'Films and podcasts tab', value: 'Films and podcasts' },
@@ -241,8 +243,8 @@ export const WORDS = {
   'library.next': { label: 'Button to the work after', value: 'Next: {title}', vars: ['title'] },
   'library.position': { label: 'Place in the row', value: '{at} of {total}', vars: ['at', 'total'] },
 
-  'join.title': { label: 'Name of the page', value: 'Join', hint: 'Shown in the browser tab.' },
-  'join.description': { label: 'Description for search engines', value: 'Four pathways into RAU-PAM: a campus or high-school chapter, the Leadership Academy, the Cooperative Fund, or policy, partnership and press.', long: true, optional: true },
+  'join.title': { label: 'Name of the page', value: 'Join', hint: 'Shown in the browser tab and by search engines.' },
+  'join.description': { label: 'Description for search engines', hint: SEARCH, value: 'Four pathways into RAU-PAM: a campus or high-school chapter, the Leadership Academy, the Cooperative Fund, or policy, partnership and press.', long: true, optional: true },
   'join.category_label': { label: 'Question above the pathways', value: 'How would you like to take part?' },
   'join.change': { label: 'Link back to the four pathways', value: 'Choose a different way to join' },
   'join.chosen': { label: 'Above the chosen pathway', value: 'You chose' },
@@ -325,6 +327,7 @@ export const WORDS = {
   'footer.privacy_path': { label: 'Page about privacy', value: '/privacy', link: true, hint: 'The join form links to it too.' },
   'footer.staff_link': { label: 'Link to the CMS', value: 'Staff sign in', optional: true, hint: 'Leave empty to hide it. The CMS stays at /admin.' },
 
+  'unsubscribe.title': { label: 'Name of the page', value: 'Unsubscribe', hint: 'Shown in the browser tab.' },
   'unsubscribe.ask_heading': { label: 'Question', value: 'Stop our emails?' },
   'unsubscribe.ask_text': { label: 'Under the question', value: 'You will no longer get RAU-PAM updates by email. Replies to messages you send us are not affected.', long: true },
   'unsubscribe.button': { label: 'Button to stop', value: 'Unsubscribe' },
@@ -382,6 +385,17 @@ export const MESSAGES = {
 } as const satisfies Record<`${keyof typeof MESSAGE_GROUPS}.${string}`, Word>
 
 export type WordKey = keyof typeof WORDS
+
+/** What names and describes each of the site's own pages, until Settings, Search and sharing says otherwise. */
+export const PAGE_WORDS = {
+  '/about': { title: 'about.title', description: 'about.description' },
+  '/work': { title: 'work.title', description: 'work.description' },
+  '/programmes': { title: 'programmes.title', description: 'programmes.description' },
+  '/publications': { title: 'publications.title', description: 'publications.description' },
+  '/library': { title: 'library.title', description: 'library.description' },
+  '/join': { title: 'join.title', description: 'join.description' },
+} as const satisfies Record<string, { title: WordKey; description: WordKey }>
+
 export type MessageKey = keyof typeof MESSAGES
 
 export const maxLength = (word: Word) => (word.long ? 800 : 120)
