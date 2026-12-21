@@ -59,7 +59,7 @@ async function loadPublished() {
   }
 }
 
-const KEEP_MS = 30_000
+const KEEP_MS = 3_000
 let kept: { at: number; items: Promise<ContentItem[]> } | undefined
 
 /** A form can hold a dozen of these fields, so they share one list. */

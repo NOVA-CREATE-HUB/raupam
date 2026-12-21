@@ -1,6 +1,7 @@
 import { Controller, useFieldArray } from 'react-hook-form'
 import { Input, Select, Switch, Textarea } from '../../components/ui/Field'
 import { MediaPicker } from '../library/MediaPicker'
+import { countThatFit, MENU_ROOM } from '../../site/SiteHeader'
 import { LinkField } from '../ui/LinkField'
 import { AddButton, Group, RowTools } from './Lists'
 import type { FormOf } from './SectionForm'
@@ -19,7 +20,7 @@ export function BrandFields({ form }: { form: FormOf<'brand'> }) {
       <div className={two}>
         <Input label="Short name" {...register('name')} error={errors.name?.message} />
         <Input label="Full name" {...register('full_name')} error={errors.full_name?.message} />
-        <Input label="Strapline" hint="Shown beside the full name where there is room. Leave empty if it would repeat the full name." {...register('strapline')} error={errors.strapline?.message} />
+        <Input label="Strapline" hint="Shown in the header where there is room, and under the full name in the footer. Leave empty if it would repeat the full name." {...register('strapline')} error={errors.strapline?.message} />
         <Input label="Tagline" hint="Fills the foot of every page." {...register('tagline')} error={errors.tagline?.message} />
       </div>
       <Textarea label="Motto" rows={2} className="field-sizing-content" hint="The second line in the footer, under the tagline. Leave empty to hide it." {...register('motto')} error={errors.motto?.message} />
@@ -86,11 +87,11 @@ export function HeroFields({ form }: { form: FormOf<'hero'> }) {
   )
 }
 
-/** Measured as in site/SiteHeader.tsx, which opens the menu up only where its labels fit beside the logo. */
+/** Says when the site moves some links into its "More" menu, by the site's own measure. */
 function foldingMenu(items: { label: string }[]) {
-  const length = items.reduce((sum, { label }) => sum + label.length * 7.4 + 20, 0)
-  if (length < 390) return
-  return `These labels are too long to fit beside the logo${length < 500 ? ' on a small laptop' : ''}, so some links move into the “More” menu${length < 500 ? ' there' : ' on every screen'}. Shorten a label or remove a link to keep them all in view.`
+  if (countThatFit(items, MENU_ROOM.lg) >= items.length) return
+  const wide = countThatFit(items, MENU_ROOM.xl) >= items.length
+  return `These labels are too long to fit beside the logo${wide ? ' on a small laptop' : ''}, so some links move into the “More” menu${wide ? ' there' : ' on every screen'}. Shorten a label or remove a link to keep them all in view.`
 }
 
 export function NavigationFields({ form }: { form: FormOf<'navigation'> }) {
