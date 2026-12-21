@@ -1,0 +1,59 @@
+# Every push to main is tested, and only a commit that passes every check goes live on Render.
+name: Test and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time, in order. A newer push waits rather than cancelling one already going live.
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Types
+        run: npm run typecheck && npx tsc --noEmit -p e2e
+      - name: Server tests
+        run: npm test
+      - name: Production build
+        run: npm run build
+      - name: Browser tests (layout, site, accessibility, CMS)
+        run: npm run test:e2e
+      - name: Keep the browser test report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: e2e/report
+          retention-days: 7
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask Render to deploy this commit
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::warning::The RENDER_DEPLOY_HOOK secret is not set, so this commit was tested but not deployed."
+            exit 0
+          fi
+          curl --fail --silent --show-error -X POST "${HOOK}&ref=${GITHUB_SHA}" -o /dev/null
+          echo "Render is deploying ${GITHUB_SHA}."
