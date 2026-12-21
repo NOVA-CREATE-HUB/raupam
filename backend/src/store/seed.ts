@@ -28,7 +28,7 @@ const items: Seed[] = [
     slug: 'two-chairs', type: 'initiative', title: 'Two Chairs', category: 'Dialogue', tags: ['Hands'], is_featured: true, is_sample: true,
     summary: 'Two people who disagree sit down facing each other, and each explains the other’s view until it is recognised.',
     image_url: art('detail-hands'), image_alt: 'Close view of the mural: two hands clasped over a gold map of Africa.',
-    body: `The emblem puts two people at the same height, face to face. This format borrows that arrangement.\n\n## How a session runs\n\n1. Two people sit opposite each other with a question between them.\n2. The first speaks. The second listens, then repeats the view until the first says: yes, that is what I mean.\n3. They swap.\n\nNobody has to agree at the end. The aim is to be able to describe someone fairly while disagreeing with them.\n\n## What it needs\n\nTwo chairs, a host and an hour. It works in a school hall, a church, a mosque or a kitchen.\n\n${SAMPLE_NOTE}`,
+    body: `The emblem puts two people at the same height, face to face. This format borrows that arrangement.\n\n## How a session runs\n\n1. Two people sit opposite each other with a question between them.\n2. The first speaks. The second listens, then repeats the view until the first says: yes, that is what I mean.\n3. They swap.\n\nNobody has to agree at the end. The aim is to be able to describe someone fairly while disagreeing with them.\n\n## What it needs\n\nTwo chairs, a host and an hour. It works in a school hall, a church, a mosque or a kitchen. [See how to host a session](/host-two-chairs).\n\n${SAMPLE_NOTE}`,
   },
   {
     slug: 'strip-by-strip', type: 'initiative', title: 'Strip by Strip', category: 'Culture', tags: ['Kente'], is_sample: true, sort_order: 1,
@@ -39,13 +39,13 @@ const items: Seed[] = [
   {
     slug: 'the-other-side-of-the-map', type: 'initiative', title: 'The Other Side of the Map', category: 'Learning', tags: ['Books'], is_sample: true, sort_order: 2,
     summary: 'A reading circle where every book comes from a part of the continent that the group knows least.',
-    image_url: art('detail-continent'), image_alt: 'Close view of the mural: a gold map of Africa behind clasped hands.',
+    image_url: art('cover-map'), image_alt: 'The map of Africa from the emblem, in gold on green.',
     body: `Most of us can name more cities outside Africa than in the region furthest from our own.\n\n## How it works\n\nThe group marks the part of the map it knows least and starts there: one novel, one history and one cookbook. Then it moves to the next blank space.\n\n${SAMPLE_NOTE}`,
   },
   {
     slug: 'open-table', type: 'initiative', title: 'Open Table', category: 'Event', tags: ['Food'], is_sample: true, sort_order: 3,
     summary: 'One long table, one shared meal, and a seat beside somebody you have not met.',
-    image_url: art('detail-figure-right'), image_alt: 'Close view of the mural: the right-hand figure in profile, edged in green.',
+    image_url: art('cover-table'), image_alt: 'A long table seen from above with a woven runner down the middle. Eleven seats are dark and one is yellow.',
     body: `Bring a dish from home and the story of who taught you to make it.\n\n## The one rule\n\nYou may not sit next to the person you came with.\n\n${SAMPLE_NOTE}`,
   },
   {
@@ -63,7 +63,7 @@ const items: Seed[] = [
   {
     slug: 'a-note-on-the-colours', type: 'story', title: 'A note on the colours', category: 'Notes', tags: ['Colour', 'The emblem'], is_sample: true, sort_order: 2,
     summary: 'Brown, rust, green and gold: every colour here was taken from the emblem.',
-    image_url: art('detail-figure-left'), image_alt: 'Close view of the mural: the left-hand figure in profile, edged in orange.',
+    image_url: art('cover-colours'), image_alt: 'Six bands of flat colour: brown, rust, green, yellow, orange and gold.',
     body: `Every colour on this site was measured from the emblem.\n\nThe deep **brown** of the lettering and the dark rooms is the brown of the two figures. **Rust**, **yellow** and **green** come from the cloth, and the thin **gold** lines from the map.\n\nThe pale linen behind everything is the one colour we added. It is there to let the others speak.\n\n${SAMPLE_NOTE}`,
   },
   ...(
@@ -93,7 +93,7 @@ const items: Seed[] = [
     slug: 'walk-to-the-wall', type: 'initiative', title: 'Walk to the Wall', category: 'Event', tags: ['Public art'],
     status: 'scheduled', scheduled_for: daysFromNow(30), is_sample: true, sort_order: 4,
     summary: 'A slow group walk to a painted wall, with one question to answer when you get there.',
-    image_url: art('detail-wall'), image_alt: 'The corner of the mural: the word Love in gold paint, beside bare brick.',
+    image_url: art('scene-1920'), image_alt: 'A street with the mural filling the end wall of a brick building.',
     body: `Pick a mural within walking distance. Go on foot, with people you do not usually walk with.\n\n## The question\n\nWhat would this wall say if the paint were gone? Everybody answers before anybody discusses.\n\n${SAMPLE_NOTE}`,
   },
   {
@@ -123,15 +123,12 @@ const items: Seed[] = [
       {
         kind: 'text_image', heading: 'How the hour runs', image_side: 'right',
         body: 'The first person speaks for five minutes. The second repeats the view back, and tries again until it is right. Then they swap.\n\nLeave the last twenty minutes for everyone in the circle.',
-        image_url: art('detail-figure-right'), image_alt: 'Close view of the mural: the right-hand figure in profile, edged in green.',
+        image_url: art('cover-chairs'), image_alt: 'Two chairs of the same height, facing each other.',
       },
       {
-        kind: 'gallery', heading: 'Where the idea comes from',
-        images: [
-          { url: art('detail-figure-left'), alt: 'The left-hand figure in profile, edged in orange.' },
-          { url: art('detail-hands'), alt: 'Two hands clasped over a gold map of Africa.' },
-          { url: art('detail-figure-right'), alt: 'The right-hand figure in profile, edged in green.' },
-        ],
+        kind: 'text_image', heading: 'Where the idea comes from', image_side: 'left',
+        body: 'In the emblem, two people stand at the same height and look straight at each other. The format asks the same of anyone who sits down.\n\nRead more about it in [Two Chairs](/initiatives/two-chairs).',
+        image_url: art('detail-hands'), image_alt: 'Close view of the mural: two hands clasped over a gold map of Africa.',
       },
       {
         kind: 'cta', heading: 'Want to try one?',
@@ -174,6 +171,11 @@ const artwork: [name: string, title: string, alt: string, folder: string, width:
   ['detail-figure-right', 'Right-hand figure', 'The right-hand figure in profile, edged in green.', 'Details', 600, 840, 78_400],
   ['detail-weave', 'Foot of the heart', 'Kente strips interlocking at the foot of the heart.', 'Details', 555, 370, 44_200],
   ['detail-wall', 'Paint and brick', 'The corner of the mural, with the word Love, meeting red brick.', 'Details', 420, 315, 25_900],
+  ['scene-1920', 'The mural in the street', 'A street with the mural filling the end wall of a brick building.', 'Mural', 1920, 953, 202_700],
+  ['cover-map', 'Map cover', 'The map of Africa from the emblem, in gold on green.', 'Covers', 1500, 1000, 12_000],
+  ['cover-table', 'Table cover', 'A long table seen from above with a woven runner. Eleven seats are dark and one is yellow.', 'Covers', 1500, 1000, 28_700],
+  ['cover-chairs', 'Chairs cover', 'Two chairs of the same height, facing each other.', 'Covers', 1500, 1000, 13_300],
+  ['cover-colours', 'Colours cover', 'Six bands of flat colour: brown, rust, green, yellow, orange and gold.', 'Covers', 1500, 1000, 3_700],
 ]
 
 /** Adds the sample entries to an empty database. Existing content is never touched. */
@@ -190,7 +192,7 @@ export async function seed(store: Store): Promise<number> {
   for (const [name, title, alt, folder, width, height, size] of artwork) {
     await store.insert('media', {
       path: `supplied/${name}.webp`, url: art(name), kind: 'image', mime: 'image/webp',
-      title, alt, folder, width, height, size, credit: 'Supplied for the project',
+      title, alt, folder, width, height, size, credit: folder === 'Covers' ? 'Drawn for this site, in the emblem’s colours' : 'Supplied for the project',
     })
   }
   return items.length

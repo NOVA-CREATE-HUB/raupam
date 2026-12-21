@@ -275,6 +275,40 @@ async function fillPolygon(points, box) {
   return sharp(Buffer.from(svg)).ensureAlpha().extractChannel(3).raw().toBuffer()
 }
 
+/**
+ * The figures and the map hide parts of the cloth, which would show as holes once the layers move
+ * apart. Each hole is closed with the cloth's own weave: a clip, how far to turn the cloth, and
+ * which of its points lands where. Positions are in the finished 1000 x 1000 layer.
+ */
+const turn = (degrees, [fromX, fromY], [toX, toY]) => {
+  const c = Math.cos((degrees * Math.PI) / 180)
+  const s = Math.sin((degrees * Math.PI) / 180)
+  return [c, s, -s, c, toX - c * fromX + s * fromY, toY - s * fromX - c * fromY].join(' ')
+}
+const CLOTH_PATCHES = [
+  ['M203 222C170 262 146 330 148 398L250 398 250 222Z', turn(29, [184, 468], [163, 316])],
+  ['M800 222C832 262 856 330 854 398L750 398 750 222Z', turn(-29, [816, 468], [838, 316])],
+  ['M412 280 500 270 500 310 478 332 452 358 438 369 412 384Z', turn(-33.7, [346, 401], [450, 352])],
+  ['M370 300 426 300 426 382 410 390 385 398 370 402Z', turn(-18.7, [346, 401], [398, 386])],
+  ['M271 586 398 515 446 558 340 651Z', '1.0386 -0.1265 0.2477 1.0852 -90.2 44.6'],
+  ['M728 586 602 521 551 559 655 651Z', '1.0692 0.0938 -0.3062 1.0574 59.8 -41.7'],
+]
+/** Slivers left along the edges of the faces and the arms. */
+const CLOTH_SLIVERS = ['M176 214 196 214 200 226 190 240 176 240Z', 'M824 214 806 214 801 226 811 240 824 240Z', 'M596 496 604 496 605 520 596 524Z']
+
+async function mendCloth(layer) {
+  const svg = (inside) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${LAYER_SIZE}" height="${LAYER_SIZE}">${inside}</svg>`)
+  const cloth = await sharp(layer)
+    .composite([{ input: svg(CLOTH_SLIVERS.map((d) => `<path d="${d}"/>`).join('')), blend: 'dest-out' }])
+    .png()
+    .toBuffer()
+  const href = `data:image/png;base64,${cloth.toString('base64')}`
+  const patches = CLOTH_PATCHES.map(
+    ([d, matrix], i) => `<clipPath id="p${i}"><path d="${d}"/></clipPath><g clip-path="url(#p${i})"><image xlink:href="${href}" width="${LAYER_SIZE}" height="${LAYER_SIZE}" transform="matrix(${matrix})"/></g>`,
+  )
+  return sharp(svg(patches.join('')), { unlimited: true }).composite([{ input: cloth }])
+}
+
 /** Give each painted pixel the number of the layer it belongs to (from 1). */
 async function splitLayers({ data, w, h }, box) {
   const n = w * h
@@ -345,18 +379,17 @@ async function emblemLayers() {
             }
         front = next
       }
-      await save(
-        toSharp({ data: layer, w, h })
-          .resize({ width: LAYER_SIZE })
-          .webp({ quality: 88, alphaQuality: 100, effort: 6 }),
-        `${name}.webp`,
-      )
+      const sized = toSharp({ data: layer, w, h }).resize({ width: LAYER_SIZE })
+      const finished = name === 'layer-cloth' ? await mendCloth(await sized.png().toBuffer()) : sized
+      await save(finished.webp({ quality: 88, alphaQuality: 100, effort: 6 }), `${name}.webp`)
     }),
   )
 }
 
 // ---------------------------------------------------------------- mural
 
+/** The street around the wall, without the strip of pavement that carries the generator's mark. */
+const STREET = { left: 0, top: 0, width: 2752, height: 1366 }
 const MURAL = { left: 510, top: 117, width: 1762, height: 1208 }
 
 // Pixel boxes in the 2752x1536 scene. All stay clear of the bottom-right corner.
@@ -378,7 +411,7 @@ async function mural() {
 
   for (const [width, quality] of [[960, 76], [1920, 70], [2752, 66]])
     await save(
-      sharp(SCENE).removeAlpha().resize({ width }).webp({ quality, effort: 6 }),
+      crop(STREET).resize({ width }).webp({ quality, effort: 6 }),
       `scene-${width}.webp`,
     )
 
@@ -391,6 +424,76 @@ async function mural() {
       .jpeg({ quality: 86, mozjpeg: true }),
     'social-card.jpg',
   )
+}
+
+// --------------------------------------------------------------- covers
+
+const INKS = { brown: '#2C0605', rust: '#AB421C', orange: '#E37C03', sun: '#FBAB05', leaf: '#2B6332', gold: '#E1B44B', linen: '#F4EFE6' }
+const COVER = { w: 1500, h: 1000 }
+const drawing = (inside, { w, h } = COVER) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}">${inside}</svg>`)
+const box = (x, y, w, h, colour) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${colour}"/>`
+
+/** The emblem's map on its own, cut as one flat shape. The part behind the hands is filled in. */
+async function mapCover() {
+  const layer = await sharp(path.join(OUT, 'layer-continent.webp')).png().toBuffer()
+  const whole = drawing(
+    `<image xlink:href="data:image/png;base64,${layer.toString('base64')}" width="1000" height="1000"/>
+     <path d="M441 442 444 424 452 410 478 398 510 397 535 408 550 426 555 448 551 474 558 490 573 503 572 516 560 527 552 534 546 552 520 543 500 560 482 545 474 526 479 508 477 494 469 477 463 464 465 448 453 446Z"/>
+     <path d="M589 517 600 523 596 541 589 552 583 548 584 531Z"/>`,
+    { w: 1000, h: 1000 },
+  )
+  // Enlarged as a soft mask and then hardened, which leaves a clean edge at any size.
+  const small = await sharp(whole).extract({ left: 340, top: 300, width: 310, height: 310 }).extractChannel(3).png().toBuffer()
+  const mask = await sharp(small)
+    .resize({ width: 1130, kernel: 'cubic' })
+    .blur(6)
+    .linear(9, -1420)
+    .extractChannel(0)
+    .raw()
+    .toBuffer({ resolveWithObject: true })
+  const { width, height } = mask.info
+  const map = await sharp({ create: { width, height, channels: 3, background: INKS.gold } })
+    .joinChannel(mask.data, { raw: { width, height, channels: 1 } })
+    .png()
+    .toBuffer()
+  return sharp(drawing(box(0, 0, COVER.w, COVER.h, INKS.leaf))).composite([{ input: await sharp(map).trim().resize({ height: 840 }).toBuffer(), gravity: 'centre' }])
+}
+
+/** One long table seen from above, under a woven runner. One seat is still free. */
+function tableCover() {
+  const step = 25
+  const zigzag = (x, y, colour) => `<path fill="none" stroke="${colour}" stroke-width="13" d="M${x} ${y}${Array.from({ length: 8 }, (_, i) => `l${step} ${i % 2 ? 40 : -40}`).join('')}"/>`
+  const runner = Array.from({ length: 8 }, (_, i) => {
+    const x = -50 + i * 200
+    return i % 2
+      ? box(x, 430, 200, 140, INKS.leaf) + zigzag(x, 500, INKS.sun) + zigzag(x, 540, INKS.sun)
+      : box(x, 430, 200, 140, INKS.sun) + [0, 1, 2, 3].map((n) => box(x + 14 + n * 48, 430, 24, 140, n % 2 ? INKS.rust : INKS.brown)).join('')
+  }).join('')
+  const seats = Array.from({ length: 6 }, (_, i) => [110 + i * 236, 185] ).flatMap(([x, y], i) => [box(x, y, 104, 104, i === 3 ? INKS.sun : INKS.brown), box(x, 711, 104, 104, INKS.brown)])
+  return sharp(drawing(box(0, 0, COVER.w, COVER.h, INKS.rust) + seats.join('') + box(0, 345, COVER.w, 310, INKS.brown) + runner))
+}
+
+/** Two chairs of the same height, facing each other. */
+function chairsCover() {
+  const chair = `<path fill="none" stroke="${INKS.brown}" stroke-width="34" stroke-linejoin="miter" d="M0 0 38 340 330 340M38 340 10 700M310 340 340 700M24 520H326"/>`
+  return sharp(
+    drawing(
+      box(0, 0, COVER.w, COVER.h, INKS.sun) + box(0, 830, COVER.w, 170, INKS.rust) +
+        `<g transform="translate(270 128)">${chair}</g><g transform="translate(1230 128) scale(-1 1)">${chair}</g>`,
+    ),
+  )
+}
+
+/** The six colours measured from the emblem, side by side. */
+function coloursCover() {
+  let x = 0
+  const bands = [[INKS.brown, 470], [INKS.rust, 330], [INKS.leaf, 280], [INKS.sun, 190], [INKS.orange, 130], [INKS.gold, 100]]
+  return sharp(drawing(bands.map(([colour, width]) => box((x += width) - width, 0, width, COVER.h, colour)).join('')))
+}
+
+async function covers() {
+  const drawn = { 'cover-map': await mapCover(), 'cover-table': tableCover(), 'cover-chairs': chairsCover(), 'cover-colours': coloursCover() }
+  for (const [name, image] of Object.entries(drawn)) await save(image.webp({ quality: 90, effort: 6 }), `${name}.webp`)
 }
 
 // --------------------------------------------------------------- sketch
@@ -658,7 +761,7 @@ async function sketch() {
 await mkdir(OUT, { recursive: true })
 await Promise.all([
   emblem(),
-  emblemLayers(),
+  emblemLayers().then(covers),
   lettering(EMBLEM, { left: 310, top: 1320, width: 1370, height: 300 }, 800, 'wordmark.webp'),
   lettering(LOCKUP, { left: 840, top: 860, width: 990, height: 240 }, 1200, 'lockup-text.webp'),
   lockup(),

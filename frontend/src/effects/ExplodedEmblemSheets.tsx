@@ -1,7 +1,7 @@
 /**
  * The emblem's three sheets. The cut-outs share one square canvas, so each is
  * drawn at full size. Where one shape covers another in the emblem, the lower
- * one has a hole; the patches here close those holes for when the sheets part.
+ * one has a hole, which is closed for when the sheets part.
  * Their colours are the artwork's own, so they do not follow the theme.
  */
 
@@ -12,27 +12,9 @@ const OUTLINE = '#100302'
 const fill = 'absolute inset-0 size-full'
 const image = { alt: '', width: 1000, height: 1000, draggable: false, loading: 'lazy' as const }
 
-/** The arms hide a short length of cloth on each side. It is filled with the weave just above it. */
+/** The holes in the cloth are already mended in the file, by scripts/build-images.mjs. */
 export function ClothSheet() {
-  return (
-    <>
-      <svg viewBox="0 0 1000 1000" className={fill}>
-        <clipPath id="cloth-gap-left">
-          <path d="M271 586 398 515 446 558 340 651Z" />
-        </clipPath>
-        <clipPath id="cloth-gap-right">
-          <path d="M728 586 602 521 551 559 655 651Z" />
-        </clipPath>
-        <g clipPath="url(#cloth-gap-left)">
-          <image href={`${LAYER}cloth.webp`} width="1000" height="1000" transform="matrix(1.0386 -0.1265 0.2477 1.0852 -90.2 44.6)" />
-        </g>
-        <g clipPath="url(#cloth-gap-right)">
-          <image href={`${LAYER}cloth.webp`} width="1000" height="1000" transform="matrix(1.0692 0.0938 -0.3062 1.0574 59.8 -41.7)" />
-        </g>
-      </svg>
-      <img {...image} src={`${LAYER}cloth.webp`} className={fill} />
-    </>
-  )
+  return <img {...image} src={`${LAYER}cloth.webp`} className={fill} />
 }
 
 /** The clasped hands hide the middle of the continent. */
