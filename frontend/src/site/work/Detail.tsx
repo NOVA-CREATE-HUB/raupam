@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import type { Kind } from '../../../../backend/src/shared/kinds'
 import { Markdown } from '../../components/Markdown'
 import { Reveal } from '../../components/Reveal'
+import { useWords } from '../../lib/settings'
 import type { ContentItem } from '../../lib/types'
 import { useApi } from '../../lib/useApi'
 import { usePageMeta } from '../../lib/usePageMeta'
@@ -33,12 +34,13 @@ export function ItemGate({ state, children }: { state: ReturnType<typeof useItem
 export type FactRow = [label: string, value: ReactNode]
 
 /** The page of one programme or publication. */
-export function Detail({ item, back, kicker, facts, tags }: { item: ContentItem; back: { to: string; label: string }; kicker?: ReactNode; facts: FactRow[]; tags?: ReactNode }) {
+export function Detail({ item, back, kicker, facts }: { item: ContentItem; back: { to: string; label: string }; kicker?: ReactNode; facts: FactRow[] }) {
   usePageMeta(item.title, item.seo_description || item.summary, item.seo_title)
+  const words = useWords()
   const { title, summary, body, image_url, image_alt, sections } = item
   const media = mediaKind(item.media_url)
   const video = media === 'embed' || media === 'video'
-  const shown = facts.filter(([, value]) => value !== null && value !== undefined && value !== '')
+  const shown = facts.filter(([, value]) => value !== null && value !== undefined && value !== '' && value !== false)
   return (
     <article className="pb-20 md:pb-28">
       <header className="frame pt-10 md:pt-16">
@@ -57,7 +59,7 @@ export function Detail({ item, back, kicker, facts, tags }: { item: ContentItem;
               {summary}
             </p>
           )}
-          {(shown.length > 0 || item.is_sample || tags) && (
+          {(shown.length > 0 || item.is_sample) && (
             <div className="border-t pt-5 text-sm">
               {shown.length > 0 && (
                 <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5">
@@ -69,10 +71,9 @@ export function Detail({ item, back, kicker, facts, tags }: { item: ContentItem;
                   ))}
                 </dl>
               )}
-              {(item.is_sample || tags) && (
-                <p className="mt-5 flex flex-wrap gap-2">
-                  {tags}
-                  {item.is_sample && <SampleTag />}
+              {item.is_sample && (
+                <p className="mt-5">
+                  <SampleTag />
                 </p>
               )}
             </div>
@@ -93,6 +94,12 @@ export function Detail({ item, back, kicker, facts, tags }: { item: ContentItem;
       )}
 
       {sections.length > 0 && <ItemSections sections={sections} />}
+
+      {item.tags.length > 0 && (
+        <div className="frame mt-14 grid lg:grid-cols-12">
+          <p className="text-sm text-muted lg:col-span-8 lg:col-start-4">{words('item.tagged', { tags: item.tags.map((tag) => tag.name).join(', ') })}</p>
+        </div>
+      )}
     </article>
   )
 }
@@ -111,7 +118,7 @@ export function Tag({ children }: { children: ReactNode }) {
   return <span className="inline-block bg-ink px-2 py-0.5 text-xs leading-5 font-semibold text-bg">{children}</span>
 }
 
-function LeadImage({ url, alt }: { url: string; alt: string }) {
+export function LeadImage({ url, alt }: { url: string; alt: string }) {
   const { ready, sizeOf, frameOf } = useImageSizes([url])
   const size = sizeOf(url)
   if (!frameOf(url)) return null

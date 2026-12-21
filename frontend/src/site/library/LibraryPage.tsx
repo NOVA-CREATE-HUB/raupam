@@ -8,6 +8,7 @@ import { usePageMeta } from '../../lib/usePageMeta'
 import NotFoundPage from '../NotFoundPage'
 import { LoadError, SectionHead } from '../SectionParts'
 import { detailsOf, useKind } from '../work/data'
+import { categoryFilter, Filters, inCategory } from '../work/Filters'
 import { Tabs, TabPanel, type Tab } from '../work/Tabs'
 import { CanonPanel } from './LibraryCanon'
 import { Viewer } from './LibraryViewer'
@@ -42,7 +43,9 @@ export default function LibraryPage() {
   // Canon entries link to /library#slug, which lands here on the first tab.
   const current: LibraryTab = open ? collectionOf(open) : isTab(asked) ? asked : 'canon'
   const inTab = (tab: LibraryTab) => gallery.items.filter((item) => collectionOf(item) === tab)
-  const wall = current === 'canon' ? [] : inTab(current)
+  const all = current === 'canon' ? [] : inTab(current)
+  const category = categoryFilter(all, all, '/library', params, words('library.all_categories'))
+  const wall = all.filter((item) => inCategory(item, category.chosen))
   // A shared link may point to a work the list does not hold; it still opens, on its own.
   const around = open && !wall.includes(open) ? [open] : wall
 
@@ -64,7 +67,14 @@ export default function LibraryPage() {
           {current === 'canon' ? (
             <CanonPanel list={canon} />
           ) : (
-            <WallPanel key={current} collection={current} list={gallery} items={wall} intro={words(`library.${current}_intro` as const)} empty={words(`library.${current}_empty` as const)} />
+            <>
+              {(category.choices.length > 2 || category.chosen) && (
+                <div className="frame mb-12 md:mb-16">
+                  <Filters label={words('library.category_filter')} choices={category.choices} chosen={category.chosen} />
+                </div>
+              )}
+              <WallPanel key={current} collection={current} list={gallery} items={wall} intro={words(`library.${current}_intro` as const)} empty={words(`library.${current}_empty` as const)} />
+            </>
           )}
         </div>
       </TabPanel>
