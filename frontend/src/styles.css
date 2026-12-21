@@ -39,6 +39,7 @@
   --on-button: #ffffff;
   /* Words, and the line that falls, on the green. */
   --on-leaf: #f4efe6;
+  --on-sun: var(--brown);
   --on-leaf-accent: var(--sun);
   color-scheme: light;
 }
@@ -168,6 +169,14 @@
     text-wrap: pretty;
   }
 
+  /* Cormorant's old-style figures read "10" as "Io" at text sizes; dates, ages and counts need lining ones. */
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-variant-numeric: lining-nums;
+  }
+
   /* Only where the browser can be told to leave ordinary words whole. */
   @supports (hyphenate-limit-chars: 14 6 6) {
     h1,
@@ -202,24 +211,29 @@
   }
 
   /*
-   * The parts of the home page stand in any order. Lines part two sections of the same ground; beside a
-   * coloured one the colour does that. The gallery relies on the space of the section above it.
+   * The parts of the home page stand in any order. A hairline parts two sections of the same ground; beside
+   * a coloured one the colour does that, and the counts strip draws its own lines.
    */
-  [data-part='join'] + [data-part] {
+  [data-part] + [data-part] {
     border-top: 1px solid var(--line);
   }
-  [data-part='divided'] + [data-part],
-  .dark [data-part='emblem'] + [data-part] {
+  [data-part='counts'] + [data-part],
+  [data-part='join'] + [data-part],
+  [data-part] + [data-part='join'],
+  .dark [data-part='symbol'] + [data-part],
+  .dark [data-part] + [data-part='symbol'] {
     border-top-width: 0;
   }
-  [data-part='divided'] + [data-part='gallery'],
-  [data-part='join'] + [data-part='gallery'],
-  .dark [data-part='emblem'] + [data-part='gallery'] {
-    padding-top: clamp(5rem, 10vw, 9rem);
+
+  /* The point that travels round the loop of engines. */
+  .engine-orbit {
+    transform-origin: 200px 200px;
+    animation: orbit 36s linear infinite;
   }
-  [data-part] + [data-part='divided'],
-  .dark [data-part] + [data-part='emblem'] {
-    border-top-width: 0;
+  @keyframes orbit {
+    to {
+      transform: rotate(1turn);
+    }
   }
 
   .prose-raupam > * + * {
@@ -261,6 +275,107 @@
     width: 100%;
     height: auto;
   }
+
+  /*
+   * Founding documents and other long pages: set in the display face, in one quiet column, with an
+   * initial in rust and its headings small and spaced like those of a printed charter.
+   */
+  .prose-document {
+    font-family: var(--font-display);
+    font-size: clamp(1.3rem, 1.15rem + 0.45vw, 1.5rem);
+    line-height: 1.62;
+    font-variant-numeric: lining-nums;
+  }
+  .prose-document > * + * {
+    margin-top: 1.05em;
+  }
+  .prose-document h2,
+  .prose-document h3 {
+    margin-top: 2.6em;
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    line-height: 1.6;
+    text-align: center;
+    text-transform: uppercase;
+  }
+  .prose-document h2 + h2,
+  .prose-document h2 + h3,
+  .prose-document > :first-child {
+    margin-top: 0;
+  }
+  /* A heading opening the document may be followed by a title line in bold, as in the preamble. */
+  .prose-document > :is(h2, h3):first-child + p:has(> strong:first-child) {
+    text-align: center;
+    font-size: 1.05em;
+    letter-spacing: 0.03em;
+    text-wrap: balance;
+  }
+  .prose-document > p:first-child::first-letter,
+  .prose-document > :is(h2, h3):first-child + p:not(:has(> strong:first-child))::first-letter,
+  .prose-document > :is(h2, h3):first-child + p:has(> strong:first-child) + p::first-letter {
+    float: left;
+    margin: 0.04em 0.12em 0 0;
+    font-size: 3.9em;
+    line-height: 0.82;
+    color: var(--accent);
+  }
+  .prose-document ul,
+  .prose-document ol {
+    margin-block: 1.6em;
+    padding-inline-start: 0;
+    list-style: none;
+    border-block: 1px solid var(--line);
+  }
+  .prose-document li {
+    position: relative;
+    padding: 0.55em 0 0.55em 1.8em;
+  }
+  .prose-document li + li {
+    border-top: 1px solid var(--line);
+  }
+  .prose-document ul > li::before {
+    content: '';
+    position: absolute;
+    top: 1.18em;
+    left: 0.3em;
+    width: 0.42em;
+    height: 0.42em;
+    rotate: 45deg;
+    background: var(--gold);
+  }
+  .prose-document ol {
+    counter-reset: clause;
+  }
+  .prose-document ol > li::before {
+    counter-increment: clause;
+    content: counter(clause);
+    position: absolute;
+    left: 0;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .prose-document strong {
+    font-weight: 600;
+  }
+  .prose-document a {
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+  }
+  .prose-document blockquote {
+    border-left: 2px solid var(--gold);
+    padding-left: 1em;
+    font-style: italic;
+  }
+  .prose-document hr {
+    width: 6rem;
+    margin: 2.8em auto;
+    border: 0;
+    border-top: 1px solid var(--gold);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -281,4 +396,43 @@
   animation-duration: 0.01ms !important;
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
+}
+
+/*
+ * Frosted glass over a photograph. The contrast filter draws every photograph, light or dark, into the
+ * same narrow range of dark tones, so that ivory words always stand out on it.
+ */
+.glass {
+  --ink: #fbf6ec;
+  --accent: #fbf6ec;
+  color: var(--ink);
+  background: linear-gradient(120deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.03) 45%, rgb(255 255 255 / 0.07));
+  backdrop-filter: blur(14px) contrast(0.7) sepia(0.45) brightness(0.37);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28);
+}
+@supports not (backdrop-filter: blur(1px)) {
+  .glass {
+    background: rgb(28 12 9 / 0.85);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: rgb(28 12 9);
+    backdrop-filter: none;
+  }
+}
+
+/* The picture beside the ways to join settles into place once, when the page opens. */
+.join-settle {
+  animation: join-settle 4.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+@keyframes join-settle {
+  from {
+    scale: 1.1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .join-settle {
+    animation: none;
+  }
 }

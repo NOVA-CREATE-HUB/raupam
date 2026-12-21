@@ -2,7 +2,7 @@ import type { AdminSettings } from '../../lib/types'
 import { SECTIONS, type Section, type SectionKey } from './sections'
 
 /** The sections that hold sentences of their own beside the catalogue. */
-const WITH_TEXT: SectionKey[] = ['brand', 'hero', 'story', 'join', 'navigation', 'notice', 'contact', 'seo']
+const WITH_TEXT: SectionKey[] = ['brand', 'hero', 'rhythm', 'symbol', 'story', 'join', 'navigation', 'notice', 'contact', 'seo']
 
 /** Makes typed text and stored text alike: no capitals, accents, curly quotes or double spaces. */
 export const plain = (text: string) =>

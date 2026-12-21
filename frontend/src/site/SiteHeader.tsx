@@ -5,7 +5,7 @@ import { Band } from '../components/Cloth'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { ButtonLink } from '../components/ui/Button'
 import { isPage } from '../lib/content'
-import { useSettings } from '../lib/settings'
+import { useSettings, useWords } from '../lib/settings'
 import type { Settings } from '../lib/types'
 import { Logo } from './Logo'
 
@@ -26,39 +26,39 @@ export function SiteNavLink({ item, className }: { item: Item; className: string
   )
 }
 
-/** How many links fit in this many pixels beside the centred logo, leaving room for "More" when it is needed. */
+/** How many links fit in this many pixels beside the logo, leaving room for "More" when it is needed. */
 function countThatFit(items: Item[], room: number) {
-  const widths = items.map((item) => item.label.length * 7.4 + 20)
+  const widths = items.map((item) => item.label.length * 7.4 + 22)
   const total = widths.reduce((sum, width) => sum + width, 0)
   if (total < room) return items.length
   let used = 72
   return widths.findIndex((width) => (used += width) > room)
 }
 
+/** The brand on the left, the sections beside the button to join. On a phone the menu opens over the page. */
 export function SiteHeader() {
   const { brand, navigation, features } = useSettings().settings
+  const words = useWords()
   const [open, setOpen] = useState(false)
   const { items } = navigation
-  const fits = { lg: countThatFit(items, 390), xl: countThatFit(items, 500) }
+  const fits = { lg: countThatFit(items, 480), xl: countThatFit(items, 640) }
 
   return (
     <header className="sticky top-0 z-40 border-b bg-bg transition-colors duration-400">
-      <div className="frame grid h-18 max-w-none grid-cols-[1fr_auto_1fr] items-center gap-4">
-        <div className="flex items-center">
-          <button onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label="Open menu" className={`-ml-3 grid size-11 place-items-center lg:hidden`}>
-            <Menu size={22} strokeWidth={1.5} />
-          </button>
-          <nav aria-label="Main" className={`hidden gap-5 lg:flex ${items.length === fits.lg ? 'xl:gap-8' : ''}`}>
-            {items.slice(0, fits.xl).map((item, i) => (
-              <SiteNavLink key={item.label + item.href} item={item} className={`${linkStyle} whitespace-nowrap ${i < fits.lg ? '' : 'max-xl:hidden'}`} />
-            ))}
-            {fits.lg < items.length && <More items={items} fits={fits} />}
-          </nav>
-        </div>
-        <Link to="/" aria-label={`${brand.name} home`} className="flex min-h-11 items-center">
-          <Logo />
+      <div className="frame relative flex h-18 max-w-none items-center gap-4">
+        <button onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={words('header.open_menu')} className="-ml-3 grid size-11 place-items-center lg:hidden">
+          <Menu size={22} strokeWidth={1.5} />
+        </button>
+        <Link to="/" aria-label={words('header.home', { name: `${brand.name} ${brand.full_name}`.trim() })} className="flex min-h-11 items-center max-lg:absolute max-lg:left-1/2 max-lg:-translate-x-1/2">
+          <Logo full />
         </Link>
-        <div className="flex items-center justify-end gap-2 sm:gap-4">
+        <nav aria-label={words('header.menu')} className={`ml-auto hidden gap-5 lg:flex ${items.length === fits.xl ? 'xl:gap-7' : ''}`}>
+          {items.slice(0, fits.xl).map((item, i) => (
+            <SiteNavLink key={item.label + item.href} item={item} className={`${linkStyle} whitespace-nowrap ${i < fits.lg ? '' : 'max-xl:hidden'}`} />
+          ))}
+          {fits.lg < items.length && <More items={items} fits={fits} />}
+        </nav>
+        <div className="ml-auto flex items-center justify-end gap-2 sm:gap-4 lg:ml-4">
           {features.theme_switch && <ThemeToggle className="-mr-3 sm:mr-0" />}
           <div className="hidden sm:block">
             <ButtonLink to={navigation.cta_href}>{navigation.cta_label}</ButtonLink>
@@ -72,6 +72,7 @@ export function SiteHeader() {
 
 /** The links there is no room for. */
 function More({ items, fits }: { items: Item[]; fits: { lg: number; xl: number } }) {
+  const words = useWords()
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
@@ -102,7 +103,7 @@ function More({ items, fits }: { items: Item[]; fits: { lg: number; xl: number }
   return (
     <div ref={box} className={`relative ${fits.xl === items.length ? 'xl:hidden' : ''}`}>
       <button ref={button} type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className={`${linkStyle} gap-1`}>
-        More <ChevronDown size={15} strokeWidth={1.75} aria-hidden="true" className={`transition-transform duration-300 ${open ? 'rotate-180' : ''}`} />
+        {words('header.more')} <ChevronDown size={15} strokeWidth={1.75} aria-hidden="true" className={`transition-transform duration-300 ${open ? 'rotate-180' : ''}`} />
       </button>
       <ul id={id} hidden={!open} className="absolute top-full left-0 mt-3 min-w-52 border border-line bg-bg px-5 py-2">
         {items.slice(fits.lg).map((item, i) => (
@@ -117,7 +118,8 @@ function More({ items, fits }: { items: Item[]; fits: { lg: number; xl: number }
 
 /** The browser's own modal dialog keeps focus inside, closes on Escape and gives focus back. */
 function Drawer({ onClose }: { onClose: () => void }) {
-  const { navigation, contact, features } = useSettings().settings
+  const { navigation, contact, features, brand } = useSettings().settings
+  const words = useWords()
   const ref = useRef<HTMLDialogElement>(null)
   const { pathname } = useLocation()
   const [openedAt] = useState(pathname)
@@ -140,7 +142,7 @@ function Drawer({ onClose }: { onClose: () => void }) {
   return (
     <dialog
       ref={ref}
-      aria-label="Menu"
+      aria-label={words('header.menu')}
       onCancel={(event) => {
         event.preventDefault()
         onClose()
@@ -149,17 +151,17 @@ function Drawer({ onClose }: { onClose: () => void }) {
     >
       <div className="flex min-h-full flex-col">
         <div className="frame flex h-18 shrink-0 items-center justify-between border-b">
-          <button onClick={onClose} aria-label="Close menu" className="-ml-3 grid size-11 place-items-center">
+          <button onClick={onClose} aria-label={words('header.close_menu')} className="-ml-3 grid size-11 place-items-center">
             <X size={22} strokeWidth={1.5} />
           </button>
           {features.theme_switch && <ThemeToggle className="-mr-3" />}
         </div>
         {/* A tap on the page you are already on should close the menu too. */}
-        <nav aria-label="Main" className="frame flex-1 py-4" onClick={(event) => (event.target as Element).closest('a') && onClose()}>
+        <nav aria-label={words('header.menu')} className="frame flex-1 py-4" onClick={(event) => (event.target as Element).closest('a') && onClose()}>
           <ul>
             {navigation.items.map((item) => (
               <li key={item.label + item.href} className="border-b">
-                <SiteNavLink item={item} className="flex min-h-19 items-center border-l-2 border-transparent font-display text-5xl font-medium aria-[current=page]:border-accent aria-[current=page]:pl-4" />
+                <SiteNavLink item={item} className="flex min-h-16 items-center border-l-2 border-transparent font-display text-[2.5rem] leading-none font-medium aria-[current=page]:border-accent aria-[current=page]:pl-4" />
               </li>
             ))}
           </ul>
@@ -171,6 +173,7 @@ function Drawer({ onClose }: { onClose: () => void }) {
               {contact.email}
             </a>
           )}
+          {brand.full_name && <p className="mt-8 text-center text-sm text-balance text-muted">{brand.full_name}</p>}
         </nav>
         <Band />
       </div>

@@ -237,7 +237,7 @@ export function ExplodedEmblem({ className = '' }: { className?: string }) {
             max={100}
             step={4}
             defaultValue={reduced ? 100 : 0}
-            aria-label="Take the emblem apart"
+            aria-label={words('emblem.slider')}
             aria-valuetext={valueText(reduced ? 1 : 0)}
             onChange={(event) => set(Number(event.target.value) / 100)}
             className={slider}

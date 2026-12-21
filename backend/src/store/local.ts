@@ -76,6 +76,10 @@ export function createLocalStore(db: PGlite): Store {
       params.push(value)
       return Array.isArray(value) ? `${quote(column)}::text = any($${params.length})` : `${quote(column)} = $${params.length}`
     })
+    for (const [key, value] of Object.entries(query.details ?? {})) {
+      params.push(key, value)
+      clauses.push(`details->>($${params.length - 1}::text) = $${params.length}::text`)
+    }
     if (query.since) {
       params.push(query.since)
       clauses.push(`created_at >= $${params.length}`)

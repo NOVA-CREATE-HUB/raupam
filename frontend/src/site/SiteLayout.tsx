@@ -3,11 +3,12 @@ import { Suspense, useEffect, useLayoutEffect, useRef } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { ErrorBoundary } from '../components/ErrorBoundary'
 import { useStill } from '../lib/motion'
-import { useSettings } from '../lib/settings'
+import { useSettings, useWords } from '../lib/settings'
 import { recall } from '../lib/storage'
 import { showDark } from '../lib/theme'
 import { SiteFooter } from './SiteFooter'
 import { SiteHeader } from './SiteHeader'
+import { PageSkeleton } from './SiteSkeleton'
 
 /**
  * theme.js cannot know the site's default on a first visit, so it is applied here unless the visitor has
@@ -31,11 +32,11 @@ function useFavicon(url: string) {
   }, [url])
 }
 
-/** After a page change, keyboard and screen reader users start at the new content. Gallery items open over the same page. */
+/** After a page change, keyboard and screen reader users start at the new content. Library items open over the same page. */
 function useFocusOnNavigation() {
   const main = useRef<HTMLElement>(null)
   const { pathname } = useLocation()
-  const page = pathname.startsWith('/gallery') ? '/gallery' : pathname
+  const page = pathname.startsWith('/library') ? '/library' : pathname
   const last = useRef(page)
   useEffect(() => {
     if (last.current === page) return
@@ -47,6 +48,7 @@ function useFocusOnNavigation() {
 
 export function SiteLayout() {
   const { brand, notice, features } = useSettings().settings
+  const words = useWords()
   const main = useFocusOnNavigation()
   const { pathname } = useLocation()
   // The CMS decides how its previews are lit.
@@ -62,17 +64,17 @@ export function SiteLayout() {
   return (
     <MotionConfig reducedMotion={still ? 'always' : 'user'}>
       <a href="#main" className="fixed top-3 left-3 z-100 -translate-y-24 bg-button px-5 py-3 text-sm font-semibold text-on-button focus:translate-y-0">
-        Skip to content
+        {words('header.skip')}
       </a>
       {notice.enabled && notice.text && (
-        <aside aria-label="Site notice" className="border-b bg-surface px-5 py-2 text-center text-xs text-muted">
+        <aside aria-label={words('header.notice')} className="border-b bg-surface px-5 py-2 text-center text-xs text-muted">
           {notice.text}
         </aside>
       )}
       <SiteHeader />
       <main ref={main} id="main" tabIndex={-1} className="overflow-x-clip outline-none">
         <ErrorBoundary at={pathname}>
-          <Suspense fallback={<div className="min-h-dvh" aria-busy="true" />}>
+          <Suspense fallback={<PageSkeleton />}>
             <Outlet />
           </Suspense>
         </ErrorBoundary>

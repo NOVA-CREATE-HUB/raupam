@@ -5,9 +5,13 @@ This guide is for the people who run the site. You do not need any technical kno
 **Find a task**
 
 - [Sign in](#sign-in)
+- [Find your way around](#find-your-way-around)
 - [What each role can do](#what-each-role-can-do)
 - [Changing anything on the site](#changing-anything-on-the-site)
-- [Write an update, initiative or gallery item](#write-an-update-initiative-or-gallery-item)
+- [Write a publication, programme or library item](#write-a-publication-programme-or-library-item)
+- [Edit the pillars and the rest of Our work](#edit-the-pillars-and-the-rest-of-our-work)
+- [Edit the Canon Library](#edit-the-canon-library)
+- [List a chapter](#list-a-chapter)
 - [Ask for approval](#ask-for-approval) and [approve someone's work](#approve-someones-work)
 - [Schedule something for later](#schedule-something-for-later)
 - [Change or take down something](#change-or-take-down-something)
@@ -20,9 +24,12 @@ This guide is for the people who run the site. You do not need any technical kno
 - [Change the pictures of the site](#change-the-pictures-of-the-site)
 - [Turn effects and features on or off](#turn-effects-and-features-on-or-off)
 - [Change the home page](#change-the-home-page)
+- [Change the About page](#change-the-about-page)
+- [Change the join page](#change-the-join-page)
 - [Change the menu](#change-the-menu)
 - [Change the automatic emails and SMS](#change-the-automatic-emails-and-sms)
 - [Read and answer messages](#read-and-answer-messages)
+- [When somebody is under 18](#when-somebody-is-under-18)
 - [Look after subscribers](#look-after-subscribers)
 - [Send an announcement](#send-an-announcement)
 - [What "Simulated" means](#what-simulated-means)
@@ -35,13 +42,35 @@ This guide is for the people who run the site. You do not need any technical kno
 2. Enter your **Email** and **Password**.
 3. Select **Sign in**.
 
+The button in the **Password** field shows what you have typed. The page warns you if Caps Lock is on. **Remember me** keeps your email address on this device for next time. It never keeps your password. **Back to the site** returns to the public site.
+
 **Forgot your password?** Select that link on the sign-in page, enter your email and select **Send the link**. Open the link in the email, enter the new password twice, and select **Save password**. It must have at least 10 characters. If the page says **This link no longer works**, select **Send a new link**.
 
 To sign out, open your account menu at the top right and select **Sign out**.
 
-On a phone, select the menu button at the top to see the list of screens.
-
 If you are signed out while you are writing, for example because your session ran out, sign in again. The CMS keeps what you had typed and puts it back. Then save it.
+
+## Find your way around
+
+**The menu** is on the left. On a phone, select the menu button at the top to open it.
+
+| Part of the menu | What is in it |
+| --- | --- |
+| (top) | **Dashboard** |
+| **Publish** | **All content**, **Pages**, **Programmes**, **Publications**, **Library**, **Canon Library**, **Media** |
+| **Our work** | **Pillars**, **Production engines**, **Economic engine**, **Sector priorities**, **Training modules**, **Rituals**. This part is folded. Select its name to open it |
+| **People** | **Chapters**, **Messages**, **Subscribers**, **Notifications** |
+| **Manage** | **Categories and tags**, **Settings**, **Team**, **Profile** |
+
+Editors do not see **Messages**, **Subscribers**, **Notifications**, **Categories and tags** or **Settings**. Only super administrators see **Team**.
+
+**The bell** at the top shows what is **Waiting for you**. For administrators, that is items to approve and unread messages. For editors, it is their own drafts to finish and their items in review. Select a line to open it.
+
+**The Dashboard** starts with three buttons: **Write a publication**, **New programme** and **Upload media**. Under them:
+
+- **Where things stand** has a card for each number, such as **Published**, **Drafts** and, for administrators, **Unread messages** and **Waiting for approval**. Select a card with an arrow to open its list.
+- **The last 30 days** counts what was published and, for administrators, the messages, subscribers, emails and texts. You can change the period to 7 or 90 days. The charts under it can also be shown as a table.
+- **Recently changed** and **Activity** show the latest work of the team.
 
 ## What each role can do
 
@@ -59,56 +88,63 @@ If a screen or button in this guide is missing for you, your role does not inclu
 
 | To change | Go to |
 | --- | --- |
-| An initiative, update, gallery item or page | **Content** |
-| A new page, such as "About this site" | **Content**, **New**, **Page** |
+| A programme, publication or library item | **Programmes**, **Publications** or **Library** in the menu |
+| A page, such as the Constitution, the privacy page or "About this site" | **Pages** |
+| The 12 pillars, the engines, the economic layers, the sector priorities, the training modules and the rituals | **Our work** in the menu |
+| The Canon Library and its PDFs | **Canon Library** |
+| The chapters in the chapter finder | **Chapters** |
 | Pictures and files used in content | **Media** |
 | The groups used to filter content | **Categories and tags** |
-| The name, logo, strapline, tagline and browser tab icon | **Settings**, **Brand** |
+| The name, logo, strapline, tagline, motto and browser tab icon | **Settings**, **Brand** |
 | Whether first-time visitors see the light or dark look | **Settings**, **Brand**, **Theme for first-time visitors** |
 | The colours of the whole site, and the fonts | **Settings**, **Colours and fonts** |
-| The artwork of the home page and the story page | **Settings**, **Pictures**. The main artwork at the top of the home page is under **Home opening** |
+| The artwork of the home page and the About page | **Settings**, **Pictures**. The main artwork at the top of the home page is under **Home opening** |
 | The join form, the newsletter sign-up, the light and dark switch, all animations at once, and each moving effect | **Settings**, **Effects and features** |
 | The headline, introduction and buttons at the top of the home page | **Settings**, **Home opening** |
 | Which parts of the home page show, and in what order | **Settings**, **Home sections** |
+| The four quarters of the year, and which one is now | **Settings**, **Annual rhythm** |
+| The text about the emblem on the home page | **Settings**, **Our symbol** |
 | Any heading, label, button or small sentence on the site | **Settings**, **Site wording** |
-| The story, mission, vision and leaders | **Settings**, **Story and leadership** |
-| The words above the join form, and what people can write about | **Settings**, **Join form** |
+| The mandate, roles, structure, leadership pipeline, safeguards and leaders | **Settings**, **About page** |
+| The words above the join form, the four pathways and the Cooperative Fund notice | **Settings**, **Join page** |
 | The menu at the top of the site | **Settings**, **Navigation** |
 | The notice that some entries are samples | **Settings**, **Sample notice** |
 | Email address, phone number and postal address | **Settings**, **Contact details** |
 | Links to social networks | **Settings**, **Social links** |
-| What search engines and shared links show | **Settings**, **Search and sharing**. For one item, its own **Search and sharing** panel in **Content** |
+| What search engines and shared links show | **Settings**, **Search and sharing**. For one item, its own **Search and sharing** panel in the editor |
 | Which emails and SMS the site sends by itself, and who on your team is told | **Settings**, **Notifications** |
 | What those emails and SMS say | **Settings**, **Automatic messages** |
 | Who can use the CMS | **Team** (super administrators only) |
 
-Changes in **Settings** show on the site as soon as you save. A page that a visitor already has open shows them after a reload.
+Changes show on the site as soon as you save. A page that a visitor already has open shows them when the visitor comes back to its tab, or after a reload.
 
 ### What cannot be changed in the CMS
 
 These are fixed. Changing them needs a developer.
 
 - The error messages on forms, such as the note under a field that was not filled in correctly.
-- The messages shown while something loads, or when it cannot load, such as "Fetching the cloth…" or "This page did not open properly."
-- The names of buttons and controls that screen readers hear, and the small control buttons on the moving effects.
-- The word **More** on the menu, when the menu has too many links to fit.
+- The few messages shown when the site itself cannot load, such as "The site is not answering." or "This page did not open properly."
+- The choices in the lists of the join form, such as the tracks of the Leadership Academy and the levels of study.
+- The names of a few small buttons that only screen readers hear, such as the light and dark switch.
 - The CMS's own screens and labels.
 - The artwork layers of the emblem that comes apart on the home page. You can switch that effect off, and change the words beside each layer under **Site wording**, **Emblem, taken apart**.
 - The emblem and lettering at the foot of every page. **Logo** under **Brand** changes only the logo at the top.
 
 Emails always use the site's light colours, whatever you choose for the dark look.
 
-## Write an update, initiative or gallery item
+## Write a publication, programme or library item
 
-1. On the **Dashboard**, select **Write an update** or **New initiative**. For a gallery item, open **Content** and select **New**, then **Gallery item**. On the **Gallery** tab the button says **New gallery item**.
+1. On the **Dashboard**, select **Write a publication** or **New programme**. Or open the list in the menu and select its button, such as **New library item**. In **All content**, the button is **New** and lets you choose the kind.
 2. Type the title at the top, then a short **Summary**. The summary appears in lists.
 3. Write the text under it. Use the buttons above the text for headings, bold, links, lists, quotes and pictures.
 4. Fill in the settings panel. Only the parts you need:
+   - **Where it belongs** (programmes and publications): see below.
+   - **Library** (library items): under **Library tab**, choose **Films and podcasts**, **Field photography** or **The mural**.
    - **Main image**: choose a picture. Then fill in **What the image shows**. This is read aloud to people who cannot see it, so say what is in the picture.
-   - **Categories and tags**: tick the ones that fit. Type in the box to find one. Administrators can type a new name there to add it.
-   - **Date and place** (initiatives): when and where, if you have them. You type the time in your own time zone, which is shown under the field. The site shows it in Accra time (GMT).
+   - **Categories and tags** (publications, library items and pages): tick the ones that fit. Type in the box to find one. Administrators can type a new name there to add it.
+   - **Date and place** (programmes): when and where, if you have them. You type the time in your own time zone, which is shown under the field. The site shows it in Accra time (GMT).
    - **Video or document**: a file from the library, or a YouTube or Vimeo address.
-   - **In lists**: **Featured** highlights the item. **Sample** marks it as an example, not real news.
+   - **In lists**: **Featured** puts the item before the others in its list. Programmes and library items have it. Publications are listed by date and have the flagship instead. **Sample** marks the item as an example, not real news.
    - **Search and sharing**: the title and description for search results, if you want them to differ.
 5. Select **Save draft**. Nobody outside the team can see a draft. A draft always saves, even when a part is not finished yet.
 6. Select **Preview** to see how it will look, as you type. You can switch between **Phone** and **Desktop**. **Saved version** opens the last saved version in a new tab.
@@ -120,29 +156,79 @@ If you are an editor, you will see **Submit for review** instead of **Publish**.
 
 You can save at any time with Ctrl+S, or Command+S on a Mac.
 
+**Link it to a pillar.** Under **Where it belongs**, choose the **Pillar** of a programme or publication. It then also shows on that pillar's own page. Choose **No pillar** to remove the link.
+
+**Programmes** also have a **Chapter level**, which visitors can filter by. **Any level** means that it is not tied to one.
+
+**Publications** have a **Type**: **Position paper**, **Annual report**, **Policy blueprint**, **Congress news** or **Note**. Visitors can filter by it.
+
+**The flagship.** Turn on **Flagship** for the one publication that should stand out, such as the State of Africa Report. It stands above the list on the Publications page and comes first on the home page. There is one flagship on the site at a time. You can turn it on in a draft: the old flagship keeps its place until the new one is published. A copy made with **Duplicate** is never the flagship.
+
+## Edit the pillars and the rest of Our work
+
+Open **Our work** in the menu, then choose a list. These lists already have their entries, so most of the time you change one.
+
+| List | What you can fill in |
+| --- | --- |
+| **Pillars** | **Number**, **Output metric**, **Mission**, **Core structures**, **Deployment**, and a longer text under **More about this pillar** |
+| **Production engines** | **Purpose**, **Institutions**, **Outputs**, **Success metric** |
+| **Economic engine** | The layers of the economic engine: a title and a **Description** |
+| **Sector priorities** | **Decade**, such as "First decade", and **Sectors** |
+| **Training modules** | **Purpose** and **Contents** |
+| **Rituals** | A title and a **Description** |
+
+**Change one**
+
+1. Select it in the list.
+2. Change the text. In a list of short lines, such as **Core structures**, press Enter to add the next line. Hold Alt and press an arrow key to move a line. Press Backspace in an empty line to remove it.
+3. Select **Publish changes**. Editors cannot change published entries: see [ask for approval](#ask-for-approval).
+
+**Change the order.** Pillars follow their **Number**, from 1 to 12. In the other lists, administrators use the arrows beside each entry. The new order is saved at once.
+
+Each pillar has a page of its own. The other kinds are shown on the page **Our work**, so they have no picture and no search settings.
+
+The words around them are in **Settings**, **Site wording**, under **Our work page**. The principles of the economic engine and the steps of the member cycle are there too.
+
+## Edit the Canon Library
+
+Open **Canon Library** in the menu.
+
+1. Select an entry, or select **New canon entry**.
+2. Fill in the title and the **Description**.
+3. Under **The PDF**, choose a file or upload one. Until an entry has a PDF, the site says "PDF to come". Upload only texts that you have the right to share.
+4. Select **Publish** or **Publish changes**.
+
+Administrators change the order with the arrows in the list.
+
+## List a chapter
+
+Open **Chapters** in the menu and select **New chapter**. Fill in its name, a **Description**, the **Type** (**National**, **Campus** or **High school**), the **Country** and a **Contact email**. Then publish it.
+
+It appears under "Find a chapter" on the join page. The **Contact email** is public, so use an address of the chapter and not a private one, above all for high schools. Until the first chapter is published, visitors read the sentence set in **Settings**, **Join page**, **When no chapter is listed**.
+
 ## Ask for approval
 
 *For editors.*
 
 1. Write and save your draft.
 2. Select **Submit for review**. Its status becomes **In review**.
-3. An administrator sees it on their Dashboard and publishes it.
+3. An administrator sees it on their Dashboard and at the bell, and publishes it.
 
 To take it back and keep working, open the item's menu (**More actions**, the **…** button) and select **Move back to draft**.
 
-To suggest a change to something already published, open its menu in the **Content** list and select **Duplicate**. Change the copy and submit it.
+To suggest a change to something already published, open its menu in the list and select **Duplicate**. Change the copy and submit it.
 
-The CMS does not send an email when something is waiting. If it is urgent, tell an administrator.
+The bell of every administrator shows that something is waiting, but the CMS does not send an email. If it is urgent, tell an administrator.
 
 ## Approve someone's work
 
 *For administrators.*
 
-1. The **Dashboard** shows how many items are waiting for your approval. Select that line.
+1. Select the bell at the top, or the card **Waiting for approval** on the **Dashboard**. Both lead to the items.
 2. Open an item, read it, and use **Preview**.
 3. Select **Publish**. If it needs more work, open the menu (**…**) and select **Move to draft**, then tell the author what to change.
 
-To publish several at once, tick them in the **Content** list and select **Publish**. If one of them is not ready, none are published, and a message names the ones to finish.
+To publish several at once, tick them in the list and select **Publish**. If one of them is not ready, none are published, and a message names the ones to finish.
 
 ## Schedule something for later
 
@@ -161,13 +247,13 @@ If you have the item open when its time comes, the CMS shows that it is live. An
 
 *For administrators. Editors can change only drafts and items in review.*
 
-**Change it.** Open the item from **Content**, make the change, and select **Publish changes**. Visitors see it the next time they load the page. Until you select the button, they see the old version.
+**Change it.** Open the item from its list, make the change, and select **Publish changes**. Visitors see it the next time they load the page or come back to it. Until you select the button, they see the old version.
 
 **Take it down but keep it.** In the menu (**…**), select **Unpublish** to turn it back into a draft, or **Archive** to put it away. The CMS asks first, for example **Take this off the site?**
 
 **Delete it.** In the menu, select **Delete**. This cannot be undone. If you are not sure, use **Archive**.
 
-**Find it.** In **Content**, use the tabs (**All**, **Initiatives**, **Updates**, **Gallery**, **Pages**), the search box, or the filters for status, category and author.
+**Find it.** Choose its list in the menu, or **All content**. Use the search box, and the filters for status, category and author. Programmes and publications can also be filtered by pillar, publications by type, and library items by tab.
 
 **Copy it.** In the list, open the item's menu and select **Duplicate**. The copy starts as a draft.
 
@@ -175,7 +261,7 @@ If you have the item open when its time comes, the CMS shows that it is live. An
 
 Use a page for something that stays, such as "About this site".
 
-1. Open **Content**, select **New**, then **Page**. On the **Pages** tab the button says **New page**.
+1. Open **Pages** and select **New page**.
 2. Add a title and summary. Check **Address on the site**, because it becomes the web address.
 3. Under **Add a section**, choose what you need:
 
@@ -194,13 +280,18 @@ Use a page for something that stays, such as "About this site".
 
 A new page is not in the menu by itself. An administrator adds it under **Settings**, **Navigation**.
 
-The page "About this site" at `/about-this-site` is where the **Privacy link** under the join form leads. Change its text as you need, but do not delete it or change its address, or that link stops working. You find the link under **Site wording**, **Join page and form**.
+**Pages that others link to.** Change the text of these pages as you need, but do not delete them or change their address, or the links stop working:
+
+- **Constitution**, at `/constitution`. It is in the menu and at the foot of every page. It has the preamble only, until you add the rest.
+- **How your details are used**, at `/privacy`. The join form and the foot of the site lead there. Keep it true: if you change what you do with people's details, change this page too.
+
+Some addresses are used by the site itself, such as `/about` and `/join`. The CMS does not accept them for a page.
 
 ## Use the picture library
 
 Open **Media**.
 
-**What is there already.** If your site was set up with the sample content, the library starts with fifteen pictures: pieces of the supplied artwork, and the covers of the sample items.
+**What is there already.** If your site was set up with the sample content, the library starts with fifteen pictures: pieces of the supplied artwork, and four covers drawn for the first sample items.
 
 **Add files.** Select **Upload files**, or drag files onto the page. You can add JPG, PNG, WebP, GIF, AVIF, MP4, WebM and PDF files up to 25 MB each. Large pictures are made smaller for you.
 
@@ -231,8 +322,8 @@ Open **Settings**. The sections are in five groups:
 | Group | Sections |
 | --- | --- |
 | **Look** | **Brand**, **Colours and fonts**, **Pictures**, **Effects and features** |
-| **Home page** | **Home opening**, **Home sections** |
-| **Pages and words** | **Site wording**, **Story and leadership**, **Join form**, **Navigation**, **Sample notice** |
+| **Home page** | **Home opening**, **Home sections**, **Annual rhythm**, **Our symbol** |
+| **Pages and words** | **Site wording**, **About page**, **Join page**, **Navigation**, **Sample notice** |
 | **Reach** | **Contact details**, **Social links**, **Search and sharing** |
 | **Messages** | **Notifications**, **Automatic messages** |
 
@@ -253,9 +344,7 @@ If somebody else saved the same section while you had it open, nothing is saved 
 
 **Other sections**
 
-- **Brand**: **Short name**, **Full name**, **Strapline**, **Tagline**, **Logo**, **Browser tab icon**, and **Theme for first-time visitors** (**Follow their device**, **Light** or **Dark**).
-- **Story and leadership**: the **Heading**, **Story**, **Mission** and **Vision** of the story page, and the people who lead (**Add a person**). Leave **Mission** or **Vision** empty to leave it off the page.
-- **Join form**: the **Heading** and **Introduction** above the form, and **What people can write about**, up to 8 choices. Each choice has its own colour in the cloth. If you rename or remove a choice, messages already sent stay in the cloth, in another colour.
+- **Brand**: **Short name**, **Full name**, **Strapline**, **Tagline**, **Motto**, **Logo**, **Browser tab icon**, and **Theme for first-time visitors** (**Follow their device**, **Light** or **Dark**). The tagline and the motto are the two lines at the foot of every page.
 - **Contact details**: **Email**, **Phone** and **Address**. Anything left empty stays hidden.
 - **Social links**: select **Add a link**, choose the **Network** and paste the **Address**.
 - **Search and sharing**: the **Title**, **Description** and **Sharing image** for the site, and different ones for single pages under **Single pages** (**Add a page**).
@@ -264,7 +353,7 @@ If somebody else saved the same section while you had it open, nothing is saved 
 
 *For administrators.* Open **Settings**, **Site wording**.
 
-1. Type a few words of the sentence you want in **Find a sentence**. Or choose a **Page**, such as **Home page**, **Story page** or **Footer and newsletter**, to see all of its wording.
+1. Type a few words of the sentence you want in **Find a sentence**. Or choose a **Page**, such as **Home page**, **About page** or **Footer and newsletter**, to see all of its wording.
 2. Change the text. Some sentences contain a name in braces, such as `{name}`. The site puts the real value in its place. Keep the braces, or use the buttons beside the field to put a name back.
 3. Select **Save site wording**.
 
@@ -290,9 +379,9 @@ Emails use the light colours. The CMS keeps its own colours, so that it stays re
 
 *For administrators.* Open **Settings**, **Pictures**.
 
-These are the pictures that belong to the pages themselves: **First picture in the opening slider**, **Portrait made of dots**, **Left of the story**, **Right of the story**, **Above the story** and **Picture under the lamp**. The main artwork at the top of the home page is under **Home opening**. Pictures of single initiatives and updates are under **Content**.
+These are the pictures that belong to the pages themselves: **First picture in the opening slider**, **Portrait made of dots**, **Picture under the lamp**, and one for each way to join: **Join: chapter**, **Join: Leadership Academy**, **Join: Cooperative Fund** and **Join: policy, partnership or press**. The main artwork at the top of the home page is under **Home opening**. The picture of a single programme or publication is set in the item itself.
 
-For each one, select **Choose another** or **Replace** to pick a picture from the library. Fill in **Described in words** for people who cannot see it. **Use the supplied one** brings back the original. Then select **Save pictures**.
+For each one, select **Choose another** or **Replace** to pick a picture from the library. Fill in **Described in words** for people who cannot see it. **Use the supplied one** brings back the original. The four join pictures also have a **Photo credit**, shown in the corner of the picture. They fill the page behind the form, so choose wide ones with the subject on the right. Then select **Save pictures**.
 
 The opening slider moves from a sketch to the finished artwork. If you change only the main artwork under **Home opening**, the slider makes way for your picture.
 
@@ -309,7 +398,21 @@ The opening slider moves from a sketch to the finished artwork. If you change on
 **Movement**
 
 - **All animations**. Switch this off to keep the whole site still for every visitor, for example if people find the movement distracting. Words and pictures stay where they are, and the switches below are greyed out until you turn it back on.
-- One by one: **Sketch to mural slider**, **Emblem that comes apart**, **Falling letters**, **Picture made of dots**, **Lamp in the dark**, **Departure board**, **Pictures that ripple**, **Letters that lean** and **Fade in on scroll**. When one is off, its words and pictures stay on the site without the movement.
+- One by one: **Sketch to mural slider**, **Emblem that comes apart**, **Falling letters**, **Picture made of dots**, **Lamp in the dark**, **Departure board**, **Pictures that ripple**, **Letters that lean**, **Footer that draws in** and **Fade in on scroll**. When one is off, its words and pictures stay on the site without the movement.
+
+Where the effects are:
+
+| Effect | Where |
+| --- | --- |
+| **Sketch to mural slider** | Top of the home page |
+| **Emblem that comes apart** | Home page, "Our symbol" |
+| **Picture made of dots** | Top of the About page |
+| **Lamp in the dark** | End of the About page |
+| **Departure board** | Top of the Publications page |
+| **Pictures that ripple** | Library |
+| **Falling letters** | The page shown for a wrong address |
+| **Letters that lean** | Foot of every page |
+| **Footer that draws in** | Foot of every page |
 
 Select **Save effects and features**. Nothing is deleted.
 
@@ -318,13 +421,48 @@ Select **Save effects and features**. Nothing is deleted.
 *For administrators.*
 
 - **Home opening**: **Headline**, **Introduction**, **Mission line**, **Main artwork** and **Artwork described in words**, and two buttons. For each button, choose where it goes (**First button goes to**), from the list of pages or **Another address**. Leave the second button empty to hide it.
-- **Home sections**: the **Opening** is always first. Under it are **Emblem, taken apart**, **Falling letters**, **Story**, **Initiatives**, **Updates**, **Gallery** and **Join**. Use the arrows to change the order. Switch a part off to hide it. Then select **Save home sections**.
+- **Home sections**: the **Opening** is always first. Under it are **Counts strip**, **Three production engines**, **12 pillars**, **Annual rhythm**, **Latest publications**, **Our symbol** and **Call to join**. Use the arrows to change the order. Switch a part off to hide it. Then select **Save home sections**.
+- **Annual rhythm**: a **Heading**, an **Introduction** and the four quarters of the year. Each quarter has a **Label**, a **Title** and, if you like, more text. At the start of a quarter, change **Current quarter**. The site then marks it "This quarter". It does not change by itself. Choose **None** to mark no quarter.
+- **Our symbol**: the **Heading** and **Text** beside the emblem. The names of the emblem's parts are under **Site wording**, **Emblem, taken apart**.
+
+The engines, pillars and publications on the home page come from their own lists in the menu. The flagship comes first among the publications, then the newest.
+
+## Change the About page
+
+*For administrators.* Open **Settings**, **About page**. It has these parts, in the order of the page:
+
+- **Heading**, at the top.
+- **Our mandate**: the **Introduction** and the **Roles** (**Add role**).
+- **The shift we make**: pairs of **From** and **To** (**Add a line**).
+- **Structure**: the layers of the organisation, each with a **Name**, **Plans ahead**, a **Role** and its **Organs** (**Add a layer**).
+- **Leadership pipeline**: the stages, each with a **Name**, **Ages** and **What happens at this stage** (**Add a stage**), and the **Supporting mechanisms**.
+- **Safeguards**, one on each line (**Add safeguard**).
+- **Leadership**: each person's **Name**, **Role**, **Team**, a short text and a **Portrait** (**Add a person**).
+
+Select **Save about page** when you are done.
+
+The leaders' names say "To be confirmed" until you replace them. Publish a person's name and portrait only when they have agreed.
+
+The headings between the parts, such as "Our mandate", are under **Site wording**, **About page**.
+
+## Change the join page
+
+*For administrators.* Open **Settings**, **Join page**.
+
+- **Heading** and **Introduction** are above the four options.
+- **Pathways** are the four ways to take part: a chapter, the Leadership Academy, the Cooperative Fund, and policy, partnership or press. You can change the **Name** and **Description** of each. You cannot add or remove one, because each has its own questions.
+- **Cooperative Fund notice** says that registering interest is not an offer of investment and that no money is collected. Keep that meaning if you change the words.
+- **When no chapter is listed** is what visitors read before the first chapter is published.
+
+Select **Save join page**. The labels of the fields are under **Site wording**, **Join page and form**. Chapters are in the menu, under **Chapters**.
+
+To send people straight to one pathway, link to `/join?path=chapter`, `/join?path=academy`, `/join?path=fund` or `/join?path=policy`.
 
 ## Change the menu
 
 *For administrators.* Open **Settings**, **Navigation**.
 
-1. Select **Add a link**. Fill in **Label** and choose where it **Goes to**. The menu can hold 8 links.
+1. Select **Add a link**. Fill in **Label** and choose where it **Goes to**. The list has the main sections, parts of a section such as a tab of the Library, your own pages, pillars, programmes, publications and library items. For anything else, choose **Another address**. The menu can hold 8 links.
 2. Use the arrows to put it in the right place.
 3. **Menu button** is the one coloured button at the end of the menu. Give it a **Label** and choose where it **Goes to**.
 4. Select **Save navigation**.
@@ -339,7 +477,7 @@ If the labels are too long to fit, the links that do not fit go into a **More** 
 
 - **Thank-you email** and **Thank-you SMS**, to people who use the join form
 - **Welcome email**, to new subscribers
-- **Email subscribers about new items**, when an initiative or update is first published. This is off at the start, and never sends samples
+- **Email subscribers about new items**, when a publication or programme is first published. This is off at the start, and never sends samples
 - **Alerts to your team**, about new messages and newly published items, by email or SMS. Add up to 10 email addresses and 10 phone numbers. Phone numbers must be Ghanaian
 
 **What they say.** In **Settings**, **Automatic messages**, choose a **Message**:
@@ -351,13 +489,15 @@ If the labels are too long to fit, the links that do not fit go into a **More** 
 - **To your team, when something is published**
 - **To staff who forgot their password**. This one is used only on a site that runs without Supabase. With Supabase, Supabase sends that email.
 
-Change the text, then select **Save automatic messages**. The sample beside it shows how the message will look.
+Change the text, then select **Save automatic messages**. The sample beside it shows how the message will look. At the start, the email to a person who wrote to you is called "We have your message".
 
 ## Read and answer messages
 
 *For administrators.*
 
 Messages come from the join form. Open **Messages**. The **Unread** tab has the new ones. The other tabs are **All**, **Read**, **Contacted** and **Archived**.
+
+Each message shows its pathway. Use the filter **Pathway** to see only one kind: **Chapter**, **Leadership Academy**, **Cooperative Fund**, or **Policy, partnership or press**. An open message also shows the answers to that pathway's questions, such as the school, the track or the organisation. Messages from before the pathways keep their old subject.
 
 1. Select a message to read it. It is then marked as read.
 2. To answer, write under **Reply** and select **Send email**. You can choose **SMS** if the person gave a phone number and agreed to SMS. Then select **Send SMS**.
@@ -366,6 +506,20 @@ Messages come from the join form. Open **Messages**. The **Unread** tab has the 
 If you answered in another way, such as by phone, select **Mark contacted**. Select **Archive** when you are finished. **Delete** removes the message for good.
 
 **Export CSV** saves the messages as a file you can open in a spreadsheet. It contains personal details, so keep it safe and delete it when you no longer need it.
+
+The Cooperative Fund form only registers interest. Do not ask for amounts, payments or bank details in a reply.
+
+## When somebody is under 18
+
+*For administrators.*
+
+People who ask to join a chapter can tick **I am under 18**. The form then cannot be sent without the name and email address of a parent or guardian, and a tick to say that they agree.
+
+In **Messages**, these have the mark **Under 18**. When you open one, the panel **Under 18: parent or guardian** shows the guardian's **Name**, **Email** and **Agreement**.
+
+- Write to the guardian too, not only to the young person. The reply form writes only to the person who sent the message, so use your own email program for the guardian.
+- Check that the guardian really agrees before the young person joins. The form does not check who typed the guardian's address.
+- Never add the young person to a mailing list or a group. The CMS leaves them out of announcements and out of messages to more than one person. The newsletter field at the foot of the site does not add their address either. If they signed up before they told you their age, their address is still under **Subscribers**: open it and select **Unsubscribe**.
 
 ## Look after subscribers
 
@@ -384,14 +538,14 @@ Open **Subscribers** to see everyone who signed up for news by email.
 
 1. Open **Notifications** and stay on **Send a message**.
 2. Choose **Email** or **SMS**.
-3. Choose **Subscribers** or **People who wrote to you**, and tick the people. SMS goes only to people who wrote to you, gave a number and agreed to SMS.
+3. Choose **Subscribers** or **People who wrote to you**, and tick the people. SMS goes only to people who wrote to you, gave a number and agreed to SMS. People who said that they are under 18 are not in the list.
 4. Write your message. An SMS can have up to 480 characters.
 5. Select **Review and send**. Check the message and the number of people.
 6. Select the send button, for example **Send email to 12**. This cannot be undone.
 
 More than 100 people are sent to in groups of 100, one after the other. The CMS says **Keep this page open** while it sends.
 
-The result shows how many were **Sent**, **Simulated**, **Failed** or **Skipped**. Skipped people were left out, for example because they unsubscribed.
+The result shows how many were **Sent**, **Simulated**, **Failed** or **Skipped**. Skipped people were left out, for example because they unsubscribed or said that they are under 18.
 
 The **Delivery log** tab lists every email and SMS. **Unconfirmed** means that sending started but no answer came back. The CMS does not send it again by itself, so that nobody gets it twice.
 

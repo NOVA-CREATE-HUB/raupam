@@ -22,9 +22,12 @@ for (const theme of THEMES) {
     })
 
     test('form errors meet WCAG A and AA', async ({ page }) => {
-      await visit(page, '/join')
-      await page.getByRole('button', { name: 'Add your thread' }).click()
+      // The longest form there is: a chapter, for somebody under 18.
+      await visit(page, '/join?path=chapter')
+      await page.getByLabel('I am under 18').check()
+      await page.getByRole('main').getByRole('button', { name: 'Send', exact: true }).click()
       await expect(page.getByText('Tell us your name')).toBeVisible()
+      await expect(page.getByText('Give the full name of a parent or guardian')).toBeVisible()
       await readThrough(page)
       expect(await axeProblems(page)).toEqual([])
     })

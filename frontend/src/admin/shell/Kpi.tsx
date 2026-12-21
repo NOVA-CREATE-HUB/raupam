@@ -13,33 +13,37 @@ export interface KpiProps {
   waiting?: boolean
 }
 
-const BOX = 'flex h-full flex-col rounded-lg bg-surface p-4 shadow-soft sm:p-5 md:p-6'
+/** Rounded like the bell's panel and the chart, with a hairline edge. */
+const BOX = 'flex h-full flex-col rounded-xl border bg-surface px-4 pt-3 pb-3.5 shadow-soft'
 
 export function Kpi({ label, value, note, to, waiting }: KpiProps) {
   const body = (
     <>
-      <span className="flex items-start justify-between gap-3">
-        <span className="flex items-center gap-2 text-sm font-medium text-muted">
+      <span className="flex items-start justify-between gap-2">
+        <span className="flex min-w-0 items-center gap-1.5 text-[0.8125rem] leading-snug font-medium text-muted">
           {waiting && <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent" />}
-          {label}
+          <span className="min-w-0">{label}</span>
         </span>
         {to && (
           <ArrowUpRight
-            size={18}
+            size={16}
             strokeWidth={1.6}
             aria-hidden="true"
-            className="-mt-0.5 -mr-1 shrink-0 text-muted transition-[color,translate] duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent"
+            className="-mr-0.5 shrink-0 text-muted transition-[color,translate] duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent"
           />
         )}
       </span>
-      <span className="mt-3 block font-display text-[2.75rem] leading-none font-medium lining-nums tabular-nums sm:mt-5 sm:text-5xl md:text-6xl">{value.toLocaleString('en-GB')}</span>
-      <span className="mt-auto block pt-2.5 text-sm text-muted sm:pt-4">{note}</span>
+      {/* The number and its note side by side keep the card short and wide. */}
+      <span className="mt-auto flex items-end gap-3 pt-2">
+        <span className="shrink-0 font-display text-[2.25rem] leading-[0.85] font-medium lining-nums tabular-nums sm:text-[2.5rem]">{value.toLocaleString('en-GB')}</span>
+        <span className="min-w-0 pb-px text-xs leading-snug text-muted">{note}</span>
+      </span>
     </>
   )
   return (
     <li>
       {to ? (
-        <Link to={to} className={`group ${BOX} transition-shadow duration-300 hover:ring-1 hover:ring-line`}>
+        <Link to={to} className={`group ${BOX} transition-colors duration-300 hover:border-muted/45`}>
           {body}
         </Link>
       ) : (
@@ -49,16 +53,15 @@ export function Kpi({ label, value, note, to, waiting }: KpiProps) {
   )
 }
 
-/** Four across for four cards and three for three or six, so that no row is left half empty. */
-const COLUMNS: Record<number, string> = {
-  3: 'sm:grid-cols-3',
-  4: 'sm:grid-cols-2 xl:grid-cols-4',
-  6: 'sm:grid-cols-2 xl:grid-cols-3',
-}
+/**
+ * Landscape cards: one across on phones, two on tablets and four from laptops up, whatever the sidebar's
+ * width. Six cards make a full row of four and two more on the left of the next; no card is hidden.
+ */
+const GRID = 'grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-4 lg:gap-4'
 
 export function KpiGrid({ label, cards }: { label: string; cards: KpiProps[] }) {
   return (
-    <ul aria-label={label} className={`grid grid-cols-1 gap-3 sm:gap-4 md:gap-5 ${COLUMNS[cards.length] ?? 'sm:grid-cols-2 xl:grid-cols-3'}`}>
+    <ul aria-label={label} className={GRID}>
       {cards.map((card) => (
         <Kpi key={card.label} {...card} />
       ))}
@@ -68,9 +71,9 @@ export function KpiGrid({ label, cards }: { label: string; cards: KpiProps[] }) 
 
 export function KpiSkeleton({ count }: { count: number }) {
   return (
-    <div aria-busy="true" aria-label="Loading" className={`grid animate-pulse grid-cols-1 gap-3 sm:gap-4 md:gap-5 ${COLUMNS[count] ?? 'sm:grid-cols-2 xl:grid-cols-3'}`}>
+    <div aria-busy="true" aria-label="Loading" className={`${GRID} animate-pulse`}>
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="h-36 rounded-lg sm:h-44 bg-surface shadow-soft" />
+        <div key={i} className="h-[5.5rem] rounded-xl border bg-surface shadow-soft" />
       ))}
     </div>
   )

@@ -233,7 +233,7 @@ export function AlertBell() {
         <section
           id={id}
           aria-label="Waiting for you"
-          className="fixed inset-x-3 top-[4.25rem] z-50 flex max-h-[calc(100dvh-5.5rem)] flex-col rounded-lg bg-surface shadow-soft ring-1 ring-line sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-[25rem]"
+          className="fixed inset-x-3 top-[4.25rem] z-50 flex max-h-[calc(100dvh-5.5rem)] flex-col rounded-xl bg-surface shadow-soft ring-1 ring-line sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-[25rem]"
         >
           <div className="flex items-baseline justify-between gap-4 border-b px-4 pt-4 pb-3">
             <p className="font-display text-2xl leading-none">Waiting for you</p>

@@ -1,20 +1,35 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Locator, type Page } from '@playwright/test'
+import { SECTIONS_PAGE } from './env'
 
 /** Every kind of public page, using the sample content that a new database starts with. */
 export const PUBLIC_PAGES = [
   ['home', '/'],
-  ['story', '/story'],
-  ['initiatives', '/initiatives'],
-  ['an initiative', '/initiatives/two-chairs'],
-  ['updates', '/updates'],
-  ['an update', '/updates/reading-the-emblem'],
-  ['gallery', '/gallery'],
-  ['an open gallery work', '/gallery/one-grip'],
+  ['about', '/about'],
+  ['constitution', '/constitution'],
+  ['our work, pillars', '/work'],
+  ['our work, economic engine', '/work?tab=economy'],
+  ['our work, training', '/work?tab=training'],
+  ['our work, rituals', '/work?tab=rituals'],
+  ['a pillar', '/work/pillars/food-land-systems'],
+  ['programmes', '/programmes'],
+  ['a programme', '/programmes/leadership-academy'],
+  ['publications', '/publications'],
+  ['a publication', '/publications/reading-the-emblem'],
+  ['library, canon', '/library'],
+  ['library, films', '/library?tab=film'],
+  ['library, mural', '/library?tab=mural'],
+  ['an open library work', '/library/one-grip'],
   ['join', '/join'],
-  ['a page', '/about-this-site'],
-  ['a page made of sections', '/host-two-chairs'],
+  ['join, chapter', '/join?path=chapter'],
+  ['join, academy', '/join?path=academy'],
+  ['join, fund', '/join?path=fund'],
+  ['join, policy', '/join?path=policy'],
+  ['privacy', '/privacy'],
+  ['a page made of sections', SECTIONS_PAGE],
   ['unsubscribe', '/unsubscribe?token=00000000-0000-4000-8000-000000000000'],
+  // Two levels deep, so that no page is asked for and no request is refused.
+  ['not found', '/no/such/page'],
 ] as const
 
 export const THEMES = ['light', 'dark'] as const

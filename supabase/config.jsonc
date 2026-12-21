@@ -186,8 +186,8 @@
     "enabled": true,
     // The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
     // in emails.
-    // This file describes a project used for development. The live address, with /admin/reset, must be
-    // added for the live project. "supabase config push" would replace it with the ones here.
+    // This file describes the live project. "supabase config push" replaces the addresses there with
+    // the ones here, so keep the live address, with /admin/reset, in the list below.
     "site_url": "https://raupam.onrender.com",
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",

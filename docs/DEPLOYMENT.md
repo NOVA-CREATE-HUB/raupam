@@ -28,7 +28,7 @@ npx supabase db push --remote
 
 The third command only shows what would run. Keep `--remote`: with the CLI version in this project, `db push` works on a local database without it.
 
-You can also set up sign-in (step 3) from the CLI, with `npx supabase config push`. It copies the settings in `supabase/config.jsonc` to the live project. That file turns public sign-ups off and asks for passwords of at least 10 characters, but its addresses are for development: `site_url` is `http://localhost:5173`. Before you push, change `site_url` to your address, and `additional_redirect_urls` to your address and your address followed by `/admin/reset`. Run `npx supabase config diff` first: it shows what would change and changes nothing. If you are not sure, skip the CLI and use the dashboard, as in step 3.
+You can also set up sign-in (step 3) from the CLI, with `npx supabase config push`. It copies the settings in `supabase/config.jsonc` to the live project. That file turns public sign-ups off and asks for passwords of at least 10 characters, and its addresses are those of the demonstration copy: `site_url` is `https://raupam.onrender.com`. For any other site, change `site_url` to your address before you push, and `additional_redirect_urls` to your address followed by `/admin/reset`. Run `npx supabase config diff` first: it shows what would change and changes nothing. If you are not sure, skip the CLI and use the dashboard, as in step 3.
 
 **With the SQL editor.** Open the SQL editor in the Supabase dashboard, paste all of `supabase/schema.sql`, and run it once on an empty project.
 
@@ -46,7 +46,7 @@ In the Supabase dashboard, under Authentication:
 
 ## 4. Choose a host
 
-These notes come from each host's own documentation. We have not tested the site on them.
+These notes come from each host's own documentation. Only Render has been tried with this site.
 
 | Host | Suits this project | Watch out for |
 | --- | --- | --- |
@@ -101,6 +101,25 @@ Leave `RATE_LIMIT` unset. It is for tests, and the server refuses to turn limits
 
 Use HTTPS. The three hosts above provide it.
 
+### Test, then deploy
+
+The repository has a GitHub workflow, `.github/workflows/deploy.yml`. It is set up to work like this:
+
+1. On every push to `main`, and on every pull request, GitHub checks the types, runs the API tests, builds the site and runs the browser tests.
+2. If all of them pass on `main`, it asks Render to deploy that commit. If one fails, nothing is deployed, and the report of the browser tests is kept for seven days.
+
+Pushes are handled one at a time. If several are waiting, GitHub keeps only the newest. At the time of writing the workflow has not run yet, so watch the first run under **Actions** on GitHub, and check the site afterwards.
+
+To set it up:
+
+1. In Render, open the service's settings. Set its branch to `main` and turn its own automatic deploys off. If they stay on, Render also deploys commits that have not been tested.
+2. Copy the service's deploy hook from the same settings. Anyone who has this address can start a deploy, so treat it like a password. Do not put it in a file, an issue or a message.
+3. In GitHub, open the repository's settings, then the secrets for Actions. Add a secret named `RENDER_DEPLOY_HOOK` and paste the address as its value.
+
+Without the secret, the workflow still tests, and warns that the commit was "tested but not deployed". To run it by hand, choose **Test and deploy** under **Actions** and start it on `main`.
+
+The workflow does not change the database. If a version has new files in `supabase/migrations`, apply them **before** you push it to `main`. See [step 13](#13-updates-and-backups).
+
 ## 7. Set TRUST_PROXY
 
 Hosts pass visits through one or more proxies. The server needs the number so that it can tell visitors apart. The hosts do not all publish it, so measure it. The server does not start in production until it is set.
@@ -140,7 +159,7 @@ To add the sample content:
 npm run seed -w backend
 ```
 
-It does nothing if the site already has content. The sample initiatives and updates are marked "Sample". Replace or delete them before a real launch. Also check the notice about a demonstration site under **Settings**, **Sample notice**.
+It does nothing if the site already has content. It adds the pillars, engines, training modules, rituals, canon entries, the Constitution and privacy pages, and sample programmes and publications. The samples are marked "Sample". Replace or delete them before a real launch. Also check the notice about a demonstration site under **Settings**, **Sample notice**.
 
 Afterwards, remove the live values from `backend/.env`, so that local work cannot change the live site.
 
@@ -163,13 +182,15 @@ Automatic SMS goes only to Ghanaian (+233) numbers, and thank-you messages go on
 ## 11. Check the site
 
 - [ ] `/api/health` answers.
-- [ ] The home page, an initiative, an update and the gallery open on a phone.
+- [ ] The home page, About, Our work, a pillar, a programme, a publication, the Library and the join page open on a phone.
+- [ ] An old address such as `/story` leads to the new page.
 - [ ] An address that does not exist shows the "not found" page.
 - [ ] You can sign in at `/admin`.
 - [ ] "Forgot your password?" sends an email, and its link opens the page for a new password.
 - [ ] A new picture uploads, and shows on a published page.
 - [ ] An item scheduled a few minutes ahead is published on time.
-- [ ] A message from the join form appears in the CMS. The thank-you email arrives.
+- [ ] A message from the join form appears in the CMS, under its pathway. The thank-you email arrives.
+- [ ] The chapter form with **I am under 18** ticked cannot be sent without a parent or guardian.
 - [ ] If SMS is on, a test to your own number arrives.
 - [ ] **Notifications**, **Delivery log** shows "Sent" for these, not "Simulated".
 - [ ] A newsletter sign-up works, and so does the unsubscribe link in the email.
@@ -189,12 +210,39 @@ Change keys on a schedule you choose, when someone who had them leaves, and at o
 | Supabase public key | Create the new key. Change `VITE_SUPABASE_ANON_KEY` and build again. Then turn off the old one |
 | Resend | Create a new key, change it at the host, restart, send a test, delete the old one |
 | Arkesel | The same |
+| Render deploy hook | Make a new one in Render's settings for the service. Replace the value of `RENDER_DEPLOY_HOOK` in GitHub |
 
 If the secret key leaked, also check **Team** in the CMS and the user list in Supabase for accounts you do not know.
 
 ## 13. Updates and backups
 
-- To update the site, run the build and start commands again on the new version. If there are new files in `supabase/migrations`, apply them first, before the new version starts. With the CLI: `npx supabase db push --remote`.
+- To update the site, push the new version to `main` if you use [the workflow](#test-then-deploy), or run the build and start commands again. If there are new files in `supabase/migrations`, apply them first, before the new version starts. With the CLI: `npx supabase db push --remote`.
 - If you made the tables with the SQL editor, the CLI does not know that the first migration has run. Run only the new migration files in the SQL editor.
 - **A database made before the table access change** needs `supabase/migrations/20261221161005_harden_table_access.sql`. If you used the SQL editor, run only that file, once. It takes away all writing with the public key and limits what it can read. The server uses the secret key, so the site works the same before and after.
+- **A database made before the mandate content** needs the steps below, once.
 - Deleted content cannot be restored from the CMS. Check which database backups your Supabase plan includes. Keep your own copies of important pictures too.
+
+### Move an older site to the mandate content
+
+Do this once for a site that was in use before the 12 pillars were added. Make a backup of the database first.
+
+1. **Apply the migration** `supabase/migrations/20261221184111_mandate_content.sql`. With the CLI, run `npx supabase db push --remote --dry-run`, then `npx supabase db push --remote`. If you used the SQL editor, run only that file, once. It only adds to the tables, so the version that is online keeps working.
+2. **Deploy the new version** and wait until it is live. If it goes live before step 1, it cannot save content or messages correctly.
+3. **See what the script would do.** Put the live `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in `backend/.env`, then run:
+
+   ```sh
+   npm run mandate -w backend -- --dry-run
+   ```
+
+   Check the first line. It names the project that will change. Nothing is changed yet.
+4. **Run it.**
+
+   ```sh
+   npm run mandate -w backend
+   ```
+
+   It archives the earlier samples, adds the new content and puts unedited settings on their new defaults. It deletes no content and does not write over an item whose address is already in use.
+5. **Read the list of edited settings.** These were kept as they are, so they may still have old wording or old menu links. Change them in the CMS under **Settings**. Or run `npm run mandate -w backend -- --fields`, which resets only the fields that nobody changed. Try it with `--dry-run --fields` first.
+6. **Remove the live values** from `backend/.env`, and go through [step 11](#11-check-the-site).
+
+Between steps 2 and 4 the new pages are online but mostly empty, so run the script straight after the deploy. A new, empty database does not need it: `npm run seed -w backend` adds everything.

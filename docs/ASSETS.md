@@ -12,6 +12,8 @@ This page lists what we did not make ourselves, and the tools we used. Package l
 
 **Please confirm the rights to the mural.** The supplied image has a small four-point sparkle near its bottom right corner. Some AI image generators add this kind of mark, so the image is probably AI-generated. We do not know how it was made or on what terms. Confirm with the organiser that it may be used in public before a real launch.
 
+**The lettering in the mural is awaiting the owner's decision.** It reads "African Union – Unity in Love". The African Union is an existing organisation of African states, and this site is for the Real African Union – The Pan-African Mandate, so visitors could confuse the two. We have not altered the artwork. The descriptions and captions on the site name the Real African Union. Before a real launch, the owner should decide whether to keep the mural, have it changed or replace it.
+
 The versions shown on the site are cropped so that the mark is not in them. The supplied file itself still carries it, and it is still in `frontend/public/images`, so anyone who knows its address can open it.
 
 ### Made from the supplied files
@@ -28,7 +30,7 @@ In the emblem that comes apart, moving the layers uncovers parts of the cloth th
 
 ### Drawn for this project
 
-The script also draws four covers for the sample items. They use the six colours measured from the logo and the linen ground.
+The script also draws four covers, made for the first sample items. Three of them, `cover-map`, `cover-table` and `cover-chairs`, belong to samples that are now archived, and are still in the media library. They use the six colours measured from the logo and the linen ground.
 
 | File in `frontend/public/images/derived` | What it shows |
 | --- | --- |
@@ -43,7 +45,24 @@ The cloth patterns on the site are drawn by code written for this project, in th
 
 `frontend/public/grain.png` is a small texture laid over the public site. It is seeded random noise, drawn for this project by `frontend/scripts/build-grain.mjs`.
 
-There are no stock photographs. No picture is presented as a photograph of RAU-PAM's work or people.
+### Photographs on the join page
+
+Four stock photographs stand beside the four ways to join. They illustrate each option. They do not show RAU-PAM's work, members or events, and nobody in them has endorsed it. They are used under the [Unsplash License](https://unsplash.com/license), which allows free use without a credit; the site credits them all the same.
+
+| Option | Photograph | By |
+|---|---|---|
+| Chapter | [Students with open books](https://unsplash.com/photos/MUyq5MiVE2w) | Emmanuel Ikwuegbu |
+| Leadership Academy | [A speaker in a full lecture hall](https://unsplash.com/photos/RfiBK6Y_upQ) | Miguel Henriques |
+| Cooperative Fund | [Grain in cupped hands](https://unsplash.com/photos/s8Kzx7C6yqo) | Ali Mkumbwa |
+| Policy, partnership or press | [A broadcaster at a microphone](https://unsplash.com/photos/Gy_G8PMkPSc) | Emmanuel Ikwuegbu |
+
+`frontend/scripts/build-images.mjs` prints them in black and white. It turns the last one left to right and trims the third, so that the form does not cover the subject. The copies it starts from are in `frontend/scripts/photos`. An administrator can replace each picture, its description and its credit in **Settings**, **Pictures**.
+
+### The emblem on dark grounds
+
+`emblem-inverse-160.webp` and `emblem-inverse-480.webp` are the supplied emblem with its dark brown turned to ivory. The cloth and the map keep their colours. The same script makes them.
+
+No other stock photographs are used, and no picture is presented as a photograph of RAU-PAM's work or people.
 
 ## Fonts
 
@@ -129,4 +148,8 @@ Each has its own terms.
 
 Claude Code, an AI coding tool made by Anthropic, was used to build this project. That includes code, tests, sample text and these documents.
 
-The sample initiatives and updates were written for this project. They are ideas to show how the site works, and are not statements about RAU-PAM.
+The wording of the sample programmes and publications, and the notes about the emblem, were written for this project. They show how the site works, and are not statements about RAU-PAM's real work.
+
+## Words supplied by the owner
+
+The text about the mandate, the pillars, the engines, the leadership pipeline, the training modules and the rituals follows the mandate document supplied by the owner. The preamble of the Constitution was supplied by the owner too.

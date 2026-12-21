@@ -1,3 +1,4 @@
+import { ARCHIVED_SLUGS, MANDATE_ITEMS, MURAL_SLUGS, NOTE_SLUGS, RENAMED_ALT, RENAMED_MEDIA_ALT, type MandateSeed } from './mandate.js'
 import type { ContentItem, Store } from './types.js'
 
 type Seed = Partial<ContentItem> &
@@ -15,8 +16,6 @@ const CATEGORIES = {
 }
 const TAGS = { Kente: 'kente', Hands: 'hands', 'The emblem': 'the-emblem', 'Public art': 'public-art', Books: 'books', Food: 'food', Music: 'music', Colour: 'colour' }
 
-const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString()
-
 const art = (name: string) => `/images/derived/${name}.webp`
 const SCENE_ALT =
   'The mural on a wall: two silhouetted figures clasp hands inside a heart of woven kente cloth.'
@@ -33,8 +32,11 @@ const LOOK_FOR: Record<string, string> = {
   'no-borders-drawn': 'The continent is one gold shape. Madagascar is there; country borders are not.',
 }
 
-/** Clearly marked sample entries. They describe ideas and the artwork, never claims about RAU-PAM. */
-const items: Seed[] = [
+/**
+ * The first sample entries, from before the mandate. They describe ideas and the artwork, never
+ * claims about RAU-PAM. Most are now archived (see mandate.ts); they are kept so they can be restored.
+ */
+const legacy: Seed[] = [
   {
     slug: 'two-chairs', type: 'initiative', title: 'Two Chairs', category: 'Dialogue', tags: ['Hands'], is_featured: true, is_sample: true,
     summary: 'Two people who disagree sit down facing each other, and each explains the other’s view until it is recognised.',
@@ -79,7 +81,7 @@ const items: Seed[] = [
   },
   ...(
     [
-      ['the-whole-wall', 'The whole wall', 'mural-1600', 'The full mural: two silhouetted figures clasp hands inside a kente heart, above the words African Union, Unity in Love.', 'Mural', ['Public art']],
+      ['the-whole-wall', 'The whole wall', 'mural-1600', RENAMED_ALT['the-whole-wall']![1], 'Mural', ['Public art']],
       ['one-grip', 'One grip', 'detail-hands', 'Two hands clasped over a gold map of Africa.', 'Detail', ['Hands']],
       ['over-and-under', 'Over and under', 'detail-cloth', 'Bands of yellow and green kente looping over each other.', 'Cloth', ['Kente']],
       ['facing-across', 'Facing across', 'detail-figure-left', 'The left-hand figure in profile, edged in orange.', 'Detail', ['The emblem']],
@@ -102,7 +104,7 @@ const items: Seed[] = [
   },
   {
     slug: 'walk-to-the-wall', type: 'initiative', title: 'Walk to the Wall', category: 'Event', tags: ['Public art'],
-    status: 'scheduled', scheduled_for: daysFromNow(30), is_sample: true, sort_order: 4,
+    is_sample: true, sort_order: 4,
     summary: 'A slow group walk to a painted wall, with one question to answer when you get there.',
     image_url: art('scene-1920'), image_alt: 'A street with the mural filling the end wall of a brick building.',
     body: `Pick a mural within walking distance. Go on foot, with people you do not usually walk with.\n\n## The question\n\nWhat would this wall say if the paint were gone? Everybody answers before anybody discusses.\n\n${SAMPLE_NOTE}`,
@@ -151,7 +153,7 @@ const items: Seed[] = [
   {
     slug: 'about-this-site', type: 'page', title: 'About this site',
     summary: 'What is real here, what is sample content, and how your details are used.',
-    body: `## What is real\n\nThe name, the tagline and the artwork were supplied for this project. The forms work, and the cloth on the [join page](/join) grows with each message.\n\n## What is sample content\n\nAnything marked **Sample** stands in for programmes and news that RAU-PAM has yet to confirm. It makes no claim about the organisation’s work.\n\n## Your details\n\nWhat you send through the form is stored so that somebody can reply. Only administrators can read it. The public cloth shows a coloured strip for each message and nothing else.\n\n**Text messages.** We text you only if you give a phone number and tick the box that allows it.\n\n**Updates by email.** You get these only if you sign up for them, and every one carries a link to unsubscribe. If you do, we keep your address on a do-not-send list so that we do not write to you again.\n\n**Who handles it.** The site is built to store its data with Supabase and to send email through Resend and texts through Arkesel. Your details pass through those services when they are in use.\n\nTo have your message or address deleted, write to us through the [join page](/join).`,
+    body: `## What is real\n\nThe name, the tagline and the artwork were supplied for this project. The forms work, and each message sent through the [join page](/join) adds a strip to a shared cloth.\n\n## What is sample content\n\nAnything marked **Sample** stands in for programmes and news that RAU-PAM has yet to confirm. It makes no claim about the organisation’s work.\n\n## Your details\n\nWhat you send through the form is stored so that somebody can reply. Only administrators can read it. The public cloth shows a coloured strip for each message and nothing else.\n\n**Text messages.** We text you only if you give a phone number and tick the box that allows it.\n\n**Updates by email.** You get these only if you sign up for them, and every one carries a link to unsubscribe. If you do, we keep your address on a do-not-send list so that we do not write to you again.\n\n**Who handles it.** The site is built to store its data with Supabase and to send email through Resend and texts through Arkesel. Your details pass through those services when they are in use.\n\nTo have your message or address deleted, write to us through the [join page](/join).`,
   },
 ]
 
@@ -172,7 +174,7 @@ async function ensureTerms(store: Store) {
 
 /** The supplied artwork, so the media library is useful from the start. The files ship with the site. */
 const artwork: [name: string, title: string, alt: string, folder: string, width: number, height: number, size: number][] = [
-  ['mural-1600', 'The mural', 'Two silhouetted figures clasp hands inside a kente heart, above the words African Union, Unity in Love.', 'Mural', 1600, 1097, 187_600],
+  ['mural-1600', 'The mural', RENAMED_MEDIA_ALT['supplied/mural-1600.webp']![1], 'Mural', 1600, 1097, 187_600],
   ['sketch-1600', 'The mural as a chalk sketch', 'A charcoal and chalk drawing of the mural on pale brick.', 'Mural', 1600, 1097, 245_400],
   ['emblem-960', 'Emblem', 'Two figures clasping hands inside a heart of woven kente, with Africa behind their hands.', 'Brand', 960, 756, 108_400],
   ['detail-hands', 'Hands', 'Two hands clasped over a gold map of Africa.', 'Details', 840, 420, 82_700],
@@ -189,7 +191,40 @@ const artwork: [name: string, title: string, alt: string, folder: string, width:
   ['cover-colours', 'Colours cover', 'Six bands of flat colour: brown, rust, green, yellow, orange and gold.', 'Covers', 1500, 1000, 3_700],
 ]
 
-/** Adds the sample entries to an empty database. Existing content is never touched. */
+/** The older entries as they are after the mandate: most archived, the notes typed, the gallery the mural. */
+const items: Seed[] = legacy.map((item): Seed => {
+  if ((ARCHIVED_SLUGS as readonly string[]).includes(item.slug)) return { ...item, status: 'archived', is_featured: false }
+  if ((NOTE_SLUGS as readonly string[]).includes(item.slug)) return { ...item, details: { kind: 'note', flagship: false } }
+  if ((MURAL_SLUGS as readonly string[]).includes(item.slug)) return { ...item, details: { collection: 'mural' } }
+  return item
+})
+
+/**
+ * Adds mandate items whose address is still free, and returns their addresses. Programmes and publications
+ * are linked to their pillar by number. Items already there are never changed.
+ */
+export async function addMandateItems(store: Store, list: MandateSeed[] = MANDATE_ITEMS): Promise<string[]> {
+  const added: string[] = []
+  const now = new Date().toISOString()
+  const pillarIds = new Map<number, string>()
+  const { rows: pillars } = await store.list('content_items', { where: { type: 'pillar' } })
+  for (const pillar of pillars) pillarIds.set(Number(pillar.details?.number), pillar.id)
+  for (const { pillar, ...item } of list) {
+    if ((await store.count('content_items', { where: { slug: item.slug } })) > 0) continue
+    const status = item.status ?? 'published'
+    const row = await store.insert('content_items', {
+      ...item,
+      status,
+      published_at: status === 'published' ? now : null,
+      ...(pillar && { pillar_id: pillarIds.get(pillar) ?? null }),
+    })
+    if (row.type === 'pillar') pillarIds.set(Number(row.details.number), row.id)
+    added.push(row.slug)
+  }
+  return added
+}
+
+/** Adds the sample entries and the mandate's content to an empty database. Existing content is never touched. */
 export async function seed(store: Store): Promise<number> {
   if ((await store.count('content_items')) > 0) return 0
   const ids = await ensureTerms(store)
@@ -206,5 +241,5 @@ export async function seed(store: Store): Promise<number> {
       title, alt, folder, width, height, size, credit: folder === 'Covers' ? 'Drawn for this site, in the emblem’s colours' : 'Supplied for the project',
     })
   }
-  return items.length
+  return items.length + (await addMandateItems(store)).length
 }

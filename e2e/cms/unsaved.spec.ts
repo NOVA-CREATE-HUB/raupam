@@ -23,7 +23,7 @@ test('a year with too many digits does not cost the writer their text', async ({
     await schedule.getByRole('button', { name: 'Cancel' }).click()
   })
 
-  await test.step('in the date of an initiative', async () => {
+  await test.step('in the date of a programme', async () => {
     const when = page.getByLabel('When (optional)')
     // Set as a browser without a limit on years would.
     const enter = (value: string) =>

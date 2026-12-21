@@ -2,6 +2,7 @@ import { clientOrigins } from '../config/env.js'
 import type { ContentItem, Submission } from '../store/types.js'
 import { contrast } from '../shared/contrast.js'
 import { fill } from '../shared/fill.js'
+import { readableAnswers } from '../shared/kinds.js'
 import type { Messages, Settings } from './settings.js'
 
 type Brand = Settings['brand']
@@ -11,7 +12,13 @@ export interface Voice {
   brand: Brand
   theme: Settings['theme']
   messages: Messages
+  /** Names each join pathway. Older messages carry a category of their own. */
+  join?: Pick<Settings['join'], 'pathways'>
 }
+
+/** What a message is about, in words: the pathway's label, or an older message's own category. */
+const about = ({ join }: Pick<Voice, 'join'>, category: string) =>
+  (join?.pathways && Object.hasOwn(join.pathways, category) ? join.pathways[category as keyof typeof join.pathways].label : '') || category
 
 export interface RenderedEmail {
   subject: string
@@ -92,21 +99,25 @@ ${row(
 // ----------------------------------------------------------------- emails
 // The wording comes from the CMS: Settings, Automatic messages.
 
-export const submissionConfirmation = ({ brand, theme, messages }: Voice, { full_name, category }: Submission) =>
+export const submissionConfirmation = ({ brand, theme, messages, join }: Voice, { full_name, category }: Submission) =>
   layout({ brand, theme }, {
     subject: messages['confirm.subject'],
     heading: messages['confirm.heading'],
-    body: fill(messages['confirm.body'], { name: firstName(full_name) || messages['confirm.no_name'], site: brand.name, category }),
-    action: { label: messages['confirm.button'], url: siteUrl('/join') },
+    body: fill(messages['confirm.body'], { name: firstName(full_name) || messages['confirm.no_name'], site: brand.name, category: about({ join }, category) }),
+    action: { label: messages['confirm.button'], url: siteUrl('/') },
     note: messages['confirm.note'],
   })
 
-export const submissionAlert = ({ brand, theme, messages }: Voice, { full_name, email, phone, category, message }: Submission) => {
-  const subject = fill(messages['alert.subject'], { category })
+/** The pathway's answers, one per line, for staff. */
+const answers = (details: Submission['details']) => readableAnswers(details).map(({ label, value }) => `${label}: ${value}`).join('\n')
+
+export const submissionAlert = ({ brand, theme, messages, join }: Voice, { full_name, email, phone, category, message, details }: Submission) => {
+  const subject = fill(messages['alert.subject'], { category: about({ join }, category) })
+  const extra = answers(details)
   return layout({ brand, theme }, {
     subject,
     heading: subject,
-    body: `${full_name}\n${email}\n${phone || 'No phone number'}\n\n${message || '(no message)'}`,
+    body: `${full_name}\n${email}\n${phone || 'No phone number'}${extra ? `\n${extra}` : ''}\n\n${message || '(no message)'}`,
     action: { label: messages['alert.button'], url: siteUrl('/admin/messages') },
   })
 }
@@ -156,7 +167,8 @@ export const staffMessage = ({ brand, theme }: Omit<Voice, 'messages'>, subject:
 export const submissionConfirmationSms = ({ brand, messages }: Voice, { full_name }: Submission) =>
   fill(messages['confirm.sms'], { name: firstName(full_name) || messages['confirm.no_name'], site: brand.name })
 
-export const submissionAlertSms = ({ brand, messages }: Voice, { category }: Submission) => fill(messages['alert.sms'], { site: brand.name, category })
+export const submissionAlertSms = ({ brand, messages, join }: Voice, { category }: Submission) =>
+  fill(messages['alert.sms'], { site: brand.name, category: about({ join }, category) })
 
 export const publishAlertSms = ({ brand, messages }: Voice, { title }: ContentItem, url: string) =>
   fill(messages['published.sms'], { site: brand.name, title: title.length > 80 ? `${title.slice(0, 79)}…` : title, url })

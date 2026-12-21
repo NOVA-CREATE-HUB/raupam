@@ -1,16 +1,10 @@
+import { itemPath, KINDS } from '../../../backend/src/shared/kinds'
 import type { ContentItem, ContentType } from './types'
 
-const FOLDERS: Record<ContentType, string> = { initiative: '/initiatives/', story: '/updates/', gallery: '/gallery/', page: '/' }
-
 /** Public address of an item. Must match pathOf in backend/src/site.ts. */
-export const pathOf = ({ type, slug }: Pick<ContentItem, 'type' | 'slug'>) => FOLDERS[type] + slug
+export const pathOf = ({ type, slug }: Pick<ContentItem, 'type' | 'slug'>) => itemPath(type, slug)
 
-export const TYPE_NAMES: Record<ContentType, { one: string; many: string }> = {
-  initiative: { one: 'Initiative', many: 'Initiatives' },
-  story: { one: 'Update', many: 'Updates' },
-  gallery: { one: 'Gallery item', many: 'Gallery' },
-  page: { one: 'Page', many: 'Pages' },
-}
+export const TYPE_NAMES: Record<ContentType, { one: string; many: string }> = KINDS
 
 /** Files are served beside the pages, but the router knows nothing of them. */
 const isFile = (href: string) => /^\/(uploads|images|api)\//.test(href)

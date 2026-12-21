@@ -7,7 +7,7 @@ import type { FormOf } from './SectionForm'
 type Row = [name: Feature, label: string, hint: string]
 
 const FUNCTIONS: Row[] = [
-  ['join_form', 'Join form', 'The form on the join page and at the foot of the home page. Switched off, visitors see your contact details instead.'],
+  ['join_form', 'Join form', 'The form on the join page. Switched off, visitors see your contact details instead.'],
   ['newsletter', 'Newsletter sign-up', 'The email field at the foot of every page.'],
   ['theme_switch', 'Light and dark switch', 'The button at the top of every page. Switched off, everybody gets the theme chosen under Brand.'],
 ]
@@ -15,12 +15,13 @@ const FUNCTIONS: Row[] = [
 const EFFECTS: Row[] = [
   ['compare', 'Sketch to mural slider', 'Home page, opening. Visitors drag between the chalk sketch and the finished mural.'],
   ['exploded', 'Emblem that comes apart', 'Home page. The emblem separates into its layers as people scroll.'],
-  ['gravity', 'Falling letters', 'Home page, and the page shown for a wrong address. Letters drop and pile up.'],
-  ['particles', 'Picture made of dots', 'Story page, at the top. Points of colour gather into the artwork.'],
-  ['spotlight', 'Lamp in the dark', 'Story page, near the end. Visitors move a lamp over the darkened mural.'],
-  ['split_flap', 'Departure board', 'Updates page, at the top. Headlines turn over letter by letter.'],
-  ['liquid', 'Pictures that ripple', 'Gallery, and wherever its pictures hang. A picture moves like cloth under the pointer.'],
+  ['gravity', 'Falling letters', 'The page shown for a wrong address. Letters drop and pile up.'],
+  ['particles', 'Picture made of dots', 'About page, at the top. Points of colour gather into the artwork.'],
+  ['spotlight', 'Lamp in the dark', 'About page. Visitors move a lamp over the darkened mural.'],
+  ['split_flap', 'Departure board', 'Publications page. Titles turn over letter by letter.'],
+  ['liquid', 'Pictures that ripple', 'Library, on its walls of pictures. A picture moves like cloth under the pointer.'],
   ['magnetic', 'Letters that lean', 'Foot of every page. The tagline leans towards the pointer.'],
+  ['footer', 'Footer that draws in', 'Foot of every page. It arrives tall, then closes up as people reach it.'],
   ['reveal', 'Fade in on scroll', 'Every page. Parts appear gently as people reach them.'],
 ]
 

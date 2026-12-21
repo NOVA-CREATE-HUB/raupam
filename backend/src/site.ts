@@ -5,30 +5,45 @@ import express, { Router, type Request } from 'express'
 import { clientOrigins, isProduction } from './config/env.js'
 import { createPageLimit } from './middleware/rateLimit.js'
 import { readSettings } from './services/settings.js'
-import type { WordKey } from './shared/words.js'
+import { itemPath, KINDS, OWN_PAGE } from './shared/kinds.js'
 import { listAll, type ContentItem, type Section, type Store } from './store/types.js'
 
 const DIST = fileURLToPath(new URL('../../frontend/dist', import.meta.url))
 const SOCIAL_CARD = '/images/derived/social-card.jpg'
 
-/** The wording that names each page, and describes it to search engines. */
-const SECTIONS: Record<string, { title: WordKey; description?: WordKey }> = {
-  '/story': { title: 'story.title' },
-  '/initiatives': { title: 'initiatives.title', description: 'initiatives.description' },
-  '/updates': { title: 'updates.title', description: 'updates.description' },
-  '/gallery': { title: 'gallery.title', description: 'gallery.description' },
-  '/join': { title: 'join.title', description: 'join.description' },
+/**
+ * The site's own pages. Settings, Search and sharing names and describes each one; these names are
+ * only used when it does not.
+ */
+const SECTIONS: Record<string, string> = {
+  '/about': 'About',
+  '/work': 'Our work',
+  '/programmes': KINDS.initiative.many,
+  '/publications': KINDS.story.many,
+  '/library': KINDS.gallery.many,
+  '/join': 'Join',
+}
+
+/** Addresses the site used before the mandate. They lead to the page that replaced them, item addresses included. */
+export const MOVED: Record<string, string> = {
+  '/story': '/about',
+  '/initiatives': '/programmes',
+  '/updates': '/publications',
+  '/gallery': '/library',
+}
+
+/** Where an old address now lives, or null. */
+export function movedTo(path: string): string | null {
+  const [, first = '', ...rest] = path.split('/')
+  const target = MOVED[`/${first}`]
+  return target ? [target, ...rest].join('/') : null
 }
 
 /** Pages that work but should not turn up in a search engine. */
 const isPrivate = (path: string) => /^\/(admin|preview|unsubscribe)(\/|$)/.test(path)
 
-const FOLDERS: Record<string, ContentItem['type']> = { initiatives: 'initiative', updates: 'story', gallery: 'gallery' }
-
-export const pathOf = ({ type, slug }: Pick<ContentItem, 'type' | 'slug'>) => {
-  const folder = Object.keys(FOLDERS).find((key) => FOLDERS[key] === type)
-  return folder ? `/${folder}/${slug}` : `/${slug}`
-}
+/** The public address of an item. Kinds without a page of their own point into the page that shows them. */
+export const pathOf = ({ type, slug }: Pick<ContentItem, 'type' | 'slug'>) => itemPath(type, slug)
 
 const escape = (value: string) => value.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
 
@@ -77,10 +92,11 @@ export async function describePage(store: Store, path: string): Promise<PageMeta
   const section = SECTIONS[path]
   if (section) {
     const custom = seo.pages.find((page) => page.path === path)
+    const fallback = path === '/join' ? words['join.title'] : section
     return {
       ...base,
-      title: custom?.title || `${words[section.title]} | ${brand.name}`,
-      description: custom?.description || (section.description ? words[section.description] : story.heading) || base.description,
+      title: custom?.title || `${fallback} | ${brand.name}`,
+      description: custom?.description || (path === '/about' ? story.heading : '') || base.description,
     }
   }
 
@@ -134,13 +150,24 @@ export function createSite(store: Store): Router {
   })
 
   router.get('/sitemap.xml', limit, async (req, res) => {
-    const items = await listAll(store, 'content_items', { where: { status: 'published' }, order: [{ column: 'id', ascending: true }] })
+    const items = await listAll(store, 'content_items', {
+      where: { status: 'published', type: [...OWN_PAGE] },
+      order: [{ column: 'id', ascending: true }],
+    })
     const entries = [
       ...['/', ...Object.keys(SECTIONS)].map((path) => ({ path, changed: '' })),
       ...items.map((item) => ({ path: pathOf(item), changed: `<lastmod>${new Date(item.updated_at).toISOString()}</lastmod>` })),
     ]
     const urls = entries.map(({ path, changed }) => `<url><loc>${escape(originOf(req) + path)}</loc>${changed}</url>`).join('')
     res.type('xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`)
+  })
+
+  // Old addresses keep working, and search engines learn the new ones.
+  router.get(['/story', '/initiatives', '/updates', '/gallery', '/initiatives/*slug', '/updates/*slug', '/gallery/*slug'], (req, res) => {
+    const path = req.path.replace(/(.)\/$/, '$1')
+    // The gallery is now one tab of the Library.
+    const query = req.originalUrl.slice(req.path.length) || (path === '/gallery' ? '?tab=mural' : '')
+    res.redirect(301, movedTo(path)! + query)
   })
 
   if (!existsSync(join(DIST, 'index.html'))) return router

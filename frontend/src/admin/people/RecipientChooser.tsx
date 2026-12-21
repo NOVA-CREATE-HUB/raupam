@@ -97,7 +97,7 @@ export function RecipientChooser({ channel, people, selected, onSelect, q, onSea
       )}
       {leftOut > 0 && (
         <p className="text-sm text-muted">
-          {plural(leftOut, 'person is', 'people are')} left out: {channel === 'sms' ? 'they gave no number or did not agree to texts.' : 'they unsubscribed from your emails.'}
+          {plural(leftOut, 'person is', 'people are')} left out: {channel === 'sms' ? 'they gave no number, did not agree to texts, or are under 18.' : 'they unsubscribed from your emails or are under 18.'}
         </p>
       )}
     </div>

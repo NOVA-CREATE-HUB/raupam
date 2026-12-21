@@ -1,7 +1,7 @@
 import { PUBLIC_PAGES, readThrough, sidewaysProblems, THEMES, visit } from '../support/pages'
 import { expect, test } from '../support/test'
 
-const WIDTHS = [320, 390, 768, 1024, 1440, 1920]
+const WIDTHS = [320, 375, 390, 768, 1024, 1440, 1920]
 
 for (const theme of THEMES) {
   for (const width of WIDTHS) {
@@ -30,10 +30,10 @@ for (const width of WIDTHS) {
     if (inMenu) await opener.click()
     const menu = inMenu ? page.getByRole('dialog', { name: 'Menu' }) : page.getByRole('banner')
 
-    await menu.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Initiatives' }).click()
-    await expect(page).toHaveURL('/initiatives')
-    await expect(page.getByRole('heading', { level: 1, name: 'Initiatives' })).toBeVisible()
+    await menu.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: 'Programmes' }).click()
+    await expect(page).toHaveURL('/programmes')
+    await expect(page.getByRole('heading', { level: 1, name: 'Programmes' })).toBeVisible()
     await expect(page.getByRole('dialog', { name: 'Menu' })).toHaveCount(0)
-    if (!inMenu) await expect(menu.getByRole('link', { name: 'Initiatives' })).toHaveAttribute('aria-current', 'page')
+    if (!inMenu) await expect(menu.getByRole('link', { name: 'Programmes' })).toHaveAttribute('aria-current', 'page')
   })
 }

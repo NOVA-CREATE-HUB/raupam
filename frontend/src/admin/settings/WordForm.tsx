@@ -261,7 +261,7 @@ function Elsewhere({ settings, search, onOpen }: { settings: AdminSettings; sear
         </ul>
       )}
       <p className="mt-3 text-sm text-muted">
-        The words of a single initiative, update, picture or page are in{' '}
+        The words of a single programme, publication, library item or page are in{' '}
         <Link to={`/admin/content?q=${encodeURIComponent(search.trim())}`} className="font-medium text-ink underline decoration-muted/60 underline-offset-4 hover:decoration-accent">
           Content
         </Link>

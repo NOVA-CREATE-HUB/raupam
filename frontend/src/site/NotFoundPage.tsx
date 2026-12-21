@@ -7,7 +7,7 @@ import { SiteNavLink } from './SiteHeader'
 export default function NotFoundPage() {
   const { navigation } = useSettings().settings
   const words = useWords()
-  usePageMeta('Page not found')
+  usePageMeta(words('missing.title'))
   const fallen = words('missing.fallen')
   const risen = words('missing.risen')
   const size = Math.max(fallen.length, risen.length) <= 32 ? 'text-[clamp(3.25rem,10vw,12rem)]' : 'text-[clamp(2.4rem,5.6vw,7rem)]'
@@ -21,7 +21,7 @@ export default function NotFoundPage() {
             {words('missing.button')}
           </ButtonLink>
         </div>
-        <nav aria-label="Other pages" className="flex flex-wrap content-start gap-x-8">
+        <nav aria-label={words('missing.nav_label')} className="flex flex-wrap content-start gap-x-8">
           {navigation.items.map((item) => (
             <SiteNavLink key={item.label + item.href} item={item} className="inline-flex min-h-12 items-center font-display text-3xl font-medium underline decoration-line decoration-1 underline-offset-8 transition-colors hover:decoration-accent" />
           ))}

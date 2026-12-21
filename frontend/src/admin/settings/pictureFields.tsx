@@ -1,5 +1,7 @@
 import { Controller } from 'react-hook-form'
-import { Textarea } from '../../components/ui/Field'
+import { Input, Textarea } from '../../components/ui/Field'
+import { JOIN_PICTURES } from '../../../../backend/src/shared/join-pictures'
+import { PATHWAYS } from '../../../../backend/src/shared/kinds'
 import type { Settings } from '../../lib/types'
 import { MediaPicker } from '../library/MediaPicker'
 import type { FormOf } from './SectionForm'
@@ -14,6 +16,8 @@ interface Slot {
   /** The artwork that came with the site. Its description matches defaultSettings.pictures in the backend. */
   supplied: string
   alt?: { name: Named<'alt'>; original: string }
+  /** Who took it. Emptied with the picture, since it belongs to that one. */
+  credit?: { name: Named<'credit'>; original: string }
 }
 
 const SLOTS: Slot[] = [
@@ -21,48 +25,39 @@ const SLOTS: Slot[] = [
   {
     url: 'portrait_url',
     label: 'Portrait made of dots',
-    hint: 'Story page, at the top. A picture with a clear shape on a plain or see-through background works best.',
+    hint: 'About page, at the top. A picture with a clear shape on a plain or see-through background works best.',
     supplied: 'emblem-480',
-    alt: { name: 'portrait_alt', original: 'Two figures clasp hands inside a heart of woven cloth, drawn in points of colour.' },
-  },
-  {
-    url: 'story_left_url',
-    label: 'Left of the story',
-    hint: 'Story page, on wide screens. A tall picture works best.',
-    supplied: 'detail-figure-left',
-    alt: { name: 'story_left_alt', original: 'Detail of the mural: the left-hand figure in profile, edged in orange.' },
-  },
-  {
-    url: 'story_right_url',
-    label: 'Right of the story',
-    hint: 'Story page, on wide screens. A tall picture works best.',
-    supplied: 'detail-figure-right',
-    alt: { name: 'story_right_alt', original: 'Detail of the mural: the right-hand figure in profile, edged in green.' },
-  },
-  {
-    url: 'story_hands_url',
-    label: 'Above the story',
-    hint: 'Story page, on phones and tablets, in place of the two tall pictures. A wide picture works best.',
-    supplied: 'detail-hands',
-    alt: { name: 'story_hands_alt', original: 'Detail of the mural: two hands clasped over a gold map of Africa.' },
+    alt: { name: 'portrait_alt', original: 'The emblem of the Real African Union, drawn in points of colour: two figures clasp hands inside a heart of woven cloth.' },
   },
   {
     url: 'lamp_url',
     label: 'Picture under the lamp',
-    hint: 'Story page, near the end. Visitors find it with the lamp.',
+    hint: 'Where the mural is revealed with the lamp. Visitors find it by moving the light.',
     supplied: 'mural-640',
     alt: {
       name: 'lamp_alt',
-      original: 'The whole mural: two figures clasp hands over a map of Africa, inside a heart of woven cloth, above the words African Union, Unity in Love.',
+      original: 'The whole mural of the Real African Union: two figures clasp hands over a map of Africa, inside a heart of woven cloth.',
     },
   },
 ]
+
+const JOIN_NAMES = { chapter: 'Join: chapter', academy: 'Join: Leadership Academy', fund: 'Join: Cooperative Fund', policy: 'Join: policy, partnership or press' }
+
+/** One beside each way to join. */
+const JOIN_SLOTS: Slot[] = PATHWAYS.map((key) => ({
+  url: `join_${key}_url`,
+  label: JOIN_NAMES[key],
+  hint: 'Join page, beside the options, then behind the form of this one. A wide picture works best, with its subject on the right, because the form lies over the left. Use one you have permission to publish.',
+  supplied: `join-${key}-800`,
+  alt: { name: `join_${key}_alt`, original: JOIN_PICTURES[key].alt },
+  credit: { name: `join_${key}_credit`, original: JOIN_PICTURES[key].credit },
+}))
 
 export function PictureFields({ form }: { form: FormOf<'pictures'> }) {
   const { control, register, setValue, formState } = form
   return (
     <ul className="flex flex-col">
-      {SLOTS.map(({ url, label, hint, supplied, alt }) => (
+      {[...SLOTS, ...JOIN_SLOTS].map(({ url, label, hint, supplied, alt, credit }) => (
         <li key={url} className="grid gap-x-8 gap-y-5 border-t py-7 first:border-t-0 first:pt-0 last:pb-0 md:grid-cols-2">
           <Controller
             control={control}
@@ -78,12 +73,18 @@ export function PictureFields({ form }: { form: FormOf<'pictures'> }) {
                   field.onChange(next)
                   // The description belongs to the picture, so the old one never stays behind.
                   if (alt) setValue(alt.name, next ? (media?.alt ?? '') : alt.original, { shouldDirty: true })
+                  if (credit) setValue(credit.name, next ? '' : credit.original, { shouldDirty: true })
                 }}
                 error={fieldState.error?.message}
               />
             )}
           />
-          {alt && <Textarea label="Described in words" rows={3} hint="For people who cannot see it." {...register(alt.name)} aria-label={`${label}, described in words`} error={formState.errors[alt.name]?.message} />}
+          {alt && (
+            <div className="flex flex-col gap-5">
+              <Textarea label="Described in words" rows={3} hint="For people who cannot see it." {...register(alt.name)} aria-label={`${label}, described in words`} error={formState.errors[alt.name]?.message} />
+              {credit && <Input label="Photo credit" hint="Shown in the corner of the picture. Leave it empty if none is needed." {...register(credit.name)} aria-label={`${label}, photo credit`} error={formState.errors[credit.name]?.message} />}
+            </div>
+          )}
         </li>
       ))}
     </ul>

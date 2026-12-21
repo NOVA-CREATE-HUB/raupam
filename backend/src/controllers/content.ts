@@ -3,8 +3,9 @@ import { z } from 'zod'
 import type { Context } from '../context.js'
 import { HttpError } from '../middleware/error.js'
 import { assetUrl, link } from '../services/settings.js'
+import { KIND_NAMES, LIBRARY_COLLECTIONS, PUBLICATION_TYPES } from '../shared/kinds.js'
 
-const types = ['initiative', 'story', 'gallery', 'page'] as const
+const types = KIND_NAMES as [(typeof KIND_NAMES)[number], ...(typeof KIND_NAMES)[number][]]
 const statuses = ['draft', 'pending', 'published', 'scheduled', 'archived'] as const
 
 const text = (max: number) => z.string().trim().max(max)
@@ -45,6 +46,9 @@ const fields = z.object({
   summary: text(500),
   body: text(50_000),
   sections: z.array(section).max(30),
+  /** Checked against the kind's own shape by the content service. */
+  details: z.record(z.string(), z.unknown()),
+  pillar_id: z.uuid().nullable(),
   image_url: assetUrl,
   image_alt: text(300),
   media_url: assetUrl,
@@ -69,6 +73,10 @@ const listSchema = z.object({
   type: z.enum(types).optional(),
   category: slug.optional(),
   tag: slug.optional(),
+  /** A pillar's id or address. */
+  pillar: slug.optional(),
+  kind: z.enum(Object.keys(PUBLICATION_TYPES) as [string, ...string[]]).optional(),
+  collection: z.enum(Object.keys(LIBRARY_COLLECTIONS) as [string, ...string[]]).optional(),
   q: z.string().trim().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(200).default(100),
   offset: z.coerce.number().int().min(0).max(1_000_000).default(0),
@@ -92,6 +100,7 @@ export function contentController({ content }: Context) {
     const { type, ...filters } = listSchema.parse(given(req.query))
     const page = await content.list({
       ...filters,
+      visitor: true,
       where: { status: 'published', ...(type && { type }) },
       order: [
         { column: 'is_featured', ascending: false },
@@ -117,7 +126,7 @@ export function contentController({ content }: Context) {
   }
 
   const bySlug: RequestHandler = async (req, res) => {
-    const item = await content.find({ slug: String(req.params.slug), ...(!req.staff && { status: 'published' as const }) })
+    const item = await content.find({ slug: String(req.params.slug), ...(!req.staff && { status: 'published' as const }) }, !req.staff)
     if (!item) throw new HttpError(404, 'We could not find that page.')
     res.json(item)
   }

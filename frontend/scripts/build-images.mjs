@@ -164,6 +164,20 @@ async function loadEmblem(box) {
   return img
 }
 
+/** The brown of the figures and outlines turned to ivory, for dark grounds. The cloth and the map keep their colours. */
+function invertBrown({ data, w, h }) {
+  const out = Buffer.from(data)
+  const ivory = [0xf4, 0xef, 0xe6]
+  const unit = (value) => Math.min(1, Math.max(0, value))
+  for (let i = 0; i < out.length; i += 4) {
+    const [r, g, b] = [out[i], out[i + 1], out[i + 2]]
+    // Dark, and not one of the greens.
+    const share = unit((100 - Math.max(r, g, b)) / 45) * unit(1 - (g - r - 2) / 12)
+    ivory.forEach((value, c) => (out[i + c] = Math.round(out[i + c] * (1 - share) + value * share)))
+  }
+  return { data: out, w, h }
+}
+
 async function emblem() {
   const img = await loadEmblem({ left: 430, top: 380, width: 1140, height: 900 })
   const art = await trim(img)
@@ -173,6 +187,10 @@ async function emblem() {
     if (width === 160) p = p.sharpen({ sigma: 0.6 })
     await save(p.webp({ quality: 86, alphaQuality: 100, effort: 6 }), `emblem-${width}.webp`)
   }
+
+  const inverse = invertBrown(art)
+  for (const width of [160, 480])
+    await save(toSharp(inverse).resize({ width, kernel: 'lanczos3' }).webp({ quality: 90, alphaQuality: 100, effort: 6 }), `emblem-inverse-${width}.webp`)
 
   for (const [size, pad] of [[32, 1], [180, 16]]) {
     const mark = await toSharp(art)
@@ -758,6 +776,25 @@ async function sketch() {
     await save(sharp(drawing).resize({ width }).webp({ quality, effort: 6 }), `sketch-${width}.webp`)
 }
 
+// ------------------------------------------------ photographs for the join page
+
+/**
+ * One for each way to join, from scripts/photos (see docs/ASSETS.md for who took them). All are
+ * printed in the same warm black and white, so that the kente is the only colour. The form lies
+ * over the left, so the one whose subject stood there is turned round.
+ */
+async function joinPhotos() {
+  for (const name of ['chapter', 'academy', 'fund', 'policy']) {
+    const source = sharp(path.join(path.dirname(fileURLToPath(import.meta.url)), 'photos', `join-${name}.jpg`))
+    // Cut on the right, so that the hands stand further into the half that the form leaves free.
+    if (name === 'fund') source.extract({ left: 0, top: 0, width: 2060, height: 1633 })
+    const photo = source.greyscale().normalise({ lower: 0.5, upper: 99.5 })
+    const print = await (name === 'policy' ? photo.flop() : photo).toColourspace('srgb').tint({ r: 250, g: 240, b: 228 }).png().toBuffer()
+    for (const [width, quality] of [[800, 74], [1920, 72]])
+      await save(sharp(print).resize({ width }).webp({ quality, effort: 6 }), `join-${name}-${width}.webp`)
+  }
+}
+
 await mkdir(OUT, { recursive: true })
 await Promise.all([
   emblem(),
@@ -767,5 +804,6 @@ await Promise.all([
   lockup(),
   mural(),
   sketch(),
+  joinPhotos(),
 ])
 console.table(written.sort((a, b) => a.file.localeCompare(b.file)))

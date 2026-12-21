@@ -49,14 +49,14 @@ export function SiteNewsletter() {
 
   return (
     <section aria-labelledby="newsletter-title">
-      <h2 id="newsletter-title" className="text-3xl">
+      <h2 id="newsletter-title" className="text-2xl">
         {words('footer.news_heading')}
       </h2>
       <div aria-live="polite">
         {state === 'done' && <p ref={thanks} tabIndex={-1} className="mt-4 border-l border-gold pl-4 outline-none">{words('footer.news_thanks')}</p>}
       </div>
       {state !== 'done' && (
-        <form ref={form} onSubmit={submit} noValidate className="mt-5 flex flex-col gap-4">
+        <form ref={form} onSubmit={submit} noValidate className="mt-3 flex flex-col gap-2">
           <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_fit-content(50%)]">
             <Input label={words('footer.news_field')} name="email" type="email" autoComplete="email" error={errors.email} required />
             <Button type="submit" busy={state === 'busy'} className="min-h-12.5 sm:mt-7">

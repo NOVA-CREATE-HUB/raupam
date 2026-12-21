@@ -21,12 +21,12 @@ test('a CMS dialog keeps the keyboard inside and gives focus back', async ({ pag
 })
 
 test('the actions menu of a content item works with the arrow keys', async ({ page }) => {
-  await page.goto('/admin/content?q=Two+Chairs&type=initiative')
-  const opener = page.getByRole('button', { name: 'Actions for Two Chairs' })
+  await page.goto('/admin/content?q=Leadership+Academy&type=initiative')
+  const opener = page.getByRole('button', { name: 'Actions for Leadership Academy' })
   await expect(opener).toBeVisible()
   await tabTo(page, opener)
   await page.keyboard.press('Enter')
-  const menu = page.getByRole('menu', { name: 'Actions for Two Chairs' })
+  const menu = page.getByRole('menu', { name: 'Actions for Leadership Academy' })
   await expect(menu.getByRole('menuitem', { name: 'Edit' })).toBeFocused()
   await page.keyboard.press('ArrowDown')
   await expect(menu.getByRole('menuitem', { name: 'Preview' })).toBeFocused()
@@ -35,4 +35,14 @@ test('the actions menu of a content item works with the arrow keys', async ({ pa
   await page.keyboard.press('Escape')
   await expect(menu).toBeHidden()
   await expect(opener).toBeFocused()
+})
+
+test('keys pressed with no field in focus change nothing', async ({ page }) => {
+  await page.goto('/admin/content')
+  await expect(page.getByRole('heading', { level: 1, name: 'All content' })).toBeVisible()
+  const state = () => page.evaluate(() => [location.href, document.documentElement.className, document.querySelectorAll('dialog[open]').length].join(' '))
+  const before = await state()
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  await page.keyboard.type('the quick brown fox jumps over the lazy dog 0123456789 /?.,[]')
+  expect(await state()).toBe(before)
 })

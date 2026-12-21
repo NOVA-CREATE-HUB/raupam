@@ -194,7 +194,11 @@ test('automatic: flags, abuse', async () => {
     full_name: 'http://buy.now cheap',
     email: 'v@v.test',
     phone: '0247778888',
-    category: 'Volunteer',
+    pathway: 'policy',
+    country: 'Ghana',
+    organisation: 'Spam Inc',
+    request: 'partnership',
+    consent: true,
     message: 'BUY NOW http://spam',
     sms_consent: true,
   })

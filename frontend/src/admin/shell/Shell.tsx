@@ -39,7 +39,7 @@ function useCounts(section: string): Counts {
 
 export function Shell({ onSignOut }: { onSignOut: () => void }) {
   const { role } = useStaff()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const [narrow, setNarrow] = useState(() => localStorage.getItem(NARROW_KEY) === 'narrow')
   const [drawer, setDrawer] = useState(false)
   const main = useRef<HTMLElement>(null)
@@ -48,7 +48,7 @@ export function Shell({ onSignOut }: { onSignOut: () => void }) {
   const [, , section = 'dashboard', item] = pathname.split('/')
   const screen = item ? `${section}/item` : section
   const counts = useCounts(section)
-  useTitle(titleOf(pathname))
+  useTitle(titleOf(pathname, search))
 
   const shownScreen = useRef(screen)
   useEffect(() => {
@@ -84,7 +84,13 @@ export function Shell({ onSignOut }: { onSignOut: () => void }) {
           <button onClick={() => setDrawer(true)} aria-label="Open menu" aria-haspopup="dialog" className={`grid lg:hidden ${bar}`}>
             <Menu size={20} strokeWidth={1.6} />
           </button>
-          <button onClick={toggleNarrow} aria-label={narrow ? 'Widen the menu' : 'Narrow the menu'} className={`hidden lg:-ml-2 lg:grid ${bar}`}>
+          <button
+            onClick={(event) => {
+              toggleNarrow()
+              // As with the theme switch: a click lets go of the focus, so later typing cannot press it again.
+              if (event.detail > 0) event.currentTarget.blur()
+            }}
+            aria-label={narrow ? 'Widen the menu' : 'Narrow the menu'} className={`hidden lg:-ml-2 lg:grid ${bar}`}>
             {narrow ? <PanelLeftOpen size={19} strokeWidth={1.6} /> : <PanelLeftClose size={19} strokeWidth={1.6} />}
           </button>
           <a

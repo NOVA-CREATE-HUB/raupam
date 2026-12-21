@@ -7,7 +7,7 @@ import type { FormOf } from './SectionForm'
 
 /** Describes the supplied mural. The same as defaultSettings.hero in backend/src/services/settings.ts. */
 const MURAL_ALT =
-  'Mural of two silhouetted figures clasping hands over a map of Africa, inside a heart woven from kente cloth. Lettering reads: African Union, Unity in Love.'
+  'Mural of two silhouetted figures clasping hands over a map of Africa, inside a heart woven from kente cloth: the emblem of the Real African Union.'
 
 const two = 'grid gap-6 md:grid-cols-2'
 
@@ -19,9 +19,10 @@ export function BrandFields({ form }: { form: FormOf<'brand'> }) {
       <div className={two}>
         <Input label="Short name" {...register('name')} error={errors.name?.message} />
         <Input label="Full name" {...register('full_name')} error={errors.full_name?.message} />
-        <Input label="Strapline" hint="Shown beside the full name." {...register('strapline')} error={errors.strapline?.message} />
+        <Input label="Strapline" hint="Shown beside the full name where there is room. Leave empty if it would repeat the full name." {...register('strapline')} error={errors.strapline?.message} />
         <Input label="Tagline" hint="Fills the foot of every page." {...register('tagline')} error={errors.tagline?.message} />
       </div>
+      <Textarea label="Motto" rows={2} className="field-sizing-content" hint="The second line in the footer, under the tagline. Leave empty to hide it." {...register('motto')} error={errors.motto?.message} />
       <div className={two}>
         <Controller
           control={control}

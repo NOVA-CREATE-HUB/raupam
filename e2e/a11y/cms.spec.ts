@@ -5,7 +5,11 @@ import { expect, test } from '../support/test'
 const SCREENS = [
   ['dashboard', '/admin'],
   ['content list', '/admin/content'],
-  ['new content', '/admin/content/new?type=initiative'],
+  ['the pillars, in their order', '/admin/content?type=pillar'],
+  ['new programme', '/admin/content/new?type=initiative'],
+  ['new publication', '/admin/content/new?type=story'],
+  ['new pillar', '/admin/content/new?type=pillar'],
+  ['new chapter', '/admin/content/new?type=chapter'],
   ['media', '/admin/media'],
   ['categories and tags', '/admin/terms'],
   ['messages', '/admin/messages'],
@@ -15,6 +19,10 @@ const SCREENS = [
   ['settings, colours', '/admin/settings?section=theme'],
   ['settings, pictures', '/admin/settings?section=pictures'],
   ['settings, home sections', '/admin/settings?section=sections'],
+  ['settings, annual rhythm', '/admin/settings?section=rhythm'],
+  ['settings, about page', '/admin/settings?section=story'],
+  ['settings, join page', '/admin/settings?section=join'],
+  ['settings, navigation', '/admin/settings?section=navigation'],
   ['settings, wording', '/admin/settings?section=words'],
   ['settings, messages', '/admin/settings?section=messages'],
   ['team', '/admin/team'],
@@ -61,8 +69,12 @@ for (const theme of THEMES) {
       })
 
       test('an open message meets WCAG A and AA', async ({ page, call }) => {
-        const words = { full_name: 'Yaw Boateng', email: 'yaw@example.com', category: 'Volunteer', message: 'A message to look at.', website: '' }
-        await call(null, 'POST', '/submissions', words)
+        // The fullest kind of message: a pathway, and a guardian for somebody under 18.
+        const words = {
+          pathway: 'chapter', full_name: 'Yaw Boateng', email: 'yaw@example.com', country: 'Ghana', message: 'A message to look at.', consent: true,
+          school: 'Achimota School', level: 'high_school', under_18: true, guardian_name: 'Esi Boateng', guardian_email: 'esi@example.com', guardian_consent: true,
+        }
+        expect((await call(null, 'POST', '/submissions', words)).status()).toBe(201)
         await page.goto('/admin/messages')
         await page.getByRole('button', { name: /Yaw Boateng/ }).first().click()
         await expect(page.getByRole('article', { name: 'Message from Yaw Boateng' })).toBeVisible()

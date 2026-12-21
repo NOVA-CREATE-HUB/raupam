@@ -1,4 +1,7 @@
-export type ContentType = 'initiative' | 'story' | 'gallery' | 'page'
+import type { Kind } from '../shared/kinds.js'
+
+/** See shared/kinds.ts for what each kind is called and where it lives. */
+export type ContentType = Kind
 export type ContentStatus = 'draft' | 'pending' | 'published' | 'scheduled' | 'archived'
 export type Role = 'super_admin' | 'admin' | 'editor'
 export type SubmissionStatus = 'new' | 'reviewed' | 'contacted' | 'archived'
@@ -24,6 +27,10 @@ export interface ContentItem {
   summary: string
   body: string
   sections: Section[]
+  /** The fields only this kind has (shared/kinds.ts DetailsByKind). Always an object. */
+  details: Record<string, unknown>
+  /** The pillar a programme or publication belongs to. */
+  pillar_id: string | null
   image_url: string
   image_alt: string
   media_url: string
@@ -48,8 +55,11 @@ export interface Submission {
   full_name: string
   email: string
   phone: string
+  /** For join messages, the pathway key. Older messages hold a free category. */
   category: string
   message: string
+  /** What the pathway asked for (shared/kinds.ts PathwayDetails). Empty for older messages. */
+  details: Record<string, unknown>
   status: SubmissionStatus
   sms_consent: boolean
   email_sent: boolean
@@ -162,6 +172,8 @@ export interface Query<Row> {
   where?: { [K in keyof Row]?: Row[K] | Row[K][] }
   /** For content_items only: the item must carry this category and this tag. */
   linked?: { category_id?: string; tag_id?: string }
+  /** Only rows whose `details` hold these values, compared as text (true becomes 'true'). */
+  details?: Record<string, string>
   /** Only rows whose created_at is at or after this ISO time. */
   since?: string
   /** Case-insensitive text search across these columns. */

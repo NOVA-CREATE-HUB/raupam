@@ -24,16 +24,16 @@ test('the menu on a phone works with the keyboard alone', async ({ page }) => {
   await expect(opener).toBeFocused()
 
   await page.keyboard.press('Enter')
-  await tabTo(page, menu.getByRole('link', { name: 'Gallery' }), 10)
+  await tabTo(page, menu.getByRole('link', { name: 'Library' }), 10)
   await page.keyboard.press('Enter')
-  await expect(page).toHaveURL('/gallery')
+  await expect(page).toHaveURL('/library')
   await expect(menu).toHaveCount(0)
   // Reading starts at the new page, not back at the top of the old one.
   await expect(page.getByRole('main')).toBeFocused()
 })
 
 test('the skip link leads past the menu', async ({ page }) => {
-  await visit(page, '/story')
+  await visit(page, '/about')
   await page.keyboard.press('Tab')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('main')).toBeFocused()
@@ -60,15 +60,15 @@ test('the picture slider on the home page works with the arrow keys', async ({ p
   await expect(slider).toHaveValue('2')
 })
 
-test('a gallery work opens, changes and closes with the keyboard, and gives focus back', async ({ page }) => {
-  await visit(page, '/gallery')
+test('a work in the library opens, changes and closes with the keyboard, and gives focus back', async ({ page }) => {
+  await visit(page, '/library?tab=mural')
   await readThrough(page)
   await tabTo(page, page.getByRole('link', { name: 'Open One grip' }))
   await page.keyboard.press('Enter')
 
   const viewer = page.getByRole('dialog', { name: 'One grip' })
   await expect(viewer).toBeVisible()
-  await expect(page).toHaveURL('/gallery/one-grip')
+  await expect(page).toHaveURL('/library/one-grip?tab=mural')
   for (let i = 0; i < 8; i++) {
     await page.keyboard.press('Tab')
     expect(await holdsFocus(viewer), `focus stays in the dialog after ${i + 1} presses of Tab`).toBe(true)
@@ -76,10 +76,10 @@ test('a gallery work opens, changes and closes with the keyboard, and gives focu
 
   await page.keyboard.press('ArrowRight')
   await expect(page.getByRole('dialog', { name: 'Over and under' })).toBeVisible()
-  await expect(page).toHaveURL('/gallery/over-and-under')
+  await expect(page).toHaveURL('/library/over-and-under?tab=mural')
 
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(page).toHaveURL('/gallery')
+  await expect(page).toHaveURL('/library?tab=mural')
   await expect(page.getByRole('link', { name: 'Open Over and under' })).toBeFocused()
 })

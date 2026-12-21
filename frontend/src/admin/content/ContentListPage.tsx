@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowUp, ChevronDown, ImageOff, Plus, Star } from 'lucide-react'
+import { CHAPTER_LEVELS, KINDS, LIBRARY_COLLECTIONS, PUBLICATION_TYPES } from '../../../../backend/src/shared/kinds'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Button, ButtonLink } from '../../components/ui/Button'
@@ -10,6 +11,8 @@ import { useApi } from '../../lib/useApi'
 import { refreshCounts, useStaff } from '../session'
 import { timeAgo } from '../shell/time'
 import { ConfirmDialog, EmptyState, ErrorState, FilterSelect, PageHeader, Pagination, SearchInput, Skeleton, StatusBadge } from '../ui'
+import { pillarLabel, usePillars } from './editor/DetailsFields'
+import { KIND_GROUPS, SETUP } from './kinds'
 import { LiveNotice } from './LiveNotice'
 import { Menu, type MenuItem } from './Menu'
 import { canEdit, copyOf, isAdmin, plural, TAKE_DOWN, TAKE_DOWN_EFFECT, TYPES } from './shared'
@@ -23,8 +26,6 @@ const STATUSES: [ContentStatus, string][] = [
   ['archived', 'Archived'],
 ]
 
-/** What people add most comes first. */
-const NEW: ContentType[] = ['story', 'initiative', 'gallery', 'page']
 const newLink = (type: ContentType) => `/admin/content/new?type=${type}`
 
 type BulkAction = 'submit' | 'publish' | 'draft' | 'archive' | 'delete'
@@ -50,18 +51,26 @@ export default function ContentListPage() {
 
   const get = (key: string) => params.get(key) ?? ''
   const type = TYPES.find((name) => name === get('type'))
-  const sort = get('sort') || 'updated_at'
+  const setup = type && SETUP[type]
+  // Lists whose order is shown on the site start in that order: our work, the canon, chapters.
+  const ordersFirst = Boolean(type && (type === 'pillar' || (setup && setup.ordered && !['initiative', 'story', 'gallery'].includes(type))))
+  const sort = get('sort') || (ordersFirst ? 'order' : 'updated_at')
+  const byOrder = Boolean(type) && sort === 'order'
   const direction = get('direction') === 'asc' ? 'asc' : 'desc'
-  const offset = Math.max(0, Number(get('offset')) || 0)
-  const filters = ['status', 'category', 'author', 'q'].filter((key) => get(key))
+  const offset = byOrder ? 0 : Math.max(0, Number(get('offset')) || 0)
+  const filters = ['status', 'category', 'author', 'q', 'pillar', 'kind', 'collection'].filter((key) => get(key))
 
-  const query = new URLSearchParams({ sort, direction, limit: String(LIMIT), offset: String(offset) })
+  // The API sorts by the columns below; the order on the site is put together here, from the whole list.
+  const query = byOrder
+    ? new URLSearchParams({ sort: 'title', direction: 'asc', limit: '200', offset: '0' })
+    : new URLSearchParams({ sort, direction, limit: String(LIMIT), offset: String(offset) })
   if (type) query.set('type', type)
   for (const key of filters) query.set(key, get(key))
   const path = `/admin/content?${query}`
 
   const { data, error, loading, reload } = useApi<Page<ContentItem>>(path)
-  const categories = useApi<Page<Category>>('/categories')
+  const categories = useApi<Page<Category>>(!type || SETUP[type].terms ? '/categories' : null)
+  const { pillars } = usePillars()
   const team = useApi<Page<Profile>>(admin ? '/team' : null)
 
   // Keep the last rows on screen while the next ones load, so filtering does not flash.
@@ -69,7 +78,10 @@ export default function ContentListPage() {
   useEffect(() => {
     if (data) last.current = data
   }, [data])
-  const page = data ?? (error ? undefined : last.current)
+  const loaded = data ?? (error ? undefined : last.current)
+  const [moving, setMoving] = useState<ContentItem[]>()
+  const page = loaded && byOrder ? { ...loaded, items: moving ?? inSiteOrder(loaded.items) } : loaded
+  useEffect(() => setMoving(undefined), [data])
 
   useEffect(() => setSelected(new Set()), [path])
 
@@ -124,6 +136,21 @@ export default function ContentListPage() {
       navigate(`/admin/content/${copy.id}`)
     })
 
+  /** Moves one item and numbers the list again in tens, saving only the items whose number changed. */
+  const [said, setSaid] = useState('')
+  async function reorder(from: number, to: number) {
+    if (!page) return
+    const next = [...page.items]
+    next.splice(to, 0, ...next.splice(from, 1))
+    setMoving(next)
+    setSaid(`${next[to]!.title} is now ${to + 1} of ${next.length}.`)
+    const changes = next.map((item, i) => ({ item, order: (i + 1) * 10 })).filter(({ item, order }) => item.sort_order !== order)
+    await attempt(async () => {
+      await Promise.all(changes.map(({ item, order }) => api.put(`/content/${item.id}`, { sort_order: order, expected_updated_at: item.updated_at })))
+    })
+    reload()
+  }
+
   async function runBulk(action: BulkAction) {
     await attempt(async () => {
       const chosen = page!.items.filter((item) => selected.has(item.id))
@@ -170,13 +197,16 @@ export default function ContentListPage() {
       return next
     })
 
+  const canOrder = Boolean(type && (type === 'pillar' || SETUP[type].ordered))
+  const pillarNames = new Map(pillars?.map((pillar) => [pillar.id, pillarLabel(pillar)]))
+
   const allSelected = Boolean(page?.items.length) && selected.size === page?.items.length
 
   return (
     <>
       <PageHeader
-        title="Content"
-        description="Everything on the public site that is written, scheduled or waiting for review."
+        title={type ? KINDS[type].many : 'All content'}
+        description={setup ? setup.description : 'Everything on the public site that is written, scheduled or waiting for review.'}
         actions={
           type ? (
             <ButtonLink to={newLink(type)}>
@@ -184,7 +214,10 @@ export default function ContentListPage() {
               New {TYPE_NAMES[type].one.toLowerCase()}
             </ButtonLink>
           ) : (
-            <Menu label="New content" items={NEW.map((name) => ({ label: TYPE_NAMES[name].one, onSelect: () => navigate(newLink(name)) }))}>
+            <Menu
+              label="New content"
+              items={KIND_GROUPS.flatMap(({ kinds }, g) => kinds.map((name, i) => ({ label: KINDS[name].one, apart: g > 0 && i === 0, onSelect: () => navigate(newLink(name)) })))}
+            >
               <Plus size={17} aria-hidden />
               New
               <ChevronDown size={16} aria-hidden />
@@ -193,22 +226,51 @@ export default function ContentListPage() {
         }
       />
 
-      <nav aria-label="Kinds of content" className="mb-5 flex gap-6 overflow-x-auto border-b">
-        {[undefined, ...TYPES].map((name) => (
-          <button
-            key={name ?? 'all'}
-            type="button"
-            aria-current={type === name ? 'page' : undefined}
-            onClick={() => change({ type: name ?? '' })}
-            className="-mb-px min-h-11 shrink-0 border-b-2 border-transparent text-sm font-semibold text-muted transition-colors hover:text-ink focus-visible:-outline-offset-2 aria-[current]:border-accent aria-[current]:text-ink"
-          >
-            {name ? TYPE_NAMES[name].many : 'All'}
-          </button>
-        ))}
-      </nav>
-
       <div className="mb-5 flex flex-wrap gap-3">
         <SearchInput value={get('q')} onChange={search} label="Search titles and summaries" />
+        {/* On wide screens the menu beside the page lists the kinds. */}
+        <FilterSelect label="Kind" className="lg:hidden" value={type ?? ''} onChange={(kind) => change({ type: kind, sort: '', direction: '', pillar: '', kind: '', collection: '', category: '' })}>
+          <option value="">All kinds</option>
+          {KIND_GROUPS.map(({ heading, kinds }) => (
+            <optgroup key={heading} label={heading}>
+              {kinds.map((name) => (
+                <option key={name} value={name}>
+                  {KINDS[name].many}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </FilterSelect>
+        {(type === 'initiative' || type === 'story') && (
+          <FilterSelect label="Pillar" value={get('pillar')} onChange={(pillar) => change({ pillar })}>
+            <option value="">Any pillar</option>
+            {pillars?.map((pillar) => (
+              <option key={pillar.id} value={pillar.id}>
+                {pillarLabel(pillar)}
+              </option>
+            ))}
+          </FilterSelect>
+        )}
+        {type === 'story' && (
+          <FilterSelect label="Type" value={get('kind')} onChange={(kind) => change({ kind })}>
+            <option value="">Any type</option>
+            {Object.entries(PUBLICATION_TYPES).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </FilterSelect>
+        )}
+        {type === 'gallery' && (
+          <FilterSelect label="Library tab" value={get('collection')} onChange={(collection) => change({ collection })}>
+            <option value="">Every tab</option>
+            {Object.entries(LIBRARY_COLLECTIONS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </FilterSelect>
+        )}
         <FilterSelect label="Status" value={get('status')} onChange={(status) => change({ status })}>
           <option value="">Any status</option>
           {STATUSES.map(([value, label]) => (
@@ -217,6 +279,7 @@ export default function ContentListPage() {
             </option>
           ))}
         </FilterSelect>
+        {(!type || SETUP[type].terms) && (
         <FilterSelect label="Category" value={get('category')} onChange={(category) => change({ category })}>
           <option value="">Any category</option>
           {categories.data?.items.map(({ id, name, slug }) => (
@@ -224,6 +287,23 @@ export default function ContentListPage() {
               {name}
             </option>
           ))}
+        </FilterSelect>
+        )}
+        {/* Phones have no column headings to sort by. */}
+        <FilterSelect
+          label="Sort"
+          className="lg:hidden"
+          value={byOrder ? 'order' : `${sort}:${direction}`}
+          onChange={(value) => {
+            const [name, way = ''] = value.split(':')
+            change({ sort: name!, direction: way })
+          }}
+        >
+          {canOrder && <option value="order">{type === 'pillar' ? 'By number' : 'Order on site'}</option>}
+          <option value="updated_at:desc">Last changed</option>
+          <option value="title:asc">Title, A to Z</option>
+          <option value="published_at:desc">Last published</option>
+          <option value="status:asc">Status</option>
         </FilterSelect>
         <FilterSelect label="Author" value={get('author')} onChange={(author) => change({ author })}>
           <option value="">Any author</option>
@@ -246,11 +326,11 @@ export default function ContentListPage() {
       {page && page.items.length === 0 && (
         <div className="rounded-lg bg-surface shadow-soft">
           {filters.length > 0 ? (
-            <EmptyState title="Nothing matches" action={<Button variant="outline" onClick={() => change({ status: '', category: '', author: '', q: '' })}>Clear filters</Button>}>
+            <EmptyState title="Nothing matches" action={<Button variant="outline" onClick={() => change({ status: '', category: '', author: '', q: '', pillar: '', kind: '', collection: '' })}>Clear filters</Button>}>
               No content fits this search and these filters together.
             </EmptyState>
           ) : (
-            <EmptyState title={type ? `No ${type === 'gallery' ? 'gallery items' : TYPE_NAMES[type].many.toLowerCase()} yet` : 'Nothing written yet'} action={<ButtonLink to={newLink(type ?? 'story')}>Write the first one</ButtonLink>}>
+            <EmptyState title={type ? `No ${KINDS[type].many.toLowerCase()} yet` : 'Nothing written yet'} action={<ButtonLink to={newLink(type ?? 'story')}>Write the first one</ButtonLink>}>
               Start with a draft. Nobody outside the team sees it until it is published.
             </EmptyState>
           )}
@@ -288,6 +368,7 @@ export default function ContentListPage() {
                       onChange={() => setSelected(allSelected ? new Set() : new Set(page.items.map(({ id }) => id)))}
                     />
                   </th>
+                  {canOrder && <OrderHeader active={byOrder} pillars={type === 'pillar'} change={change} />}
                   <SortHeader name="title" {...{ sort, direction, change }}>Title</SortHeader>
                   {!type && <th scope="col" className="px-3 font-semibold">Kind</th>}
                   <th scope="col" className="hidden px-3 font-semibold @5xl:table-cell">Author</th>
@@ -300,13 +381,18 @@ export default function ContentListPage() {
                 </tr>
               </thead>
               <tbody>
-                {page.items.map((item) => (
+                {page.items.map((item, i) => (
                   <tr key={item.id} className="border-b transition-colors last:border-0 hover:bg-bg has-[input:checked]:bg-bg">
                     <td className="pl-3">
                       <Check label={`Select ${item.title}`} checked={selected.has(item.id)} onChange={() => toggle(item.id)} />
                     </td>
+                    {canOrder && (
+                      <td className="px-1 whitespace-nowrap">
+                        <OrderCell item={item} index={i} count={page.items.length} byOrder={byOrder} movable={byOrder && admin && type !== 'pillar' && !loading} onMove={reorder} />
+                      </td>
+                    )}
                     <td className="px-3 py-2.5">
-                      <TitleCell item={item} />
+                      <TitleCell item={item} pillars={pillarNames} />
                     </td>
                     {!type && <td className="px-3 whitespace-nowrap text-muted">{TYPE_NAMES[item.type].one}</td>}
                     <td className="hidden max-w-40 truncate px-3 text-muted @5xl:table-cell">{item.author_name || 'No author'}</td>
@@ -334,19 +420,35 @@ export default function ContentListPage() {
                 <li key={item.id} className="flex items-start gap-1 border-b py-3 pr-1 pl-1 last:border-0">
                   <Check label={`Select ${item.title}`} checked={selected.has(item.id)} onChange={() => toggle(item.id)} />
                   <div className="min-w-0 flex-1">
-                    <TitleCell item={item} />
+                    <TitleCell item={item} pillars={pillarNames} />
                     <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
                       <StatusBadge status={item.status} />
-                      <span>{TYPE_NAMES[item.type].one}</span>
+                      {!type && <span>{TYPE_NAMES[item.type].one}</span>}
                       <span>{item.status === 'scheduled' ? <PublishDate item={item} /> : `Updated ${timeAgo(item.updated_at)}`}</span>
                     </p>
                   </div>
+                  {byOrder && admin && type !== 'pillar' ? (
+                    <OrderCell item={item} index={page.items.indexOf(item)} count={page.items.length} byOrder movable={!loading} onMove={reorder} stacked />
+                  ) : null}
                   <Menu label={`Actions for ${item.title}`} items={actionsFor(item)} />
                 </li>
               ))}
             </ul>
           </div>
-          <Pagination offset={offset} limit={LIMIT} count={page.count} onChange={(next) => change({ offset: next ? String(next) : '' })} />
+          {byOrder ? (
+            <p className="mt-4 text-sm text-muted">
+              {type === 'pillar'
+                ? 'In the order of their numbers, as on the site. Change a pillar’s number to move it.'
+                : admin
+                  ? 'In the order the site shows them. Use the arrows to move an item; the change is saved at once.'
+                  : 'In the order the site shows them. An administrator can change it.'}
+            </p>
+          ) : (
+            <Pagination offset={offset} limit={LIMIT} count={page.count} onChange={(next) => change({ offset: next ? String(next) : '' })} />
+          )}
+          <p role="status" className="sr-only">
+            {said}
+          </p>
         </div>
       )}
 
@@ -438,12 +540,96 @@ function Check({ label, checked, partial = false, onChange }: { label: string; c
   )
 }
 
-function TitleCell({ item }: { item: ContentItem }) {
+/** The site's order: pillars by number, everything else by its order number, then by title. */
+function inSiteOrder(items: ContentItem[]) {
+  const key = (item: ContentItem) => (item.type === 'pillar' ? Number((item.details as { number?: number }).number) || 99 : item.sort_order)
+  return [...items].sort((a, b) => key(a) - key(b) || a.title.localeCompare(b.title))
+}
+
+function OrderHeader({ active, pillars, change }: { active: boolean; pillars: boolean; change: (next: Record<string, string>) => void }) {
+  return (
+    <th scope="col" aria-sort={active ? 'ascending' : undefined} className="w-28 px-3">
+      <button
+        type="button"
+        onClick={() => change({ sort: 'order', direction: '' })}
+        className={`-mx-1 inline-flex min-h-11 items-center gap-1 px-1 font-semibold whitespace-nowrap hover:text-ink ${active ? 'text-ink' : ''}`}
+      >
+        {pillars ? 'Number' : 'Order on site'}
+        <ArrowUp size={14} aria-hidden className={active ? '' : 'invisible'} />
+      </button>
+    </th>
+  )
+}
+
+interface OrderCellProps {
+  item: ContentItem
+  index: number
+  count: number
+  byOrder: boolean
+  movable: boolean
+  onMove: (from: number, to: number) => void
+  stacked?: boolean
+}
+
+/** Its place on the site, with arrows to move it. The keyboard stays on the arrow that was pressed. */
+function OrderCell({ item, index, count, byOrder, movable, onMove, stacked }: OrderCellProps) {
+  const place = item.type === 'pillar' ? (item.details as { number?: number }).number || '–' : byOrder ? index + 1 : item.sort_order
+  const arrow = 'grid size-11 place-items-center rounded-md text-muted hover:bg-line hover:text-ink disabled:opacity-30'
+  const move = (to: number, direction: 'up' | 'down') => {
+    onMove(index, to)
+    requestAnimationFrame(() => {
+      const same = document.querySelector<HTMLButtonElement>(`[data-move="${item.id}-${direction}"]`)
+      const other = document.querySelector<HTMLButtonElement>(`[data-move="${item.id}-${direction === 'up' ? 'down' : 'up'}"]`)
+      ;(same && !same.disabled ? same : other)?.focus({ preventScroll: true })
+    })
+  }
+  return (
+    <div className={`flex items-center ${stacked ? 'flex-col' : 'gap-0.5'}`}>
+      {!stacked && <span className={`w-7 text-center lining-nums tabular-nums ${byOrder || item.type === 'pillar' ? 'font-display text-lg' : 'text-muted'}`}>{place}</span>}
+      {movable && (
+        <>
+          <button type="button" data-move={`${item.id}-up`} className={arrow} disabled={index === 0} onClick={() => move(index - 1, 'up')} aria-label={`Move ${item.title} up`}>
+            <ArrowUp size={16} />
+          </button>
+          <button type="button" data-move={`${item.id}-down`} className={arrow} disabled={index === count - 1} onClick={() => move(index + 1, 'down')} aria-label={`Move ${item.title} down`}>
+            <ArrowDown size={16} />
+          </button>
+        </>
+      )}
+    </div>
+  )
+}
+
+/** The few facts that tell items of one kind apart in a list. */
+function factsOf(item: ContentItem, pillars: Map<string, string>): string[] {
+  const details = item.details as Record<string, unknown>
+  const pillar = item.pillar_id ? pillars.get(item.pillar_id) : undefined
+  switch (item.type) {
+    case 'initiative':
+      return [pillar && `Pillar ${pillar}`, details.level ? CHAPTER_LEVELS[details.level as keyof typeof CHAPTER_LEVELS] : ''].filter(Boolean) as string[]
+    case 'story':
+      return [PUBLICATION_TYPES[details.kind as keyof typeof PUBLICATION_TYPES] ?? '', pillar ? `Pillar ${pillar}` : ''].filter(Boolean)
+    case 'gallery':
+      return [LIBRARY_COLLECTIONS[details.collection as keyof typeof LIBRARY_COLLECTIONS] ?? '']
+    case 'chapter':
+      return [CHAPTER_LEVELS[details.level as keyof typeof CHAPTER_LEVELS] ?? '', String(details.country ?? '')].filter(Boolean)
+    case 'decade':
+      return [String(details.decade ?? '')].filter(Boolean)
+    case 'canon':
+      return [item.media_url ? 'PDF attached' : 'No PDF yet']
+    default:
+      return []
+  }
+}
+
+function TitleCell({ item, pillars }: { item: ContentItem; pillars: Map<string, string> }) {
+  const facts = factsOf(item, pillars)
+  const flagship = item.type === 'story' && (item.details as { flagship?: boolean }).flagship
   return (
     <div className="flex items-center gap-4">
       {item.image_url ? (
         <img src={item.image_url} alt="" loading="lazy" className="size-12 shrink-0 rounded-sm object-cover" />
-      ) : (
+      ) : !SETUP[item.type].image ? null : (
         <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-sm bg-line text-muted">
           <ImageOff size={16} />
         </span>
@@ -452,8 +638,17 @@ function TitleCell({ item }: { item: ContentItem }) {
         <Link to={`/admin/content/${item.id}`} className="line-clamp-2 py-0.5 font-semibold underline decoration-transparent underline-offset-4 transition-colors hover:decoration-accent">
           {item.title}
         </Link>
-        {(item.is_featured || item.is_sample) && (
-          <p className="flex items-center gap-3 text-xs text-muted">
+        {(item.is_featured || item.is_sample || flagship || facts.length > 0) && (
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted">
+            {flagship && (
+              <span className="inline-flex items-center gap-1 font-semibold text-ink">
+                <Star size={12} aria-hidden className="fill-accent text-accent" />
+                Flagship
+              </span>
+            )}
+            {facts.map((fact) => (
+              <span key={fact}>{fact}</span>
+            ))}
             {item.is_featured && (
               <span className="inline-flex items-center gap-1">
                 <Star size={12} aria-hidden className="fill-gold text-gold" />

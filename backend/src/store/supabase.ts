@@ -46,6 +46,10 @@ export function createSupabaseStore(client: SupabaseClient): Store {
     let request = client.from(table as string).select(columns, { count: 'exact', head })
     request = applyWhere(request as never, query.where ?? {})
     for (const [column, id] of links) request = request.eq(`${JOINS[column]}.${column}`, id)
+    for (const [key, value] of Object.entries(query.details ?? {})) {
+      if (!/^[a-z_]+$/.test(key)) throw new Error(`Invalid details key: ${key}`)
+      request = request.eq(`details->>${key}`, value)
+    }
     if (query.since) request = request.gte('created_at', query.since)
     if (query.search) {
       const value = containing(query.search.text)

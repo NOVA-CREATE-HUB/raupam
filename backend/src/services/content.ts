@@ -9,8 +9,10 @@ import {
   type Section,
   type Store,
 } from '../store/types.js'
+import { PILLAR_LINKED, type Kind } from '../shared/kinds.js'
 import { recordActivity } from './activity.js'
 import { EMAIL_KEY_LIFE_MS, type Comms } from './comms.js'
+import { checkDetails, readDetails } from './details.js'
 import { slugify } from './slug.js'
 
 export interface Term {
@@ -19,11 +21,21 @@ export interface Term {
   slug: string
 }
 
+/** The pillar a programme or publication belongs to, as much as a link to it needs. */
+export interface PillarRef {
+  id: string
+  slug: string
+  title: string
+  number: number
+}
+
 /** An item as the API returns it. Who created or changed a row stays on the server. */
 export type ContentView = Omit<ContentItem, 'created_by' | 'updated_by'> & {
   categories: Term[]
   tags: Term[]
   author_name: string
+  /** Set on programmes and publications that name a pillar the reader may see. */
+  pillar: PillarRef | null
 }
 
 type ServerFields = 'id' | 'published_at' | 'created_by' | 'updated_by' | 'created_at' | 'updated_at'
@@ -31,11 +43,24 @@ type Fields = Partial<Omit<ContentItem, ServerFields>>
 
 export type ContentInput = Fields & { category_ids?: string[]; tag_ids?: string[] }
 
-export type ContentQuery = Omit<Query<ContentItem>, 'linked' | 'search'> & { category?: string; tag?: string; q?: string }
+export type ContentQuery = Omit<Query<ContentItem>, 'linked' | 'search' | 'details'> & {
+  category?: string
+  tag?: string
+  q?: string
+  /** A pillar's id or address. */
+  pillar?: string
+  /** A publication type (details.kind). */
+  kind?: string
+  /** A library collection (details.collection). */
+  collection?: string
+  /** For visitors: a pillar is only named, or matched, when it is published. */
+  visitor?: boolean
+}
 
 /** Addresses the public site already uses, so a CMS page cannot take them. */
 const RESERVED = new Set([
   'story', 'initiatives', 'updates', 'gallery', 'join', 'unsubscribe', 'admin', 'preview',
+  'about', 'work', 'programmes', 'publications', 'library',
   'api', 'uploads', 'images', 'assets', 'fonts', 'robots', 'sitemap',
 ])
 
@@ -183,13 +208,24 @@ export function createContentService(store: Store, comms: Comms) {
     return new Map(lists.flatMap(({ rows }) => rows).map((person) => [person.user_id, person.full_name]))
   }
 
-  /** Adds categories, tags and the author's name in a few queries, however many rows there are. */
-  async function present(rows: ContentItem[]): Promise<ContentView[]> {
+  /** The pillars these rows name. A visitor only sees published ones. */
+  async function pillarRefs(ids: string[], visitor: boolean): Promise<Map<string, PillarRef>> {
+    const found = new Map<string, PillarRef>()
+    for (const chunk of chunks([...new Set(ids)])) {
+      const { rows } = await store.list('content_items', { where: { id: chunk, type: 'pillar', ...(visitor && { status: 'published' as const }) } })
+      for (const { id, slug, title, details } of rows) found.set(id, { id, slug, title, number: readDetails('pillar', details).number as number })
+    }
+    return found
+  }
+
+  /** Adds categories, tags, the author's name and the pillar in a few queries, however many rows there are. */
+  async function present(rows: ContentItem[], visitor = false): Promise<ContentView[]> {
     const ids = rows.map((row) => row.id)
-    const [toCategories, toTags, names] = await Promise.all([
+    const [toCategories, toTags, names, pillars] = await Promise.all([
       categoryLinks(ids),
       tagLinks(ids),
       authorNames([...new Set(rows.flatMap((row) => row.author_id ?? []))]),
+      pillarRefs(rows.flatMap((row) => row.pillar_id ?? []), visitor),
     ])
     const [categories, tags] = await Promise.all([
       terms('categories', toCategories.map((link) => link.category_id)),
@@ -198,6 +234,9 @@ export function createContentService(store: Store, comms: Comms) {
     const byName = (a: Term, b: Term) => a.name.localeCompare(b.name)
     return rows.map(({ created_by, updated_by, ...item }) => ({
       ...item,
+      details: readDetails(item.type, item.details),
+      pillar_id: item.pillar_id ?? null,
+      pillar: (item.pillar_id && pillars.get(item.pillar_id)) || null,
       categories: toCategories
         .flatMap((link) => (link.content_id === item.id ? (categories.get(link.category_id) ?? []) : []))
         .sort(byName),
@@ -206,29 +245,38 @@ export function createContentService(store: Store, comms: Comms) {
     }))
   }
 
-  const presentOne = async (row: ContentItem): Promise<ContentView> => (await present([row]))[0]!
+  const presentOne = async (row: ContentItem, visitor = false): Promise<ContentView> => (await present([row], visitor))[0]!
 
   async function termId(table: 'categories' | 'tags', slug: string) {
     return (await store.list(table, { where: { slug }, limit: 1 })).rows[0]?.id
   }
 
-  async function list({ category, tag, q, ...query }: ContentQuery): Promise<{ items: ContentView[]; count: number }> {
-    const [category_id, tag_id] = await Promise.all([
+  /** A pillar by its id or its address. */
+  async function pillarId(given: string, visitor: boolean) {
+    const key = /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(given) ? { id: given } : { slug: given }
+    return (await findRow({ ...key, type: 'pillar', ...(visitor && { status: 'published' as const }) }))?.id
+  }
+
+  async function list({ category, tag, q, pillar, kind, collection, visitor = false, ...query }: ContentQuery): Promise<{ items: ContentView[]; count: number }> {
+    const [category_id, tag_id, pillar_id] = await Promise.all([
       category ? termId('categories', category) : undefined,
       tag ? termId('tags', tag) : undefined,
+      pillar ? pillarId(pillar, visitor) : undefined,
     ])
-    if ((category && !category_id) || (tag && !tag_id)) return { items: [], count: 0 }
+    if ((category && !category_id) || (tag && !tag_id) || (pillar && !pillar_id)) return { items: [], count: 0 }
     const { rows, count } = await store.list('content_items', {
       ...query,
+      where: { ...query.where, ...(pillar_id && { pillar_id }) },
+      details: { ...(kind && { kind }), ...(collection && { collection }) },
       linked: { ...(category_id && { category_id }), ...(tag_id && { tag_id }) },
       ...(q && { search: { columns: ['title', 'summary'], text: q } }),
     })
-    return { items: await present(rows), count }
+    return { items: await present(rows, visitor), count }
   }
 
-  async function find(where: Query<ContentItem>['where']): Promise<ContentView | null> {
+  async function find(where: Query<ContentItem>['where'], visitor = false): Promise<ContentView | null> {
     const row = await findRow(where)
-    return row ? presentOne(row) : null
+    return row ? presentOne(row, visitor) : null
   }
 
   async function freeSlug(title: string) {
@@ -249,6 +297,46 @@ export function createContentService(store: Store, comms: Comms) {
     if (tag_ids.some((id) => !tags.has(id))) fields.tag_ids = 'One of these tags no longer exists'
     if (!author) fields.author_id = 'That person no longer has access'
     if (Object.keys(fields).length) throw new HttpError(400, 'Some details need another look.', fields)
+  }
+
+  /**
+   * Fills in and checks the fields that depend on the kind: `details` (laid over what was stored),
+   * the pillar a programme or publication belongs to, and a pillar's place in the list.
+   */
+  async function prepare(before: ContentItem | null, fields: Fields): Promise<Fields> {
+    const type = (fields.type ?? before?.type) as Kind
+    const typeChanged = Boolean(before && fields.type && fields.type !== before.type)
+    const prepared: Fields = { ...fields }
+    if (fields.details !== undefined || !before || typeChanged) {
+      prepared.details = checkDetails(type, fields.details, typeChanged ? {} : before?.details)
+    }
+    const pillar_id = fields.pillar_id !== undefined ? fields.pillar_id : before?.pillar_id ?? null
+    if (pillar_id && !PILLAR_LINKED.includes(type)) {
+      if (fields.pillar_id) throw new HttpError(400, 'Only programmes and publications belong to a pillar.', { pillar_id: 'Leave this empty' })
+      prepared.pillar_id = null
+    } else if (fields.pillar_id) {
+      if (fields.pillar_id === before?.id || !(await findRow({ id: fields.pillar_id, type: 'pillar' }))) {
+        throw new HttpError(400, 'Some details need another look.', { pillar_id: 'Choose one of the pillars' })
+      }
+    }
+    if (before?.type === 'pillar' && typeChanged && (await store.count('content_items', { where: { pillar_id: before.id } }))) {
+      throw new HttpError(400, 'Programmes or publications belong to this pillar. Move them to another pillar first.', { type: 'Keep this a pillar' })
+    }
+    // Pillars are listed by their number, which also orders them wherever sort_order is used.
+    if (type === 'pillar' && prepared.details) prepared.sort_order = prepared.details.number as number
+    return prepared
+  }
+
+  /**
+   * Only one published publication is the flagship. The mark passes over when the next one goes
+   * public, so a draft never leaves the site without one, and an editor cannot take it away.
+   */
+  async function keepOneFlagship(after: ContentItem) {
+    if (after.type !== 'story' || after.status !== 'published' || after.details?.flagship !== true) return
+    const { rows } = await store.list('content_items', { where: { type: 'story', status: 'published' }, details: { flagship: 'true' } })
+    for (const other of rows) {
+      if (other.id !== after.id) await store.update('content_items', { id: other.id }, { details: { ...other.details, flagship: false } })
+    }
   }
 
   const blank = { status: 'draft', image_url: '', image_alt: '', sections: [], scheduled_for: null, published_at: null }
@@ -337,7 +425,7 @@ export function createContentService(store: Store, comms: Comms) {
   async function create({ category_ids, tag_ids, ...fields }: ContentInput & { title: string }, actor: Profile) {
     const slug = fields.slug || (await freeSlug(fields.title))
     const author_id = fields.author_id ?? actor.user_id
-    const values = plan(null, { ...fields, slug, author_id }, actor)
+    const values = plan(null, await prepare(null, { ...fields, slug, author_id }), actor)
     await checkLinks({ category_ids, tag_ids, author_id })
     const row = await store.insert('content_items', { ...values, created_by: actor.user_id }).catch((error) => {
       throw slugTaken(error)
@@ -348,6 +436,7 @@ export function createContentService(store: Store, comms: Comms) {
       await store.remove('content_items', { id: row.id })
       throw error
     }
+    await keepOneFlagship(row)
     await finish(null, row, actor)
     return presentOne(row)
   }
@@ -363,13 +452,14 @@ export function createContentService(store: Store, comms: Comms) {
     for (let attempt = 0; attempt < 5; attempt++) {
       const before = await findRow({ id })
       if (!before) throw gone()
-      const values = plan(before, fields, actor)
+      const values = plan(before, await prepare(before, fields), actor)
       if (expected && !sameTime(expected, before.updated_at)) throw stale()
       const after = await store.update('content_items', { id, updated_at: before.updated_at }, values).catch((error) => {
         throw slugTaken(error)
       })
       if (!after) continue
       await saveLinks(id, { category_ids, tag_ids })
+      await keepOneFlagship(after)
       await finish(before, after, actor)
       return after
     }
@@ -433,6 +523,7 @@ export function createContentService(store: Store, comms: Comms) {
       )
       if (!after) continue
       published += 1
+      await keepOneFlagship(after)
       await finish(before, after, null)
     }
     return published

@@ -23,6 +23,16 @@ export function createRouter(context: Context): Router {
   const guard = createAuthMiddleware(context.store, context.auth)
   const limits = createLimits()
 
+  /**
+   * Every answer is worked out afresh, so none may be kept by a browser, a proxy or the host's edge.
+   * Without this, a reload straight after saving in the CMS could be answered from a stored copy and
+   * show the old wording (the settings caching bug in the fix brief).
+   */
+  router.use((_req, res, next) => {
+    res.set('Cache-Control', 'no-store')
+    next()
+  })
+
   router.get('/health', (_req, res) => {
     res.json({ status: 'ok', uptime: Math.round(process.uptime()) })
   })

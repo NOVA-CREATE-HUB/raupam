@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
+import { AdminLoading } from './shell/AdminLoading'
 import DashboardPage from './shell/DashboardPage'
 import ForgotPage from './shell/ForgotPage'
 import LoginPage from './shell/LoginPage'
@@ -21,7 +22,7 @@ const TeamPage = lazy(() => import('./settings/TeamPage'))
 export default function AdminApp() {
   return (
     <div className="cms min-h-dvh bg-bg text-ink">
-      <Suspense fallback={<div className="min-h-dvh" aria-busy="true" />}>
+      <Suspense fallback={<AdminLoading />}>
         <Routes>
           <Route path="login" element={<LoginPage />} />
           <Route path="forgot" element={<ForgotPage />} />

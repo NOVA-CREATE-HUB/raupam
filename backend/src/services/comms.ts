@@ -149,6 +149,11 @@ export function createComms(store: Store, email: SendEmail, sms: SendSms) {
       }
     }
 
+  /** Somebody who told a join form they are under 18. They get replies, never marketing. */
+  async function isMinor(where: { email: string } | { phone: string }): Promise<boolean> {
+    return (await store.count('submissions', { where, details: { under_18: 'true' } })) > 0
+  }
+
   async function subscriberFor(address: string): Promise<Subscriber | undefined> {
     return (await store.list('subscribers', { where: { email: address }, limit: 1 })).rows[0]
   }
@@ -167,7 +172,7 @@ export function createComms(store: Store, email: SendEmail, sms: SendSms) {
     await inTurn(subscribers.filter(isWaiting).map((row) => row.email), async (address) => {
       // Looked up again because someone may unsubscribe while a long list is being worked through.
       const subscriber = await subscriberFor(address)
-      if (subscriber?.status !== 'subscribed') return { status: 'skipped' }
+      if (subscriber?.status !== 'subscribed' || (await isMinor({ email: address }))) return { status: 'skipped' }
       const link = templates.unsubscribeUrl(subscriber.unsubscribe_token)
       return deliverEmail(address, templates.announcement(voice, item, url, link), { event: ANNOUNCEMENT, key: announcementKey(item) }, link)
     })
@@ -299,6 +304,8 @@ export function createComms(store: Store, email: SendEmail, sms: SendSms) {
       return inTurn(recipients, async (address) => {
         const subscriber = await subscriberFor(address)
         if (subscriber?.status === 'unsubscribed' && !(await isReply(address))) return { status: 'skipped' }
+        // A message to many people is never sent to somebody under 18. A reply to one person is.
+        if (recipients.length > 1 && (await isMinor({ email: address }))) return { status: 'skipped' }
         const link = subscriber?.status === 'subscribed' ? templates.unsubscribeUrl(subscriber.unsubscribe_token) : undefined
         return deliverEmail(address, templates.staffMessage(voice, subject, message, link), { event: 'manual', key, actor }, link)
       })
@@ -313,7 +320,8 @@ export function createComms(store: Store, email: SendEmail, sms: SendSms) {
           order: [{ column: 'created_at', ascending: false }],
           limit: 1,
         })
-        if (!rows[0] || rows[0].sms_consent) allowed.push(phone)
+        const minor = recipients.length > 1 && (await isMinor({ phone }))
+        if ((!rows[0] || rows[0].sms_consent) && !minor) allowed.push(phone)
       }
       const subject = recipients.length > 1 ? 'Text to several people' : 'Text to one person'
       const tally = await deliverSms(allowed, message, { subject, event: 'manual', key, actor })

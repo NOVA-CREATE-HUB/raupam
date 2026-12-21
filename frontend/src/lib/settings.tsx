@@ -27,7 +27,26 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   if (value) return <Context value={value}>{children}</Context>
   if (error) return <Unreachable error={error} retry={reload} />
-  return <div className="min-h-dvh" aria-busy="true" />
+  return <FirstLoad />
+}
+
+/** The outline of a page while the settings arrive, which on a sleeping host can take a while. */
+function FirstLoad() {
+  return (
+    <div role="status" aria-label="Loading" className="min-h-dvh">
+      <div aria-hidden="true" className="animate-pulse">
+        <div className="frame flex h-18 items-center gap-4 border-b">
+          <div className="size-11 bg-line/70" />
+          <div className="h-4 w-28 bg-line/70" />
+          <div className="ml-auto h-11 w-24 bg-line/70" />
+        </div>
+        <div className="frame pt-10">
+          <div className="mx-auto h-16 max-w-3xl bg-line/70 md:h-24" />
+          <div className="mx-auto mt-10 aspect-[3/2] max-w-5xl bg-line/50" />
+        </div>
+      </div>
+    </div>
+  )
 }
 
 function Unreachable({ error, retry }: { error: ApiError; retry: () => void }) {

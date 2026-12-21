@@ -62,15 +62,15 @@ describe('in production', () => {
 
   it('gives search engines the real address, whatever Host is sent', async () => {
     const headers = { host: 'evil.example', 'x-forwarded-host': 'evil.example' }
-    for (const path of ['/robots.txt', '/sitemap.xml', '/story']) {
+    for (const path of ['/robots.txt', '/sitemap.xml', '/about']) {
       const { text } = await send('GET', path, headers)
       assert.doesNotMatch(text, /evil/, path)
-      if (path !== '/story') assert.match(text, /https:\/\/site\.test\//)
+      if (path !== '/about') assert.match(text, /https:\/\/site\.test\//)
     }
   })
 
   it('keeps messages and personal details out of the log', async () => {
-    const body = { full_name: 'Ama Mensah', email: 'ama@v.test', phone: '0241234567', category: 'Volunteer', message: 'PRIVATE words', sms_consent: true }
+    const body = { full_name: 'Ama Mensah', email: 'ama@v.test', phone: '0241234567', pathway: 'fund', country: 'Ghana', interests: ['venture_studio'], consent: true, message: 'PRIVATE words', sms_consent: true }
     const headers = { 'content-type': 'application/json' }
     assert.equal((await send('POST', '/api/submissions', headers, JSON.stringify(body))).status, 201)
     assert.equal((await send('POST', '/api/newsletter?email=ama@v.test', headers, JSON.stringify({ email: 'ama@v.test', consent: true }))).status, 200)

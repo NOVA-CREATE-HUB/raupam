@@ -32,3 +32,15 @@ export async function chooseAction(page: Page, name: string) {
 
 /** The short notes that appear after an action. */
 export const toast = (page: Page, text: string | RegExp) => page.locator('[aria-live=polite]').getByText(text)
+
+/** Opens one section of the settings. */
+export async function openSettings(page: Page, section: string) {
+  await page.goto(`/admin/settings?section=${section}`)
+  await expect(page.getByRole('heading', { level: 2 })).toBeVisible()
+}
+
+/** Saves the open section and waits until the CMS says so. */
+export async function saveSettings(page: Page, name: string) {
+  await page.getByRole('button', { name: `Save ${name}`, exact: true }).click()
+  await expect(page.getByText('Saved. The site shows it now.').or(page.getByText('Saved.', { exact: true })).filter({ visible: true })).toBeVisible()
+}

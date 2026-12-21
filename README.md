@@ -1,10 +1,12 @@
 # RAU-PAM website and CMS
 
-This is the website of the Real African Union, the Pan-African Mandate (RAU-PAM), with a content management system (CMS) for the people who run it. Visitors can read the story, initiatives, updates and gallery, send a message, and sign up for news by email.
+This is the website of the Real African Union – The Pan-African Mandate (RAU-PAM), with a content management system (CMS) for the people who run it. Visitors can read about the mandate and its 12 pillars, browse programmes, publications and the Library, apply through one of four join pathways, and sign up for news by email.
 
 Staff run the site from the CMS at `/admin`, without touching code. Administrators can change the content, the wording of every page, the colours and fonts, the pictures, the menus, the order of the home page sections, and which effects and features are switched on. The [CMS guide](docs/CMS-GUIDE.md#changing-anything-on-the-site) lists where each of these is changed, and the few things that cannot be.
 
-The initiatives and updates supplied with the project are samples. They are marked "Sample" on the site and make no claims about RAU-PAM's real work.
+The programmes and publications supplied with the project are samples. They are marked "Sample" on the site and make no claims about RAU-PAM's real work. The pillars, engines, training modules and rituals follow the mandate document supplied by the owner. The leaders' names show "To be confirmed" until they are supplied.
+
+The lettering in the supplied mural reads "African Union", the name of another organisation. It is awaiting the owner's decision: see [assets](docs/ASSETS.md#artwork).
 
 ## Quick start
 
@@ -64,6 +66,8 @@ The service role key can read and change everything. Keep it in `backend/.env` o
 
 Before you put the site online, follow the whole [deployment guide](docs/DEPLOYMENT.md). It also covers sign-up settings, password length, password resets, email and SMS.
 
+A project that was online before the mandate content was added also needs a script, once. See [updating](docs/DEPLOYMENT.md#13-updates-and-backups).
+
 ## Tests
 
 | Command | What it checks |
@@ -74,7 +78,9 @@ Before you put the site online, follow the whole [deployment guide](docs/DEPLOYM
 
 To run one part: `npm run test:e2e -- --project=cms`.
 
-The browser tests build the site, then start their own servers on ports 4130 and 5230 with a temporary database. They do not read `backend/.env`. None of the tests use a Supabase project or send real email or SMS.
+The browser tests build the site, then start their own servers on ports 4130 and 5230 with a temporary database. To finish sooner, run two halves side by side: `npm run test:e2e -- --project=layout` in one terminal, and `E2E_RUN=1 npm run test:e2e -- --project=site --project=a11y --project=cms` in another. They do not read `backend/.env`. None of the tests use a Supabase project or send real email or SMS.
+
+The GitHub workflow in `.github/workflows/deploy.yml` is set up to run all of these on every push to `main` and to ask Render to deploy only when they pass. See [the deployment guide](docs/DEPLOYMENT.md#test-then-deploy).
 
 ## Pictures
 
@@ -92,9 +98,9 @@ backend/
   src/controllers   Reads each request and sends each answer
   src/services      Publishing rules, email, SMS, uploads, sign-in, scheduler
   src/store         One data interface with two versions: local database and Supabase
-  src/shared        The site's original wording and colour checks, used by the site and the server
+  src/shared        The kinds of content, original wording and colour checks, used by the site and the server
   src/site.ts       Serves the built site with titles and share details for each page
-  scripts           create-admin and seed
+  scripts           create-admin, seed and mandate (updates an older database)
   test              API tests
 frontend/
   src/site          Public pages
@@ -110,6 +116,7 @@ supabase/
   schema.sql        The migrations in one file, made by npm run db:schema
   config.jsonc      Settings for the Supabase CLI
 e2e/                Browser tests
+.github/workflows/  Tests every push to main, then asks Render to deploy
 docs/               The documents below
 ```
 

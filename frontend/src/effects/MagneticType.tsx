@@ -54,13 +54,15 @@ export function MagneticType({ text, className }: { text: string; className?: st
       const dt = Math.min((time - last) / 1000, 1 / 30)
       last = time
       const box = root.getBoundingClientRect()
+      // The footer draws the line smaller than it is laid out.
+      const drawn = box.width / root.offsetWidth || 1
       let moving = false
       for (const letter of letters) {
         const { now, speed, element } = letter
         let goal: [number, number, number] = [0, 0, 0]
         if (pointer) {
-          const dx = (pointer.x - box.left - letter.x) / size
-          const dy = (pointer.y - box.top - letter.y) / size
+          const dx = ((pointer.x - box.left) / drawn - letter.x) / size
+          const dy = ((pointer.y - box.top) / drawn - letter.y) / size
           const distance = Math.hypot(dx, dy)
           if (distance < REACH) {
             const pull = (1 - (distance / REACH) ** 2) ** 2

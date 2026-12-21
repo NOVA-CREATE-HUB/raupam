@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { PATHWAYS } from '../../../../backend/src/shared/kinds'
 import type { AdminSettings, Feature, HomePart, ThemeColour } from '../../lib/types'
 import type { FormKey } from './SectionForm'
 import { LOGO_COLOURS } from './themeDefaults'
@@ -10,8 +11,11 @@ const link = text(500).refine((value) => /^(\/(?!\/)|#|https:\/\/|mailto:|tel:)/
 const file = text(1000).refine((value) => value === '' || /^(\/(?!\/)|https:\/\/)/.test(value), 'Choose from the library or use a full https:// address')
 const email = z.string().trim().pipe(z.email('Enter an address like name@example.com'))
 
-export const HOME_PARTS = ['emblem', 'divided', 'story', 'initiatives', 'updates', 'gallery', 'join'] as const satisfies HomePart[]
-const FEATURES = ['motion', 'compare', 'exploded', 'gravity', 'split_flap', 'liquid', 'magnetic', 'particles', 'spotlight', 'reveal', 'join_form', 'newsletter', 'theme_switch'] as const satisfies Feature[]
+export const HOME_PARTS = ['counts', 'engines', 'pillars', 'rhythm', 'publications', 'symbol', 'join'] as const satisfies HomePart[]
+const FEATURES = ['motion', 'compare', 'exploded', 'gravity', 'split_flap', 'liquid', 'magnetic', 'footer', 'particles', 'spotlight', 'reveal', 'join_form', 'newsletter', 'theme_switch'] as const satisfies Feature[]
+
+/** A list of one-line entries, none of them empty. */
+const lines = (max: number, each: number, one: string) => z.array(required(each, `Fill in this ${one}, or remove it`)).max(max, `Keep this list to ${max}`)
 
 /** One rule for many fields. */
 const each = <K extends string, T extends z.ZodType>(names: readonly K[], rule: T) => Object.fromEntries(names.map((name) => [name, rule])) as Record<K, T>
@@ -31,6 +35,7 @@ export const schemas: { [K in FormKey]: z.ZodType<AdminSettings[K], AdminSetting
     full_name: required(120, 'Add the full name'),
     strapline: text(160),
     tagline: text(160),
+    motto: text(300),
     logo_url: file,
     favicon_url: file,
     default_theme: z.enum(['system', 'light', 'dark']),
@@ -55,17 +60,31 @@ export const schemas: { [K in FormKey]: z.ZodType<AdminSettings[K], AdminSetting
   }),
   pictures: z.object({
     sketch_url: file,
-    ...each(['portrait_url', 'story_left_url', 'story_right_url', 'story_hands_url', 'lamp_url'], file),
-    ...each(['portrait_alt', 'story_left_alt', 'story_right_alt', 'story_hands_alt', 'lamp_alt'], text(300)),
+    ...each(['portrait_url', 'lamp_url', 'join_chapter_url', 'join_academy_url', 'join_fund_url', 'join_policy_url'], file),
+    ...each(['portrait_alt', 'lamp_alt', 'join_chapter_alt', 'join_academy_alt', 'join_fund_alt', 'join_policy_alt'], text(300)),
+    ...each(['join_chapter_credit', 'join_academy_credit', 'join_fund_credit', 'join_policy_credit'], text(200)),
   }).superRefine((pictures, ctx) => {
-    for (const place of ['portrait', 'story_left', 'story_right', 'story_hands', 'lamp'] as const) described(`${place}_url`, `${place}_alt`)(pictures, ctx)
+    for (const place of ['portrait', 'lamp', 'join_chapter', 'join_academy', 'join_fund', 'join_policy'] as const) described(`${place}_url`, `${place}_alt`)(pictures, ctx)
   }),
   story: z.object({
     heading: required(160, 'Add a heading'),
-    body: text(8000),
-    mission: text(2000),
-    vision: text(2000),
-    leadership: z.array(z.object({ name: required(120, 'Add their name'), role: text(120), bio: text(1000), image_url: file })).max(30),
+    intro: text(4000),
+    roles: lines(8, 300, 'role'),
+    shift: z.array(z.object({ from: required(120, 'Say what changes'), to: required(120, 'Say what it becomes') })).max(8),
+    structure: z
+      .array(z.object({ name: required(120, 'Name the layer'), role: text(300), horizon: text(60), organs: lines(12, 160, 'organ') }))
+      .max(6),
+    pipeline: z.array(z.object({ name: required(120, 'Name the stage'), ages: text(60), body: text(1000) })).max(8),
+    supports: lines(8, 300, 'mechanism'),
+    safeguards: lines(12, 300, 'safeguard'),
+    leadership: z.array(z.object({ name: required(120, 'Add their name, or “To be confirmed”'), role: text(120), team: text(120), bio: text(1000), image_url: file })).max(40),
+  }),
+  symbol: z.object({ heading: required(160, 'Add a heading'), body: text(4000) }),
+  rhythm: z.object({
+    heading: required(160, 'Add a heading'),
+    intro: text(600),
+    current: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
+    quarters: z.array(z.object({ label: required(20, 'Name the quarter, such as Q1'), title: required(120, 'Add a title'), body: text(600) })).length(4, 'Keep all four quarters'),
   }),
   navigation: z.object({
     items: z.array(z.object({ label: required(40, 'Name the link'), href: link })).min(1, 'Keep at least one link').max(8),
@@ -75,15 +94,14 @@ export const schemas: { [K in FormKey]: z.ZodType<AdminSettings[K], AdminSetting
   join: z.object({
     heading: required(120, 'Add a heading'),
     intro: text(600),
-    categories: z
-      .array(required(60, 'Name this choice'))
-      .min(1, 'Keep at least one choice')
-      .max(8)
-      .superRefine((names, ctx) => {
-        names.forEach((name, i) => {
-          if (name && names.indexOf(name) !== i) ctx.addIssue({ code: 'custom', path: [i], message: 'This choice is already in the list' })
-        })
-      }),
+    pathways: z.object(
+      Object.fromEntries(PATHWAYS.map((key) => [key, z.object({ label: required(80, 'Name this pathway'), description: text(400) })])) as Record<
+        (typeof PATHWAYS)[number],
+        z.ZodObject<{ label: z.ZodString; description: z.ZodString }>
+      >,
+    ),
+    fund_notice: required(400, 'Keep this notice: it says no money is collected on this site'),
+    chapters_empty: required(200, 'Say what shows when no chapter is listed'),
   }),
   contact: z.object({ email: z.union([z.literal(''), email], 'Enter an address like name@example.com'), phone: text(30), address: text(300) }),
   social: z.object({

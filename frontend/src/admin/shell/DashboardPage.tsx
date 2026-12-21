@@ -31,7 +31,7 @@ function nowCards(stats: Stats, admin: boolean, own: { drafts?: number; pending?
     {
       label: 'Published',
       value: content.published,
-      note: content.scheduled ? `${content.scheduled} more scheduled to go live` : 'Live on the site now',
+      note: content.scheduled ? `${content.scheduled} more scheduled` : 'Live on the site now',
       to: '/admin/content?status=published',
     },
     {
@@ -43,7 +43,7 @@ function nowCards(stats: Stats, admin: boolean, own: { drafts?: number; pending?
     {
       label: stats.media === 1 ? 'Media file' : 'Media files',
       value: stats.media,
-      note: 'Pictures and documents in the library',
+      note: 'Pictures and documents',
       to: '/admin/media',
     },
   ]
@@ -51,7 +51,7 @@ function nowCards(stats: Stats, admin: boolean, own: { drafts?: number; pending?
     cards.unshift({
       label: 'In review',
       value: content.pending,
-      note: content.pending ? `${ofThem(own.pending, content.pending)}. An administrator publishes them.` : 'Nothing is waiting to be published',
+      note: content.pending ? ofThem(own.pending, content.pending) || 'An administrator publishes them' : 'Nothing waiting',
       to: '/admin/content?status=pending',
     })
     return cards
@@ -60,14 +60,14 @@ function nowCards(stats: Stats, admin: boolean, own: { drafts?: number; pending?
     {
       label: stats.unread_messages === 1 ? 'Unread message' : 'Unread messages',
       value: stats.unread_messages,
-      note: stats.unread_messages ? 'Sent through the site and not yet opened' : 'Every message has been read',
+      note: stats.unread_messages ? 'Not opened yet' : 'All read',
       to: '/admin/messages?status=new',
       waiting: stats.unread_messages > 0,
     },
     {
       label: 'Waiting for approval',
       value: content.pending,
-      note: content.pending ? 'Sent for review and ready for you to publish' : 'Nothing needs approval',
+      note: content.pending ? 'Ready for you to publish' : 'Nothing needs approval',
       to: '/admin/content?status=pending',
       waiting: content.pending > 0,
     },
@@ -75,7 +75,7 @@ function nowCards(stats: Stats, admin: boolean, own: { drafts?: number; pending?
     {
       label: stats.subscribers === 1 ? 'Subscriber' : 'Subscribers',
       value: stats.subscribers,
-      note: 'Signed up for news by email',
+      note: 'On the email list',
       to: '/admin/subscribers',
     },
   ]
@@ -84,17 +84,17 @@ function nowCards(stats: Stats, admin: boolean, own: { drafts?: number; pending?
 /** What happened in the chosen period. Editors see the totals but not the screens behind them. */
 function periodCards({ period }: Stats, admin: boolean): KpiProps[] {
   const cards: KpiProps[] = [
-    { label: 'Newly published', value: period.published, note: `Went live in the last ${period.days} days` },
+    { label: 'Newly published', value: period.published, note: 'Went live in this period' },
     {
       label: 'Messages received',
       value: period.submissions,
-      note: period.submissions ? 'From the forms on the site' : 'No one has written in this period',
+      note: period.submissions ? 'From the forms on the site' : 'No one wrote in',
       to: admin ? '/admin/messages' : undefined,
     },
     {
       label: 'New subscribers',
       value: period.new_subscribers,
-      note: period.new_subscribers ? 'Joined the email list' : 'No one joined in this period',
+      note: period.new_subscribers ? 'Joined the email list' : 'No one joined',
       to: admin ? '/admin/subscribers' : undefined,
     },
   ]
@@ -106,11 +106,11 @@ function periodCards({ period }: Stats, admin: boolean): KpiProps[] {
   const failed = email.failed + sms.failed
   const total = sent + simulated + failed
   const note = !total
-    ? 'Nothing was sent in this period'
+    ? 'Nothing sent'
     : failed
       ? `${failed} failed. The log says why.`
       : simulated
-        ? `${simulated === total ? 'All' : simulated} simulated: no provider is connected`
+        ? `${simulated === total ? 'All' : simulated} simulated: no provider yet`
         : `${email.sent} by email, ${sms.sent} by SMS`
   return [
     ...cards,
@@ -215,10 +215,10 @@ export default function DashboardPage() {
         <div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto">
           <ButtonLink to="/admin/content/new?type=story" className="col-span-2">
             <Plus size={17} strokeWidth={2} aria-hidden="true" />
-            Write an update
+            Write a publication
           </ButtonLink>
           <ButtonLink to="/admin/content/new?type=initiative" variant="outline">
-            New initiative
+            New programme
           </ButtonLink>
           <ButtonLink to="/admin/media" variant="outline">
             Upload media
@@ -227,7 +227,7 @@ export default function DashboardPage() {
       </header>
 
       {error && !stats ? (
-        <Panel>
+        <Panel className="rounded-xl! border">
           <ErrorState error={error} retry={reload} />
         </Panel>
       ) : !stats ? (
@@ -250,7 +250,7 @@ export default function DashboardPage() {
             )}
             <div className={`transition-opacity ${data ? '' : 'opacity-60'}`}>
               <KpiGrid label={`The last ${stats.period.days} days`} cards={periodCards(stats, admin)} />
-              <Panel className="mt-5">
+              <Panel className="mt-4 rounded-xl! border">
                 <Trends daily={stats.period.daily} />
               </Panel>
             </div>
@@ -266,7 +266,7 @@ export default function DashboardPage() {
               All content
             </Link>
           </div>
-          <Panel className="py-2! md:py-3!">
+          <Panel className="rounded-xl! border py-2! md:py-3!">
             <RecentContent />
           </Panel>
         </section>

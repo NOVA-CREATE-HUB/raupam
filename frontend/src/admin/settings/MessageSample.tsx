@@ -1,4 +1,5 @@
 import { fill } from '../../../../backend/src/shared/fill'
+import { PATHWAYS } from '../../../../backend/src/shared/kinds'
 import { type MessageKey, MESSAGE_GROUPS } from '../../../../backend/src/shared/words'
 import { useSettings } from '../../lib/settings'
 
@@ -7,7 +8,7 @@ export type MessageGroup = keyof typeof MESSAGE_GROUPS
 /** Stand-ins for what is only known when a message goes out. */
 export function useExamples(): Record<string, string> {
   const { brand, join } = useSettings().settings
-  return { name: 'Ama', site: brand.name, category: join.categories[0] ?? '', title: 'A title', url: `${location.origin}/updates/a-title` }
+  return { name: 'Ama', site: brand.name, category: join.pathways[PATHWAYS[0]].label, title: 'A title', url: `${location.origin}/publications/a-title` }
 }
 
 interface Email {

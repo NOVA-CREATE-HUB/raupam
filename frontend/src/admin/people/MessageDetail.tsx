@@ -6,6 +6,7 @@ import { useToast } from '../../lib/toast'
 import type { Submission, SubmissionStatus } from '../../lib/types'
 import { ConfirmDialog, StatusBadge } from '../ui'
 import type { Draft } from './outgoing'
+import { isMinor, PathwayDetailsBlock, PathwayTag, pathwayOf, usePathwayNames } from './pathway'
 import { Reply } from './Reply'
 
 interface MessageDetailProps {
@@ -24,7 +25,9 @@ export function MessageDetail({ message, drafts, setStatus, onClose, onGone }: M
   const toast = useToast()
   const heading = useRef<HTMLHeadingElement>(null)
   const [deleting, setDeleting] = useState(false)
-  const { id, full_name, email, phone, category, status } = message
+  const { id, full_name, email, phone, status } = message
+  const pathway = pathwayOf(message)
+  const names = usePathwayNames()
 
   // On a phone the list is replaced by this view, so the reading position has to move with it.
   useEffect(() => {
@@ -95,9 +98,13 @@ export function MessageDetail({ message, drafts, setStatus, onClose, onGone }: M
         </h2>
         <StatusBadge status={status} />
       </div>
-      <p className="mt-1 text-sm text-muted">
-        {category}, {formatDateTime(message.created_at)}
-      </p>
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+        <PathwayTag message={message} />
+        <span>{formatDateTime(message.created_at)}</span>
+      </div>
+      {pathway && <p className="mt-1 text-sm text-muted">{names[pathway].full}</p>}
+
+      <PathwayDetailsBlock message={message} />
 
       <p className="mt-6 max-w-[68ch] break-words whitespace-pre-wrap">{message.message}</p>
 
@@ -119,7 +126,7 @@ export function MessageDetail({ message, drafts, setStatus, onClose, onGone }: M
           )}
         </dd>
         <dt className="text-muted">SMS consent</dt>
-        <dd>{message.sms_consent ? 'Yes, they agreed to texts' : 'No'}</dd>
+        <dd>{message.sms_consent ? 'Yes, they agreed to texts' : isMinor(message) ? 'No (under 18: not offered)' : 'No'}</dd>
         <dt className="text-muted">Thank-you note</dt>
         <dd>
           Email {message.email_sent ? 'sent' : 'not sent'}

@@ -45,7 +45,7 @@ test.describe('media', () => {
     const id = new URL(page.url()).pathname.split('/').pop()
 
     const visitor = await openAs(null)
-    await visit(visitor, `/updates/${title.toLowerCase().replaceAll(' ', '-')}`)
+    await visit(visitor, `/publications/${title.toLowerCase().replaceAll(' ', '-')}`)
     const picture = visitor.getByRole('img', { name: alt })
     await expect(picture).toBeVisible()
     await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(240)

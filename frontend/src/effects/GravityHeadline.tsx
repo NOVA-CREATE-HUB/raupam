@@ -1,6 +1,6 @@
 import { useStill } from '../lib/motion'
 import { useEffect, useRef, useState } from 'react'
-import { useSettings } from '../lib/settings'
+import { useSettings, useWords } from '../lib/settings'
 import type { createScene } from './GravityHeadlineScene'
 import { fontReady, kernLetters, Letters } from './MagneticTypeLetters'
 
@@ -19,6 +19,7 @@ export function GravityHeadline({ fallen, risen, as: Tag = 'h2', className }: Pr
   const [done, setDone] = useState(false)
   const { features } = useSettings().settings
   const reduced = useStill()
+  const words = useWords()
   const still = reduced || !features.gravity
 
   useEffect(() => {
@@ -107,7 +108,7 @@ export function GravityHeadline({ fallen, risen, as: Tag = 'h2', className }: Pr
         onClick={() => scene.current?.replay()}
         className={`mt-1 inline-flex min-h-11 items-center text-sm underline decoration-accent decoration-1 underline-offset-8 transition-[text-decoration-thickness] duration-300 hover:decoration-2 ${done ? '' : 'invisible'}`}
       >
-        Play again
+        {words('missing.replay')}
       </button>
     </div>
   )

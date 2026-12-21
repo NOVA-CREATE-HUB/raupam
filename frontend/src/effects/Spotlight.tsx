@@ -1,7 +1,7 @@
 import { useInView } from 'framer-motion'
 import { useStill } from '../lib/motion'
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
-import { useSettings } from '../lib/settings'
+import { useSettings, useWords } from '../lib/settings'
 
 interface Props {
   image: string
@@ -50,6 +50,7 @@ const Lit = ({ image, alt, srcSet, sizes, width = 1600, height = 1097 }: Picture
 
 function Lamp({ image, alt, srcSet, sizes, width = 1600, height = 1097 }: Picture) {
   const reduced = useStill()
+  const words = useWords()
   const hint = useId()
   const room = useRef<HTMLDivElement>(null)
   const lit = useRef<HTMLImageElement>(null)
@@ -144,7 +145,7 @@ function Lamp({ image, alt, srcSet, sizes, width = 1600, height = 1097 }: Pictur
       <div
         ref={room}
         role="group"
-        aria-label="A lamp over the artwork"
+        aria-label={words('about.lamp_label')}
         aria-describedby={hint}
         tabIndex={0}
         style={shape}
@@ -160,11 +161,11 @@ function Lamp({ image, alt, srcSet, sizes, width = 1600, height = 1097 }: Pictur
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-1 px-[clamp(1.25rem,4.5vw,5rem)] py-4 lg:px-8">
         <p id={hint} className="text-sm text-muted">
-          <span className="pointer-coarse:hidden">Move the lamp with your pointer or the arrow keys.</span>
-          <span className="hidden pointer-coarse:inline">Move the lamp with your finger.</span>
+          <span className="pointer-coarse:hidden">{words('about.lamp_hint')}</span>
+          <span className="hidden pointer-coarse:inline">{words('about.lamp_hint_touch')}</span>
         </p>
         <button type="button" onClick={() => setLightsOn(!lightsOn)} className="group min-h-11 text-sm font-semibold">
-          <span className="border-b border-accent pb-1">{lightsOn ? 'Lights off' : 'Lights on'}</span>
+          <span className="border-b border-accent pb-1">{words(lightsOn ? 'about.lamp_off' : 'about.lamp_on')}</span>
         </button>
       </div>
     </div>

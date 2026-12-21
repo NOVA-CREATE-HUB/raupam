@@ -9,11 +9,12 @@ import { SharePreview } from './SharePreview'
 
 /** The fixed pages. Items made in the CMS carry their own search title and description. */
 const PAGES: Record<string, string> = {
-  '/story': 'Story',
-  '/initiatives': 'Initiatives',
-  '/updates': 'Updates',
-  '/gallery': 'Gallery',
-  '/join': 'Join and contact',
+  '/about': 'About',
+  '/work': 'Our work',
+  '/programmes': 'Programmes',
+  '/publications': 'Publications',
+  '/library': 'Library',
+  '/join': 'Join',
 }
 
 export function SeoFields({ form }: { form: FormOf<'seo'> }) {
@@ -40,7 +41,7 @@ export function SeoFields({ form }: { form: FormOf<'seo'> }) {
         <SharePreview title={title} description={description} image={image_url} path="/" />
       </div>
 
-      <Group title="Single pages" hint="Give a page its own title and description. Updates, initiatives and other items have these in their own editor.">
+      <Group title="Single pages" hint="Give a page its own title and description. Your own pages (such as the Constitution), programmes, publications, pillars and library items have these in their own editor.">
         <ul className="flex flex-col gap-8">
           {fields.map((field, i) => {
             const page = pages[i] ?? field
@@ -81,7 +82,7 @@ const TO_VISITORS: [Toggle, string, string][] = [
   ['confirm_submission_email', 'Thank-you email', 'Sent to each person who writes through the site.'],
   ['confirm_submission_sms', 'Thank-you SMS', 'Only to people who agreed to texts and gave a Ghanaian number.'],
   ['welcome_subscriber_email', 'Welcome email', 'Sent to each new subscriber.'],
-  ['email_subscribers_on_publish', 'Email subscribers about new items', 'Goes to every subscriber when an update or initiative is published. Sample items are left out.'],
+  ['email_subscribers_on_publish', 'Email subscribers about new items', 'Goes to every subscriber when a publication or programme is published. Sample items are left out.'],
 ]
 const TO_STAFF: [Toggle, string][] = [
   ['alert_submission_email', 'Email when a message arrives'],

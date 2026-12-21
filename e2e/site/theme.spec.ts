@@ -19,7 +19,7 @@ for (const system of ['light', 'dark'] as const) {
       // Set before React starts, so the page never flashes the wrong theme.
       await page.waitForFunction(() => document.body)
       expect(await isDark()).toBe(other === 'dark')
-      await visit(page, '/gallery')
+      await visit(page, '/library?tab=mural')
       expect(await isDark()).toBe(other === 'dark')
       await expect(page.getByRole('button', { name: `Switch to ${system} theme` })).toBeVisible()
 

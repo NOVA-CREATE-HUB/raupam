@@ -26,6 +26,9 @@ import { SettingsPanel } from './SettingsPanel'
 import { useGoingLive, wentLive } from './useGoingLive'
 import { useUnsavedGuard } from './useUnsavedGuard'
 import { blankValues, changedKeys, formField, schema, toPayload, toValues, type Values } from './values'
+import { DetailsFields } from './DetailsFields'
+import { SETUP } from '../kinds'
+import { setEditingKind } from '../../shell/navigation'
 
 interface Change {
   status?: ContentStatus
@@ -87,6 +90,15 @@ export function Editor({ type, loaded, onCreated }: Props) {
   })
   const { register, control, reset, getValues, setValue, setError, formState } = form
   const { errors, isDirty } = formState
+
+  const kind = form.watch('type')
+  useEffect(() => {
+    setEditingKind(kind)
+    return () => setEditingKind(undefined)
+  }, [kind])
+  const setup = SETUP[kind]
+  /** Kinds whose own fields come before the body, which then gets a heading of its own. */
+  const hasBlock = ['pillar', 'engine', 'decade', 'module', 'chapter', 'canon'].includes(kind)
 
   const editable = canEdit(staff, item?.status ?? 'draft')
   const dirty = isDirty && editable
@@ -246,7 +258,7 @@ export function Editor({ type, loaded, onCreated }: Props) {
   }
 
   const status = item?.status
-  const name = TYPE_NAMES[getValues('type')].one.toLowerCase()
+  const name = TYPE_NAMES[kind].one.toLowerCase()
 
   /** The one action most likely to come next. */
   const primary: { label: string; change: Change } = !admin
@@ -282,9 +294,9 @@ export function Editor({ type, loaded, onCreated }: Props) {
         {item && `: ${item.title}`}
       </h1>
 
-      <Link to="/admin/content" className="-mt-3 mb-1 inline-flex min-h-11 items-center gap-2 text-sm text-muted hover:text-ink">
+      <Link to={`/admin/content?type=${kind}`} className="-mt-3 mb-1 inline-flex min-h-11 items-center gap-2 text-sm text-muted hover:text-ink">
         <ArrowLeft size={16} aria-hidden />
-        Content
+        {TYPE_NAMES[kind].many}
       </Link>
 
       <div className="sticky top-16 z-20 -mx-4 mb-5 flex h-22 flex-col justify-center gap-x-4 gap-y-2 bg-bg px-4 sm:h-16 sm:flex-row sm:items-center md:-mx-8 md:px-8">
@@ -355,20 +367,49 @@ export function Editor({ type, loaded, onCreated }: Props) {
               </p>
             )}
             <div className="mt-6">
-              <Textarea label="Summary" dir="auto" rows={2} className="field-sizing-content" hint="One or two sentences, shown in lists and when the link is shared" error={errors.summary?.message} {...register('summary')} />
-            </div>
-            <div className="mt-7">
-              <Controller
-                control={control}
-                name="body"
-                render={({ field }) => <RichText label="Body" value={field.value} onChange={field.onChange} error={errors.body?.message} disabled={!editable} placeholder="Start writing here" />}
+              <Textarea
+                label={setup.summary.label}
+                dir="auto"
+                rows={2}
+                className="field-sizing-content"
+                hint={setup.summary.hint}
+                error={errors.summary?.message}
+                {...register('summary')}
               />
             </div>
+            <DetailsFields form={form} type={kind} disabled={!editable} />
+            <Controller
+              control={control}
+              name="body"
+              render={({ field }) =>
+                // A kind without a body still shows one that was written before, so nothing is hidden.
+                setup.body || field.value ? (
+                  <div className={hasBlock ? 'mt-8 flex flex-col gap-3 border-t pt-7' : 'mt-7'}>
+                    {hasBlock && (
+                      <div>
+                        <h2 className="text-2xl">{setup.body ? setup.body.label : 'Body'}</h2>
+                        {setup.body && setup.body.hint && <p className="mt-1 text-sm text-muted">{setup.body.hint}</p>}
+                      </div>
+                    )}
+                    <RichText
+                      label={setup.body ? setup.body.label : 'Body'}
+                      value={field.value}
+                      onChange={field.onChange}
+                      error={errors.body?.message}
+                      disabled={!editable}
+                      placeholder={hasBlock ? 'Optional' : 'Start writing here'}
+                    />
+                  </div>
+                ) : (
+                  <></>
+                )
+              }
+            />
             <Controller
               control={control}
               name="sections"
               render={({ field }) =>
-                getValues('type') === 'page' || field.value.length > 0 ? (
+                kind === 'page' || field.value.length > 0 ? (
                   <div className="mt-10 border-t pt-8">
                     <SectionBuilder value={field.value} onChange={field.onChange} disabled={!editable} errors={flatten(errors.sections as FieldErrors)} />
                   </div>

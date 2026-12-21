@@ -2,7 +2,7 @@ import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from '@playwright/test'
-import { API, API_LOG, API_PORT, DATA, PEOPLE, startsRun, WEB, WEB_PORT } from './support/env'
+import { API, API_LOG, API_PORT, DATA, PEOPLE, RUN, startsRun, WEB, WEB_PORT } from './support/env'
 
 const folder = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 const site = join(DATA, 'site')
@@ -12,11 +12,13 @@ if (startsRun) process.on('exit', () => rmSync(DATA, { recursive: true, force: t
 /**
  * Starts its own servers, so a run never meets the ones used for development. Parts can be run alone:
  *   npm run test:e2e -- --project=cms
+ * Two halves can run side by side, each with its own servers and database:
+ *   npm run test:e2e -- --project=layout  and  E2E_RUN=1 npm run test:e2e -- --project=site --project=a11y --project=cms
  */
 export default defineConfig({
   testDir: '.',
-  outputDir: 'results',
-  reporter: [['list'], ['html', { outputFolder: 'report', open: 'never' }]],
+  outputDir: RUN ? `results-${RUN}` : 'results',
+  reporter: [['list'], ['html', { outputFolder: RUN ? `report-${RUN}` : 'report', open: 'never' }]],
   globalSetup: './support/setup.ts',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),

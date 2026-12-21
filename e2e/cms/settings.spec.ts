@@ -1,15 +1,6 @@
-import type { Page } from '@playwright/test'
+import { openSettings as open, saveSettings as save } from '../support/cms'
 import { visit } from '../support/pages'
 import { expect, test } from '../support/test'
-
-const open = async (page: Page, section: string) => {
-  await page.goto(`/admin/settings?section=${section}`)
-  await expect(page.getByRole('heading', { level: 2 })).toBeVisible()
-}
-const save = async (page: Page, name: string) => {
-  await page.getByRole('button', { name: `Save ${name}`, exact: true }).click()
-  await expect(page.getByText('Saved. The site shows it now.').or(page.getByText('Saved.', { exact: true })).filter({ visible: true })).toBeVisible()
-}
 
 test.describe('settings, as an administrator', () => {
   test.use({ role: 'admin' })
@@ -27,8 +18,8 @@ test.describe('settings, as an administrator', () => {
 
   test('a sentence is found by its words, changed, and put back to the original', async ({ page, openAs }) => {
     await open(page, 'words')
-    await page.getByLabel('Find a sentence').fill('read the whole STORY')
-    const link = page.getByLabel('Link to the story', { exact: true })
+    await page.getByLabel('Find a sentence').fill('see all our WORK')
+    const link = page.getByLabel('Link under the engines', { exact: true })
     await link.fill('Read {nothing}')
     await expect(page.getByText('{nothing} is not available here')).toBeVisible()
     await link.fill('Read on')
@@ -38,15 +29,15 @@ test.describe('settings, as an administrator', () => {
     await visit(visitor, '/')
     await expect(visitor.getByRole('link', { name: 'Read on', exact: true })).toBeVisible()
 
-    await page.getByRole('button', { name: 'Use the original for “Link to the story”' }).click()
-    await expect(link).toHaveValue('Read the whole story')
+    await page.getByRole('button', { name: 'Use the original for “Link under the engines”' }).click()
+    await expect(link).toHaveValue('See all our work')
     await save(page, 'site wording')
   })
 
   test('a sentence kept in another section is pointed out, and the address follows', async ({ page }) => {
     await open(page, 'words')
-    await page.getByLabel('Line that falls', { exact: true }).fill('Not saved yet')
-    await page.getByLabel('Find a sentence').fill('two people, one cloth')
+    await page.getByLabel('Publications heading', { exact: true }).fill('Not saved yet')
+    await page.getByLabel('Find a sentence').fill('a working architecture of cooperation')
     await page.getByRole('button', { name: 'Open Home opening' }).click()
     await expect(page).toHaveURL(/section=hero$/)
     await expect(page.getByRole('button', { name: 'Site wording Not saved' })).toBeVisible()
@@ -80,7 +71,7 @@ test.describe('settings, as an administrator', () => {
     await save(page, 'effects and features')
 
     const visitor = await openAs(null)
-    await visit(visitor, '/updates')
+    await visit(visitor, '/publications')
     await expect(visitor.locator('html')).toHaveClass(/\bstill\b/)
     // The departure board waits to be asked, as it does for people who ask their device for less movement.
     await expect(visitor.getByRole('button', { name: 'Next title' })).toBeVisible()
@@ -92,11 +83,43 @@ test.describe('settings, as an administrator', () => {
 
   test('the parts of the home page change places by keyboard', async ({ page, call }) => {
     await open(page, 'sections')
-    await page.getByRole('button', { name: 'Move Falling letters up' }).press('Enter')
-    await expect(page.getByRole('button', { name: 'Move Falling letters down' })).toBeFocused()
+    await page.getByRole('button', { name: 'Move Three production engines up' }).press('Enter')
+    await expect(page.getByRole('button', { name: 'Move Three production engines down' })).toBeFocused()
     await save(page, 'home sections')
     const { sections } = await (await call(null, 'GET', '/site-settings')).json()
-    expect(sections.order.slice(0, 2)).toEqual(['divided', 'emblem'])
+    expect(sections.order.slice(0, 2)).toEqual(['engines', 'counts'])
+  })
+
+  test('each part of the home page switches off and on by itself', async ({ page, openAs }) => {
+    test.slow()
+    const visitor = await openAs(null)
+    const parts = [
+      ['Counts strip', 'The mandate at a glance'],
+      ['Three production engines', 'Three production engines'],
+      ['12 pillars', '12 foundational pillars'],
+      ['Annual rhythm', 'The annual rhythm'],
+      ['Latest publications', 'Latest publications'],
+      ['Our symbol', 'Our symbol'],
+      ['Call to join', 'There is a place for you in the mandate.'],
+    ] as const
+    const main = visitor.getByRole('main')
+    const all = parts.map(([, region]) => region)
+    /** The parts the visitor now sees, once everything the page asked for has arrived. */
+    const shown = async (expected: string[]) => {
+      await visit(visitor, '/')
+      for (const region of all) await expect(main.getByRole('region', { name: region, exact: true })).toHaveCount(expected.includes(region) ? 1 : 0)
+    }
+    await shown(all)
+    await open(page, 'sections')
+    for (const [name, region] of parts) {
+      const part = page.getByRole('switch', { name, exact: true })
+      await part.click()
+      await save(page, 'home sections')
+      await shown(all.filter((other) => other !== region))
+      await part.click()
+      await save(page, 'home sections')
+    }
+    await shown(all)
   })
 
   test.describe('beside a colleague', () => {
@@ -104,9 +127,9 @@ test.describe('settings, as an administrator', () => {
 
     test('nobody’s changes are lost without a question', async ({ page, call }) => {
       await open(page, 'words')
-      const heading = page.getByLabel('Updates heading', { exact: true })
+      const heading = page.getByLabel('Publications heading', { exact: true })
       await heading.fill('Mine')
-      await call('admin', 'PUT', '/site-settings', { key: 'words', value: { ...(before.words as object), 'home.updates_heading': 'Theirs' } })
+      await call('admin', 'PUT', '/site-settings', { key: 'words', value: { ...(before.words as object), 'home.publications_heading': 'Theirs' } })
       await page.getByRole('button', { name: 'Save site wording' }).click()
       const question = page.getByRole('dialog', { name: 'Someone else changed this' })
       await question.getByRole('button', { name: 'Load the newer version' }).click()

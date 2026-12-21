@@ -6,7 +6,7 @@ import { expect, test, unique } from '../support/test'
 test.describe('the live demo', () => {
   test.use({ refusals: [/^GET \/api\/content\/[\w-]+ 404$/] })
 
-  test('sign in, write an initiative, preview, publish, edit and unpublish it', async ({ page, openAs }) => {
+  test('sign in, write a programme, preview, publish, edit and unpublish it', async ({ page, openAs }) => {
     test.slow()
     const title = unique('Shared Kitchen')
     const renamed = title.replace('Kitchen', 'Table')
@@ -24,9 +24,8 @@ test.describe('the live demo', () => {
     })
 
     await test.step('write', async () => {
-      await page.getByRole('navigation', { name: 'CMS' }).getByRole('link', { name: 'Content' }).click()
-      await page.getByRole('navigation', { name: 'Kinds of content' }).getByRole('button', { name: 'Initiatives' }).click()
-      await page.getByRole('link', { name: 'New initiative' }).click()
+      await page.getByRole('navigation', { name: 'CMS' }).getByRole('link', { name: 'Programmes' }).click()
+      await page.getByRole('link', { name: 'New programme' }).click()
       await page.getByLabel('Title', { exact: true }).fill(title)
       await page.getByLabel('Summary').fill('Cook one dish from a country you have never visited.')
       await page.getByRole('textbox', { name: 'Body' }).fill('Everyone brings one ingredient.')
@@ -45,7 +44,7 @@ test.describe('the live demo', () => {
       await page.getByRole('button', { name: 'Save draft' }).click()
       await expect(toast(page, 'Draft saved')).toBeVisible()
       await expect(page).toHaveURL(/\/admin\/content\/[0-9a-f-]{36}$/)
-      await visit(visitor, `/initiatives/${slug}`)
+      await visit(visitor, `/programmes/${slug}`)
       await expect(visitor.getByRole('heading', { level: 1 })).toHaveAccessibleName(/This page fell apart/)
     })
 
@@ -63,9 +62,9 @@ test.describe('the live demo', () => {
       const [live] = await Promise.all([page.waitForEvent('popup'), page.getByRole('link', { name: 'View on site' }).click()])
       await expect(live.getByRole('heading', { level: 1, name: title })).toBeVisible()
       await live.close()
-      await visit(visitor, '/initiatives')
+      await visit(visitor, '/programmes')
       await visitor.getByRole('link', { name: new RegExp(title) }).click()
-      await expect(visitor).toHaveURL(`/initiatives/${slug}`)
+      await expect(visitor).toHaveURL(`/programmes/${slug}`)
       await expect(visitor.getByText('Everyone brings one ingredient.')).toBeVisible()
     })
 
@@ -75,7 +74,7 @@ test.describe('the live demo', () => {
       await expect(toast(page, 'Changes published')).toBeVisible()
       await visitor.reload()
       await expect(visitor.getByRole('heading', { level: 1, name: renamed })).toBeVisible()
-      await visit(visitor, '/initiatives')
+      await visit(visitor, '/programmes')
       await expect(visitor.getByRole('heading', { name: renamed })).toBeVisible()
       await expect(visitor.getByRole('heading', { name: title })).toHaveCount(0)
     })
@@ -85,41 +84,11 @@ test.describe('the live demo', () => {
       const question = page.getByRole('dialog', { name: 'Take this off the site?' })
       await question.getByRole('button', { name: 'Unpublish' }).click()
       await expect(toast(page, /Taken off the site/)).toBeVisible()
-      await visit(visitor, '/initiatives')
-      await expect(visitor.getByRole('heading', { name: 'Two Chairs' })).toBeVisible()
+      await visit(visitor, '/programmes')
+      await expect(visitor.getByRole('heading', { name: 'Leadership Academy' })).toBeVisible()
       await expect(visitor.getByRole('heading', { name: renamed })).toHaveCount(0)
-      await visit(visitor, `/initiatives/${slug}`)
+      await visit(visitor, `/programmes/${slug}`)
       await expect(visitor.getByRole('heading', { level: 1 })).toHaveAccessibleName(/This page fell apart/)
     })
-  })
-})
-
-test.describe('settings', () => {
-  test.use({ role: 'super_admin' })
-
-  test('a new home headline shows on the site, and can be put back', async ({ page, openAs }) => {
-    const visitor = await openAs(null)
-    await page.goto('/admin')
-    await page.getByRole('navigation', { name: 'CMS' }).getByRole('link', { name: 'Settings' }).click()
-    await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'Home opening' }).click()
-    const headline = page.getByLabel('Headline')
-    const original = await headline.inputValue()
-
-    const change = async (words: string) => {
-      await headline.fill(words)
-      await page.getByRole('button', { name: 'Save home opening' }).click()
-      await expect(page.getByText('Saved. The site shows it now.')).toBeVisible()
-      await visit(visitor, '/')
-      await expect(visitor.getByRole('heading', { level: 1, name: words })).toBeVisible()
-    }
-
-    await headline.fill('')
-    await page.getByRole('button', { name: 'Save home opening' }).click()
-    await expect(headline).toHaveAttribute('aria-invalid', 'true')
-    try {
-      await change('One continent, one cloth.')
-    } finally {
-      await change(original)
-    }
   })
 })

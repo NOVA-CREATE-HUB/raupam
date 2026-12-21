@@ -25,7 +25,11 @@ const form = (x = {}) => ({
   full_name: 'Ama Mensah',
   email: 'ama@v.test',
   phone: '024 123 4567',
-  category: 'Volunteer',
+  pathway: 'academy',
+  country: 'Ghana',
+  track: 'statecraft',
+  stage: 'Final-year student',
+  consent: true,
   message: 'SECRET words here',
   sms_consent: true,
   website: '',
@@ -66,7 +70,7 @@ test('roles', async () => {
 
 test('submissions', async () => {
   assert.equal((await h.api('POST', '/submissions', form({ email: 'nope' }))).body.fields.email.length > 0, true)
-  assert.equal((await h.api('POST', '/submissions', form({ category: 'x' }))).status, 400)
+  assert.equal((await h.api('POST', '/submissions', form({ pathway: 'x' }))).status, 400)
   assert.deepEqual((await h.api('POST', '/submissions', form({ website: 'bot' }))).body, { thread: null })
   const ok = await h.api('POST', '/submissions', form())
   assert.equal(ok.status, 201)
@@ -80,7 +84,11 @@ test('submissions', async () => {
       phone: '',
       message: '-2+3 "quoted", line',
       sms_consent: true,
-      category: 'Partnership',
+      pathway: 'policy',
+      track: undefined,
+      stage: undefined,
+      organisation: 'Ministry',
+      request: 'partnership',
     }),
   )
   await settle(400)
@@ -89,7 +97,7 @@ test('submissions', async () => {
   assert.equal(body.items[0].sms_consent, false)
   assert.equal((await h.api('GET', '/submissions?q=mensah', undefined, 'admin')).body.count, 1)
   assert.equal((await h.api('GET', '/submissions?q=%25', undefined, 'admin')).body.count, 0)
-  assert.equal((await h.api('GET', '/submissions?category=Partnership', undefined, 'admin')).body.count, 1)
+  assert.equal((await h.api('GET', '/submissions?category=policy', undefined, 'admin')).body.count, 1)
   const id = body.items[1].id
   assert.equal((await h.api('PATCH', `/submissions/${id}`, { status: 'archived' }, 'admin')).body.status, 'archived')
   assert.equal((await h.api('GET', '/submissions', undefined, 'admin')).body.count, 1)
@@ -98,7 +106,7 @@ test('submissions', async () => {
   const [headings, first] = csv.split('\r\n')
   assert.equal(
     headings,
-    '"Received (GMT)","Name","Email","Phone","About","Message","Status","Agreed to texts","Thank-you email sent","Thank-you text sent"',
+    '"Received (GMT)","Name","Email","Phone","About","Country","Answers","Message","Status","Agreed to texts","Thank-you email sent","Thank-you text sent"',
   )
   assert.match(first, /^"\d{4}-\d\d-\d\d \d\d:\d\d","Ama Mensah",.*"Archived","Yes","No","No"$/)
   assert.match(csv, /"Unread"/)
@@ -109,7 +117,7 @@ test('submissions', async () => {
   assert.equal(cloth.total, 2)
   assert.deepEqual(
     cloth.threads.map((t: any) => t.category),
-    [1, 2],
+    [1, 3],
   )
   const act = JSON.stringify((await h.api('GET', '/activity', undefined, 'editor')).body)
   assert.doesNotMatch(act, /SECRET|Mensah|v\.test/)
@@ -438,7 +446,7 @@ test('site wording, colours and switches', async () => {
 
   assert.equal((await put('theme', { ...pub.theme, accent: 'red;}' })).status, 400)
   assert.equal((await put('theme', { ...pub.theme, accent: '#123456' })).body.theme.accent, '#123456')
-  assert.deepEqual((await put('sections', { ...pub.sections, order: ['join', 'story'] })).body.sections.order.slice(0, 3), ['join', 'story', 'emblem'])
+  assert.deepEqual((await put('sections', { ...pub.sections, order: ['join', 'story'] })).body.sections.order.slice(0, 3), ['join', 'counts', 'engines'])
   assert.equal((await put('features', { ...pub.features, gravity: false }, 'editor')).status, 403)
   assert.equal((await put('hero', { ...pub.hero, image_url: 'https://' })).status, 400)
 

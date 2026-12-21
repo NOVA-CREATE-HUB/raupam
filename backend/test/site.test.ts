@@ -17,8 +17,11 @@ before(async () => {
 describe('page details', () => {
   it('gives the right status for each address', async () => {
     const expected: Record<string, number> = {
-      '/': 200, '/updates': 200, '/unsubscribe': 200, '/admin/content': 200, '/host-two-chairs': 200, '/initiatives/two-chairs': 200,
-      '/updates/two-chairs': 404, '/initiatives/one-song-each': 404, '/initiatives/walk-to-the-wall': 404, '/nope': 404, '/administrator': 404,
+      '/': 200, '/publications': 200, '/about': 200, '/work': 200, '/library': 200, '/unsubscribe': 200, '/admin/content': 200,
+      '/constitution': 200, '/privacy': 200, '/programmes/leadership-academy': 200, '/work/pillars/food-land-systems': 200,
+      '/publications/state-of-africa-report': 200, '/library/one-grip': 200,
+      '/host-two-chairs': 404, '/programmes/two-chairs': 404, '/publications/leadership-academy': 404, '/programmes/one-song-each': 404,
+      '/programmes/walk-to-the-wall': 404, '/work/ideology-production': 404, '/nope': 404, '/administrator': 404,
     }
     for (const [path, status] of Object.entries(expected)) assert.equal((await describePage(store, path)).status, status, path)
   })

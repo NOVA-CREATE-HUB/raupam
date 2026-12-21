@@ -4,7 +4,7 @@ import type { Context } from '../context.js'
 import { HttpError } from '../middleware/error.js'
 import { recordActivity } from '../services/activity.js'
 import { gmt, toCsv } from '../services/csv.js'
-import { DuplicateError, listAll, type Subscriber } from '../store/types.js'
+import { DuplicateError, listAll, type Store, type Subscriber } from '../store/types.js'
 import { emailAddress, honeypot, paging, search } from './schemas.js'
 
 const statuses = ['subscribed', 'unsubscribed'] as const
@@ -22,25 +22,30 @@ const present = ({ unsubscribe_token: _token, ...subscriber }: Subscriber) => su
 
 const gone = () => new HttpError(404, 'That subscriber no longer exists.')
 
-export function subscribersController({ store, comms }: Context) {
-  /** Returns the subscriber when this request signed them up, and null when they already were. */
-  async function signUp(email: string): Promise<Subscriber | null> {
-    try {
-      return await store.insert('subscribers', { email })
-    } catch (error) {
-      if (!(error instanceof DuplicateError)) throw error
-    }
-    return store.update(
-      'subscribers',
-      { email, status: 'unsubscribed' },
-      { status: 'subscribed', consented_at: new Date().toISOString(), unsubscribed_at: null },
-    )
+/**
+ * Returns the subscriber when this request signed them up, and null when they already were.
+ * Somebody who said on a join form that they are under 18 is never added, whichever form they use.
+ */
+export async function signUp(store: Store, email: string): Promise<Subscriber | null> {
+  if (await store.count('submissions', { where: { email }, details: { under_18: 'true' } })) return null
+  try {
+    return await store.insert('subscribers', { email })
+  } catch (error) {
+    if (!(error instanceof DuplicateError)) throw error
   }
+  return store.update(
+    'subscribers',
+    { email, status: 'unsubscribed' },
+    { status: 'subscribed', consented_at: new Date().toISOString(), unsubscribed_at: null },
+  )
+}
+
+export function subscribersController({ store, comms }: Context) {
 
   const subscribe: RequestHandler = async (req, res) => {
     const { email, website } = subscribeSchema.parse(req.body)
     if (!website) {
-      const subscriber = await signUp(email)
+      const subscriber = await signUp(store, email)
       if (subscriber) void comms.welcomeSubscriber(subscriber)
     }
     // The same answer every time, so the form cannot be used to check who is subscribed.

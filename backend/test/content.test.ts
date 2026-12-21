@@ -88,11 +88,11 @@ describe('sign-in checks', () => {
     for (const token of ['x', 'a.b', '..', 'null']) {
       const headers = { authorization: `Bearer ${token}` }
       assert.equal((await fetch(`${origin}/api/admin/content`, { headers })).status, 401, token)
-      assert.equal((await fetch(`${origin}/api/content/open-table`, { headers })).status, 200, token)
+      assert.equal((await fetch(`${origin}/api/content/reading-the-emblem`, { headers })).status, 200, token)
     }
   })
   it('lets an account without access read as a visitor', async () => {
-    assert.equal((await call('outsider', 'GET', '/content/open-table')).status, 200)
+    assert.equal((await call('outsider', 'GET', '/content/reading-the-emblem')).status, 200)
     assert.equal((await call('outsider', 'GET', '/content/one-song-each')).status, 404)
   })
 })
@@ -127,7 +127,7 @@ describe('public content', () => {
   })
   it('searches literally, whatever is typed', async () => {
     const count = async (q: string) => (await call('visitor', 'GET', `/content?q=${encodeURIComponent(q)}`)).body.count
-    assert.equal(await count('TWO CHAIRS'), 2)
+    assert.equal(await count('STATE OF AFRICA'), 1)
     for (const q of ['%', '_', '\\', "'; drop table content_items; --", 'a,b)or(status.eq.draft', '"', '*%_']) {
       assert.equal(await count(q), 0, q)
     }
@@ -375,7 +375,7 @@ describe('input checks', () => {
 describe('categories and tags', () => {
   it('counts for visitors only what they can see', async () => {
     const usage = async (who: Who) =>
-      (await call(who, 'GET', '/categories')).body.items.find((row: { slug: string }) => row.slug === 'event').usage
+      (await call(who, 'GET', '/categories')).body.items.find((row: { slug: string }) => row.slug === 'culture').usage
     assert.equal(await usage('visitor'), 1)
     assert.equal(await usage('admin'), 3)
   })

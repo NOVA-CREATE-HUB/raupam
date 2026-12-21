@@ -1,8 +1,11 @@
 import { writeFileSync } from 'node:fs'
 import { request } from '@playwright/test'
-import { API, PEOPLE, sessionOf, WEB, type Role } from './env'
+import { API, PEOPLE, SECTIONS_PAGE, sessionOf, WEB, type Role } from './env'
 
-/** Adds an administrator and an editor beside the first account, then keeps a signed-in session for each. */
+/**
+ * Adds an administrator and an editor beside the first account, and keeps a signed-in session for each.
+ * Then publishes a copy of the archived page that uses the page builder, for the tests of public pages.
+ */
 export default async function setup() {
   const http = await request.newContext()
 
@@ -25,5 +28,11 @@ export default async function setup() {
     await send('/team', { ...PEOPLE[role], role }, owner)
     await signIn(role)
   }
+
+  const headers = { Authorization: `Bearer ${owner}` }
+  const { items } = await (await http.get(`${API}/admin/content?type=page&q=Host+a+Two+Chairs`, { headers })).json()
+  if (!items[0]?.sections.length) throw new Error('The sample page made of sections is missing')
+  const { summary, body, sections } = items[0]
+  await send('/content', { type: 'page', title: 'Made of sections', slug: SECTIONS_PAGE.slice(1), summary, body, sections, status: 'published' }, owner)
   await http.dispose()
 }

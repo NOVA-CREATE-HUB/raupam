@@ -1,4 +1,5 @@
 import { useStill } from '../lib/motion'
+import { useWords } from '../lib/settings'
 import { ChevronRight, Pause, Play } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { flip } from './SplitFlapFlip'
@@ -24,6 +25,7 @@ export function SplitFlap({ lines: given, className = '', onIndex, hold = 6 }: P
   const [playing, setPlaying] = useState(true)
   const [visible, setVisible] = useState(false)
   const still = useStill()
+  const words = useWords()
   const shown = index < lines.length ? index : 0
   const many = lines.length > 1
 
@@ -80,7 +82,7 @@ export function SplitFlap({ lines: given, className = '', onIndex, hold = 6 }: P
           className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm text-muted transition-colors duration-300 hover:text-ink"
         >
           {still ? <ChevronRight size={16} strokeWidth={1.5} /> : playing ? <Pause size={16} strokeWidth={1.5} /> : <Play size={16} strokeWidth={1.5} />}
-          {still ? 'Next title' : playing ? 'Pause the board' : 'Play the board'}
+          {words(still ? 'publications.board_next' : playing ? 'publications.board_pause' : 'publications.board_play')}
         </button>
       )}
     </div>

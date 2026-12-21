@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test": "NODE_ENV=test RATE_LIMIT=off node --import tsx --test test/*.test.ts",
     "seed": "tsx scripts/seed.ts",
+    "mandate": "tsx scripts/mandate.ts",
     "create-admin": "tsx scripts/create-admin.ts"
   },
   "dependencies": {

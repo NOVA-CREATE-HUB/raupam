@@ -1,8 +1,10 @@
+import type { DetailsByKind, Kind, Pathway, PathwayDetails } from '../../../backend/src/shared/kinds'
 import type { MessageKey, WordKey } from '../../../backend/src/shared/words'
 
 export type { WordKey }
 
-export type ContentType = 'initiative' | 'story' | 'gallery' | 'page'
+/** See backend/src/shared/kinds.ts for what each kind is called and where it lives. */
+export type ContentType = Kind
 export type ContentStatus = 'draft' | 'pending' | 'published' | 'scheduled' | 'archived'
 export type Role = 'super_admin' | 'admin' | 'editor'
 export type SubmissionStatus = 'new' | 'reviewed' | 'contacted' | 'archived'
@@ -39,6 +41,10 @@ export interface ContentItem {
   /** Markdown */
   body: string
   sections: Section[]
+  /** The fields only this kind has. See DetailsByKind; older items may have none. */
+  details: Partial<DetailsByKind[ContentType]>
+  /** The pillar a programme or publication belongs to. */
+  pillar_id: string | null
   categories: Term[]
   tags: Term[]
   image_url: string
@@ -64,8 +70,11 @@ export interface Submission {
   full_name: string
   email: string
   phone: string
+  /** For join messages, the pathway key (chapter, academy, fund, policy). Older messages hold a free category. */
   category: string
   message: string
+  /** What the chosen pathway asked for. Empty for older messages. */
+  details: Partial<PathwayDetails> | Record<string, never>
   status: SubmissionStatus
   sms_consent: boolean
   email_sent: boolean
@@ -130,19 +139,24 @@ export interface Profile {
 }
 
 export interface Leader {
+  /** "To be confirmed" until RAU-PAM names the person. */
   name: string
   role: string
+  /** The council or unit, such as "Continental Council". */
+  team: string
   bio: string
   image_url: string
 }
 
-export type HomePart = 'emblem' | 'divided' | 'story' | 'initiatives' | 'updates' | 'gallery' | 'join'
-export type Feature = 'motion' | 'compare' | 'exploded' | 'gravity' | 'split_flap' | 'liquid' | 'magnetic' | 'particles' | 'spotlight' | 'reveal' | 'join_form' | 'newsletter' | 'theme_switch'
+/** The parts of the home page under the opening, each with a switch. */
+export type HomePart = 'counts' | 'engines' | 'pillars' | 'rhythm' | 'publications' | 'symbol' | 'join'
+export type Feature = 'motion' | 'compare' | 'exploded' | 'gravity' | 'split_flap' | 'liquid' | 'magnetic' | 'footer' | 'particles' | 'spotlight' | 'reveal' | 'join_form' | 'newsletter' | 'theme_switch'
 export type ThemeColour = 'ground' | 'surface' | 'ink' | 'muted' | 'line' | 'accent' | `dark_${'ground' | 'surface' | 'ink' | 'muted' | 'line' | 'accent'}` | 'gold' | 'sun' | 'leaf'
 export type Theme = Record<ThemeColour, string> & { display_font: 'cormorant' | 'playfair' | 'lora' | 'jakarta'; body_font: 'jakarta' | 'inter' | 'source' }
 
 export interface Settings {
-  brand: { name: string; full_name: string; strapline: string; tagline: string; logo_url: string; favicon_url: string; default_theme: 'system' | 'light' | 'dark' }
+  /** `motto` is the second line in the footer. */
+  brand: { name: string; full_name: string; strapline: string; tagline: string; motto: string; logo_url: string; favicon_url: string; default_theme: 'system' | 'light' | 'dark' }
   hero: {
     headline: string
     subtitle: string
@@ -160,13 +174,30 @@ export interface Settings {
   features: Record<Feature, boolean>
   theme: Theme
   /** Blank addresses mean "use the supplied artwork". */
-  pictures: Record<'sketch_url' | `${'portrait' | 'story_left' | 'story_right' | 'story_hands' | 'lamp'}_${'url' | 'alt'}`, string>
+  pictures: Record<'sketch_url' | `${'portrait' | 'lamp' | `join_${Pathway}`}_${'url' | 'alt'}` | `join_${Pathway}_credit`, string>
   /** Every sentence that is not content. Read it with useWords(). */
   words: Record<WordKey, string>
-  /** body, mission and vision are Markdown. Blank mission, vision or leadership stays hidden. */
-  story: { heading: string; body: string; mission: string; vision: string; leadership: Leader[] }
+  /** The About page (address /about; it used to be the story). intro is Markdown. An empty list hides its part. */
+  story: {
+    heading: string
+    intro: string
+    /** "a school for the formation of continentally conscious leaders" and the other three. */
+    roles: string[]
+    shift: { from: string; to: string }[]
+    structure: { name: string; role: string; horizon: string; organs: string[] }[]
+    pipeline: { name: string; ages: string; body: string }[]
+    /** Mentorship chain, performance archive, the oath. */
+    supports: string[]
+    safeguards: string[]
+    leadership: Leader[]
+  }
+  /** The emblem section on the home page. body is Markdown. */
+  symbol: { heading: string; body: string }
+  /** The annual rhythm on the home page. current is the highlighted quarter, 1 to 4, or 0 for none. Always four quarters. */
+  rhythm: { heading: string; intro: string; current: 0 | 1 | 2 | 3 | 4; quarters: { label: string; title: string; body: string }[] }
   navigation: { items: { label: string; href: string }[]; cta_label: string; cta_href: string }
-  join: { heading: string; intro: string; categories: string[] }
+  /** fund_notice shows with the Cooperative Fund pathway; chapters_empty when no chapter is published. */
+  join: { heading: string; intro: string; pathways: Record<Pathway, { label: string; description: string }>; fund_notice: string; chapters_empty: string }
   contact: { email: string; phone: string; address: string }
   social: { links: { label: string; url: string }[] }
   seo: { title: string; description: string; image_url: string; pages: { path: string; title: string; description: string }[] }

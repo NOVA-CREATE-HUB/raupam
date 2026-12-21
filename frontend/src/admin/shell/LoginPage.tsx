@@ -110,7 +110,7 @@ export default function LoginPage() {
         </AuthActions>
       </form>
       {import.meta.env.DEV && !usesSupabase && (
-        <p className="mt-8 border-t pt-5 text-sm text-muted">This copy runs on the local database. The first account’s email and password are in backend/.env.</p>
+        <p className="mt-8 border-t pt-5 text-sm text-muted">This copy runs on the local database. The first account’s email and password were printed in the terminal when it first started, unless you set them in backend/.env.</p>
       )}
     </AuthLayout>
   )

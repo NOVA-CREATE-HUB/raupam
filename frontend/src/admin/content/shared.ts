@@ -76,5 +76,8 @@ export const copyOf = (item: ContentItem) => ({
   sort_order: item.sort_order,
   seo_title: item.seo_title,
   seo_description: item.seo_description,
+  // A copy is never the flagship: saving it as one would take the flag from the original.
+  details: item.type === 'story' ? { ...item.details, flagship: false } : item.details,
+  pillar_id: item.pillar_id ?? null,
   status: 'draft' as const,
 })

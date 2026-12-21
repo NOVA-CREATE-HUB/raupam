@@ -36,6 +36,7 @@ export function themeCss(theme: Theme): string {
       .join(';')}}`
 
   const { accent, leaf, sun, dark_ink } = colours
+  const onSun = sun && colours.ink && textOn(sun, colours.ink)
   const onLeaf = leaf && dark_ink && textOn(leaf, dark_ink)
   return (
     rule(':root', {
@@ -54,6 +55,7 @@ export function themeCss(theme: Theme): string {
       'on-button': accent && textOn(accent, '#ffffff'),
       gold: colours.gold,
       sun,
+      'on-sun': onSun,
       leaf,
       'on-leaf': onLeaf,
       'on-leaf-accent': leaf && sun && contrast(leaf, sun) >= 3 ? sun : onLeaf,

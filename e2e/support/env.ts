@@ -2,8 +2,10 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-export const API_PORT = 4130
-export const WEB_PORT = 5230
+/** Two runs at once each need a number of their own: E2E_RUN=1 beside the usual 0. */
+export const RUN = Number(process.env.E2E_RUN ?? 0)
+export const API_PORT = 4130 + RUN
+export const WEB_PORT = 5230 + RUN
 export const API = `http://localhost:${API_PORT}/api`
 export const WEB = `http://localhost:${WEB_PORT}`
 
@@ -12,6 +14,9 @@ export const startsRun = !process.env.E2E_DATA
 
 /** A new folder for each run: the database, the uploads, the built site, the sessions and the server's log. */
 export const DATA = (process.env.E2E_DATA ??= mkdtempSync(join(tmpdir(), 'raupam-e2e-')))
+/** A page with every block of the page builder, published by the setup. The sample one is archived. */
+export const SECTIONS_PAGE = '/made-of-sections'
+
 export const API_LOG = join(DATA, 'api.log')
 
 export type Role = 'super_admin' | 'admin' | 'editor'

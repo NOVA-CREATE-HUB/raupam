@@ -10,9 +10,10 @@ import { ItemSections } from './ItemSections'
 import { SampleTag } from './SectionParts'
 
 const LISTS: Partial<Record<ContentType, { path: string; name: WordKey }>> = {
-  initiative: { path: '/initiatives', name: 'initiatives.title' },
-  story: { path: '/updates', name: 'updates.title' },
-  gallery: { path: '/gallery', name: 'gallery.title' },
+  initiative: { path: '/programmes', name: 'programmes.back' },
+  story: { path: '/publications', name: 'publications.back' },
+  gallery: { path: '/library', name: 'library.title' },
+  pillar: { path: '/work?tab=pillars', name: 'work.all_pillars' },
 }
 
 /** Full view of one initiative, update or page. Also used by the CMS preview, so it only draws what it is given. */

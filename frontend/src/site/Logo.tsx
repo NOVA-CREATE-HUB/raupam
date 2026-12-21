@@ -7,28 +7,35 @@ export function Wordmark({ className = '' }: { className?: string }) {
   return <span aria-hidden="true" className={`block aspect-[800/161] bg-current ${className}`} style={mask('wordmark')} />
 }
 
-/** "Real African Union, The Pan-African Mandate" in the organisation's own lettering. */
-export function LockupLettering({ className = '' }: { className?: string }) {
-  return <span role="img" aria-label="Real African Union, The Pan-African Mandate" className={`block aspect-[1200/237] bg-current ${className}`} style={mask('lockup-text')} />
-}
-
-/** The figures are nearly black, so on dark grounds the emblem stands on a linen plate. */
-export function Emblem({ width, className = '', alt = '' }: { width: 160 | 480 | 960; className?: string; alt?: string }) {
+/** The emblem. Its figures are nearly black, so on dark grounds the inverse takes its place, with ivory figures. */
+export function Emblem({ width, className = '', alt = '' }: { width: 160 | 480; className?: string; alt?: string }) {
+  const size = { alt, width, height: Math.round(width * 0.7875) }
   return (
-    <span className={`block dark:bg-ink ${className}`}>
-      <img src={`/images/derived/emblem-${width}.webp`} alt={alt} width={width} height={Math.round(width * 0.7875)} className="h-auto w-full" />
+    <span className={`block ${className}`}>
+      <img src={`/images/derived/emblem-${width}.webp`} {...size} className="h-auto w-full dark:hidden" />
+      {/* Only fetched where it shows. */}
+      <img src={`/images/derived/emblem-inverse-${width}.webp`} {...size} loading="lazy" className="hidden h-auto w-full dark:block" />
     </span>
   )
 }
 
-export function Logo() {
+/** The emblem and lettering, or an uploaded logo. `full` adds the full name beside them where there is room. */
+export function Logo({ full = false }: { full?: boolean }) {
   const { brand } = useSettings().settings
-  if (brand.logo_url) return <img src={brand.logo_url} alt={brand.name} className="h-11 w-auto max-w-44 object-contain dark:bg-ink dark:p-1" />
   return (
     <span className="flex items-center gap-3">
-      <Emblem width={160} className="w-13 dark:p-1" />
-      <Wordmark className="w-27 sm:w-31" />
-      <span className="sr-only">{brand.name}</span>
+      {brand.logo_url ? (
+        <img src={brand.logo_url} alt={brand.name} className="h-11 w-auto max-w-44 object-contain dark:bg-ink dark:p-1" />
+      ) : (
+        <>
+          <Emblem width={160} className="w-13" />
+          <Wordmark className="w-27 sm:w-31" />
+          <span className="sr-only">{brand.name}</span>
+        </>
+      )}
+      {full && brand.full_name && (
+        <span className="hidden max-w-[12.5rem] border-l pl-3 text-xs leading-snug font-medium text-balance text-muted min-[87.5rem]:block">{brand.full_name}</span>
+      )}
     </span>
   )
 }

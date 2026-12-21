@@ -6,6 +6,7 @@ import { useToast } from '../../lib/toast'
 import type { Profile } from '../../lib/types'
 import { useApi } from '../../lib/useApi'
 import { SetStaffContext, StaffContext } from '../session'
+import { AdminLoading } from './AdminLoading'
 import { AuthLayout } from './AuthLayout'
 import { Shell } from './Shell'
 
@@ -61,7 +62,7 @@ export function StaffGate() {
       </AuthLayout>
     )
   }
-  if (!staff) return <div className="min-h-dvh" aria-busy="true" />
+  if (!staff) return <AdminLoading />
   return (
     <SetStaffContext value={(next) => setData(() => next)}>
       <StaffContext value={staff}>

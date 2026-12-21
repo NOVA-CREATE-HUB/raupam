@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { ContentItem, ContentType } from '../../../lib/types'
+import { fullDetails, blankDetails } from '../kinds'
 import { fromLocalInput, slugify, toLocalInput } from '../shared'
 
 const text = (max: number) => z.string().max(max, `Keep this under ${max} characters`)
@@ -16,19 +17,38 @@ export const schema = z.object({
   sort_order: z.number('Use a whole number').int('Use a whole number').min(-10_000, 'Use a number above -10,000').max(10_000, 'Use a number below 10,000'),
   seo_title: text(70),
   seo_description: text(200),
+  details: z.record(z.string(), z.unknown()),
+}).superRefine((values, ctx) => {
+  const details = values.details as Record<string, unknown>
+  const problem = (field: string, message: string) => ctx.addIssue({ code: 'custom', path: ['details', field], message })
+  if ('number' in details && 'structures' in details) {
+    const number = details.number as number
+    if (!Number.isInteger(number) || number < 1 || number > 12) problem('number', 'Use a whole number from 1 to 12')
+  }
+  for (const [field, value] of Object.entries(details)) {
+    if (Array.isArray(value))
+      value.forEach((line, i) => typeof line === 'string' && !line.trim() && ctx.addIssue({ code: 'custom', path: ['details', field, i], message: 'Fill in this line, or remove it' }))
+  }
+  if (typeof details.contact_email === 'string' && details.contact_email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.contact_email.trim()))
+    problem('contact_email', 'Enter an address like name@example.com')
 })
 
 /** An item as the form holds it: whole terms rather than ids, and dates in local time. */
 export type Values = Pick<
   ContentItem,
   | 'type' | 'title' | 'slug' | 'summary' | 'body' | 'sections' | 'categories' | 'tags' | 'image_url' | 'image_alt' | 'media_url'
-  | 'location' | 'is_featured' | 'is_sample' | 'sort_order' | 'author_id' | 'seo_title' | 'seo_description'
-> & { event_date: string }
+  | 'location' | 'is_featured' | 'is_sample' | 'sort_order' | 'author_id' | 'seo_title' | 'seo_description' | 'pillar_id'
+> & {
+  event_date: string
+  /** Every field of the kind's details, with blanks where nothing is stored. */
+  details: Record<string, unknown>
+}
 
 export const blankValues = (type: ContentType, author_id: string): Values => ({
   type, author_id,
   title: '', slug: '', summary: '', body: '', sections: [], categories: [], tags: [], image_url: '', image_alt: '', media_url: '',
   location: '', event_date: '', is_featured: false, is_sample: false, sort_order: 0, seo_title: '', seo_description: '',
+  details: blankDetails(type) as Record<string, unknown>, pillar_id: null,
 })
 
 export const toValues = (item: ContentItem): Values => ({
@@ -51,6 +71,8 @@ export const toValues = (item: ContentItem): Values => ({
   author_id: item.author_id,
   seo_title: item.seo_title,
   seo_description: item.seo_description,
+  details: fullDetails(item.type, item.details),
+  pillar_id: item.pillar_id ?? null,
 })
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
@@ -79,6 +101,7 @@ export const toPreview = (values: Values, saved: ContentItem | undefined): Conte
     id: 'unsaved', status: 'draft', author_name: '', scheduled_for: null, published_at: null, created_at: now, updated_at: now,
     ...saved,
     ...values,
+    details: values.details as ContentItem['details'],
     title: values.title || 'Untitled',
     slug: values.slug || slugify(values.title),
     event_date: fromLocalInput(values.event_date),

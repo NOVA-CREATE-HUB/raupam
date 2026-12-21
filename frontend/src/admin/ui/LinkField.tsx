@@ -10,15 +10,40 @@ interface Target {
   title: string
 }
 
-const FIXED: Target[] = [
-  { path: '/', title: 'Home' },
-  { path: '/story', title: 'Story' },
-  { path: '/initiatives', title: 'Initiatives' },
-  { path: '/updates', title: 'Updates' },
-  { path: '/gallery', title: 'Gallery' },
-  { path: '/join', title: 'Join and contact' },
+/** The site's own sections, and the parts of them a link can open straight onto. */
+const SECTIONS: { group: string; targets: Target[] }[] = [
+  {
+    group: 'Main sections',
+    targets: [
+      { path: '/', title: 'Home' },
+      { path: '/about', title: 'About' },
+      { path: '/work', title: 'Our work' },
+      { path: '/programmes', title: 'Programmes' },
+      { path: '/publications', title: 'Publications' },
+      { path: '/library', title: 'Library' },
+      { path: '/join', title: 'Join' },
+    ],
+  },
+  {
+    group: 'Parts of a section',
+    targets: [
+      { path: '/work?tab=pillars', title: 'Our work: the 12 pillars' },
+      { path: '/work?tab=economy', title: 'Our work: economic engine' },
+      { path: '/work?tab=training', title: 'Our work: training' },
+      { path: '/work?tab=rituals', title: 'Our work: rituals and culture' },
+      { path: '/library?tab=canon', title: 'Library: Canon Library' },
+      { path: '/library?tab=film', title: 'Library: films and podcasts' },
+      { path: '/library?tab=field', title: 'Library: field photography' },
+      { path: '/library?tab=mural', title: 'Library: the mural' },
+      { path: '/join?path=chapter', title: 'Join: a chapter' },
+      { path: '/join?path=academy', title: 'Join: the Leadership Academy' },
+      { path: '/join?path=fund', title: 'Join: the Cooperative Fund' },
+      { path: '/join?path=policy', title: 'Join: policy, partnership or press' },
+    ],
+  },
 ]
-const TYPES: ContentType[] = ['page', 'initiative', 'story', 'gallery']
+const FIXED = SECTIONS.flatMap(({ targets }) => targets)
+const TYPES: ContentType[] = ['page', 'pillar', 'initiative', 'story', 'gallery']
 const ELSEWHERE = 'another-address'
 const PAGE = 100
 
@@ -94,18 +119,20 @@ export function LinkField({ label, value, onChange, error, hint }: LinkFieldProp
         {!path && <option value="">Choose a page</option>}
         {/* Until the list has arrived, the address stands in for the title. */}
         {!elsewhere && path && !isPage(path) && <option value={path}>{path}</option>}
-        <optgroup label="Main pages">
-          {FIXED.map((page) => (
-            <option key={page.path} value={page.path}>
-              {page.title}
-            </option>
-          ))}
-        </optgroup>
+        {SECTIONS.map(({ group, targets }) => (
+          <optgroup key={group} label={group}>
+            {targets.map((page) => (
+              <option key={page.path} value={page.path}>
+                {page.title}
+              </option>
+            ))}
+          </optgroup>
+        ))}
         {TYPES.map((type) => {
           const some = items?.filter((item) => item.type === type) ?? []
           return (
             some.length > 0 && (
-              <optgroup key={type} label={type === 'page' ? 'Your own pages' : TYPE_NAMES[type].many}>
+              <optgroup key={type} label={type === 'page' ? 'Your own pages, such as the Constitution' : TYPE_NAMES[type].many}>
                 {some.map((item) => (
                   <option key={item.id} value={pathOf(item)}>
                     {item.title}

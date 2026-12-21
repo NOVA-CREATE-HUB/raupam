@@ -113,9 +113,9 @@ export function SearchInput({ value, onChange, label }: { value: string; onChang
   )
 }
 
-export function FilterSelect({ value, onChange, label, children }: { value: string; onChange: (value: string) => void; label: string; children: ReactNode }) {
+export function FilterSelect({ value, onChange, label, children, className = '' }: { value: string; onChange: (value: string) => void; label: string; children: ReactNode; className?: string }) {
   return (
-    <label className="relative block">
+    <label className={`relative block ${className}`}>
       <span className="sr-only">{label}</span>
       <select value={value} onChange={(event) => onChange(event.target.value)} className="min-h-11 w-full appearance-none rounded-md bg-surface pr-9 pl-3 text-base shadow-soft md:text-sm">
         {children}

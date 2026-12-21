@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { PATHWAYS } from '../../../../backend/src/shared/kinds'
 import { Button } from '../../components/ui/Button'
 import { api } from '../../lib/api'
-import { useSettings } from '../../lib/settings'
 import { useToast } from '../../lib/toast'
 import type { Page, Submission, SubmissionStatus } from '../../lib/types'
 import { useApi } from '../../lib/useApi'
@@ -12,6 +12,7 @@ import { query, shortDate } from './data'
 import { ExportButton } from './ExportButton'
 import { MessageDetail } from './MessageDetail'
 import type { Draft } from './outgoing'
+import { PathwayTag, usePathwayNames } from './pathway'
 import { Tabs } from './Tabs'
 import { useLinkedMessage } from './useLinkedMessage'
 
@@ -33,7 +34,7 @@ const NOTHING: Record<SubmissionStatus | '', [string, string]> = {
 
 export default function MessagesPage() {
   const toast = useToast()
-  const { categories } = useSettings().settings.join
+  const names = usePathwayNames()
   const [params, setParams] = useSearchParams()
   const status = TABS.find(({ value }) => value === params.get('status'))?.value ?? ''
   const id = params.get('id')
@@ -102,7 +103,7 @@ export default function MessagesPage() {
       <div className={id ? 'max-lg:hidden' : ''}>
         <PageHeader
           title="Messages"
-          description="Pledges, offers of help and questions sent through the site."
+          description="Requests sent through the join page, each tagged with its pathway. Older messages keep the topic they were sent with."
           actions={<ExportButton path="/submissions/export.csv" name="raupam-messages" />}
         />
         <Tabs
@@ -116,10 +117,12 @@ export default function MessagesPage() {
         />
         <div className="mt-5 flex flex-wrap gap-3">
           <SearchInput value={q} onChange={search} label="Search messages" />
-          <FilterSelect value={category} onChange={choose} label="Category">
-            <option value="">All categories</option>
-            {categories.map((name) => (
-              <option key={name}>{name}</option>
+          <FilterSelect value={category} onChange={choose} label="Pathway">
+            <option value="">All pathways</option>
+            {PATHWAYS.map((key) => (
+              <option key={key} value={key}>
+                {names[key].short}
+              </option>
             ))}
           </FilterSelect>
         </div>
@@ -190,7 +193,7 @@ export default function MessagesPage() {
 }
 
 function MessageRow({ message, current, onOpen }: { message: Submission; current: boolean; onOpen: () => void }) {
-  const { full_name, category, status, created_at } = message
+  const { full_name, status, created_at } = message
   const unread = status === 'new'
   return (
     <button
@@ -209,8 +212,8 @@ function MessageRow({ message, current, onOpen }: { message: Submission; current
           {shortDate(created_at)}
         </time>
       </span>
-      <span className="mt-0.5 flex items-center justify-between gap-3 text-xs text-muted">
-        {category}
+      <span className="mt-1 flex items-center justify-between gap-3 text-xs text-muted">
+        <PathwayTag message={message} />
         {(status === 'contacted' || status === 'archived') && <StatusBadge status={status} />}
       </span>
       <span className="mt-1.5 line-clamp-2 text-sm text-muted">{message.message}</span>

@@ -31,7 +31,7 @@ test.describe('as an editor', () => {
     await expect(toast(admin, `“${title}” published`)).toBeVisible()
 
     const visitor = await openAs(null)
-    await visit(visitor, '/updates')
+    await visit(visitor, '/publications')
     await expect(visitor.getByRole('heading', { level: 2, name: title })).toBeVisible()
 
     // Once it is live, the editor can read it but not change it.
@@ -45,7 +45,7 @@ test.describe('as an editor', () => {
   test('the menu and the screens leave out what an editor may not do', async ({ page }) => {
     await page.goto('/admin')
     const menu = page.getByRole('navigation', { name: 'CMS' })
-    await expect(menu.getByRole('link')).toHaveText(['Dashboard', 'Content', 'Media', 'Profile'])
+    await expect(menu.getByRole('link')).toHaveText(['Dashboard', 'All content', 'Pages', 'Programmes', 'Publications', 'Library', 'Canon Library', 'Media', 'Chapters', 'Profile'])
     for (const screen of ['terms', 'messages', 'subscribers', 'notifications', 'settings', 'team']) {
       await page.goto(`/admin/${screen}`)
       await expect(page.getByRole('heading', { level: 1, name: 'This page needs a different role' })).toBeVisible()
