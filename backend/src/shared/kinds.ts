@@ -129,6 +129,15 @@ export const PATHWAY_NAMES: Record<Pathway, string> = {
   policy: 'Policy, partnership or press',
 }
 /** What a message is about. One sent before the pathways keeps the topic it was sent with. */
+/** What a subscriber told us on their newest join message, for staff only. */
+export interface SubscriberAbout {
+  full_name: string
+  phone: string
+  country: string
+  pathway: string
+  message_id: string
+}
+
 export const pathwayName = (category: string) => (Object.hasOwn(PATHWAY_NAMES, category) ? PATHWAY_NAMES[category as Pathway] : category)
 
 export const SCHOOL_LEVELS = { high_school: 'High school', undergraduate: 'Undergraduate', postgraduate: 'Postgraduate' } as const

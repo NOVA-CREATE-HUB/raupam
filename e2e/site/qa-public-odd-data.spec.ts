@@ -96,7 +96,7 @@ test('the footer and the menu hold long details and every kind of contact', asyn
   await fits(page)
   const header = page.getByRole('banner')
   const { y, height } = (await header.boundingBox())!
-  const name = (await header.getByText('A very long title').boundingBox())!
+  const name = (await header.getByText('A very long title').filter({ visible: true }).boundingBox())!
   expect(name.y).toBeGreaterThanOrEqual(y)
   expect(name.y + name.height).toBeLessThanOrEqual(y + height)
   await page.setViewportSize({ width: 390, height: 780 })

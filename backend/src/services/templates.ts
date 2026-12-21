@@ -2,7 +2,7 @@ import { clientOrigins } from '../config/env.js'
 import type { ContentItem, Submission } from '../store/types.js'
 import { contrast } from '../shared/contrast.js'
 import { fill } from '../shared/fill.js'
-import { readableAnswers } from '../shared/kinds.js'
+import { readableAnswers, type SubscriberAbout } from '../shared/kinds.js'
 import type { Messages, Settings } from './settings.js'
 
 type Brand = Settings['brand']
@@ -119,6 +119,20 @@ export const submissionAlert = ({ brand, theme, messages, join }: Voice, { full_
     heading: subject,
     body: `${full_name}\n${email}\n${phone || 'No phone number'}${extra ? `\n${extra}` : ''}\n\n${message || '(no message)'}`,
     action: { label: messages['alert.button'], url: siteUrl('/admin/messages') },
+  })
+}
+
+/** For staff: somebody new is on the list, with what they told us on a join form if they used one. */
+export const subscriberAlert = ({ brand, theme }: Voice, { email }: { email: string }, about: SubscriberAbout | undefined) => {
+  const subject = `New subscriber: ${email}`
+  const lines = about
+    ? [about.full_name, email, about.phone || 'No phone number', about.country && `Country: ${about.country}`, `Wrote about: ${about.pathway}`]
+    : [email, 'Signed up with the form at the foot of the site, so only the email address is known.']
+  return layout({ brand, theme }, {
+    subject,
+    heading: subject,
+    body: lines.filter(Boolean).join('\n'),
+    action: { label: 'Open Subscribers', url: siteUrl('/admin/subscribers') },
   })
 }
 

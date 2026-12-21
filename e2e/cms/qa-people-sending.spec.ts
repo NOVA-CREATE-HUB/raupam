@@ -75,8 +75,8 @@ test.describe('subscribers', () => {
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export CSV' }).click()])
     expect(download.suggestedFilename()).toMatch(/^raupam-subscribers-\d{4}-\d\d-\d\d\.csv$/)
     const lines = readFileSync((await download.path())!, 'utf8').replace(/^\ufeff/, '').split('\r\n')
-    expect(lines[0]).toBe('"Email","Status","First signed up (GMT)","Last agreed to emails (GMT)","Unsubscribed (GMT)"')
-    expect(lines.filter((line) => line.includes(email))).toEqual([expect.stringMatching(/^"[^"]+","Subscribed","[\d :-]{16}","[\d :-]{16}",""$/)])
+    expect(lines[0]).toBe('"Email","Name","Phone","Country","Wrote about","Status","First signed up (GMT)","Last agreed to emails (GMT)","Unsubscribed (GMT)"')
+    expect(lines.filter((line) => line.includes(email))).toEqual([expect.stringMatching(/^"[^"]+","","","","","Subscribed","[\d :-]{16}","[\d :-]{16}",""$/)])
 
     await status.selectOption('Everyone')
     await row.getByRole('button', { name: `Delete ${email}` }).click()

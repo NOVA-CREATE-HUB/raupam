@@ -83,6 +83,7 @@ const TO_STAFF: [Toggle, string][] = [
   ['alert_submission_sms', 'SMS when a message arrives'],
   ['alert_publish_email', 'Email when something is published'],
   ['alert_publish_sms', 'SMS when something is published'],
+  ['alert_subscriber_email', 'Email when somebody subscribes, with what they told us'],
 ]
 
 export function NotificationFields({ form }: { form: FormOf<'notifications'> }) {
@@ -90,7 +91,7 @@ export function NotificationFields({ form }: { form: FormOf<'notifications'> }) 
   const { errors, isSubmitted } = formState
   const values = watch()
   const setList = (name: 'admin_emails' | 'admin_phones') => (next: string[]) => setValue(name as never, next as never, { shouldDirty: true, shouldValidate: isSubmitted })
-  const unheardEmail = !values.admin_emails.length && (values.alert_submission_email || values.alert_publish_email)
+  const unheardEmail = !values.admin_emails.length && (values.alert_submission_email || values.alert_publish_email || values.alert_subscriber_email)
   const unheardSms = !values.admin_phones.length && (values.alert_submission_sms || values.alert_publish_sms)
   const toggle = (name: Toggle, label: string, hint?: string) => (
     <div key={name} className="py-3 first:pt-0">

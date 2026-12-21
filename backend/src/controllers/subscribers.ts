@@ -5,6 +5,7 @@ import { HttpError } from '../middleware/error.js'
 import { recordActivity } from '../services/activity.js'
 import { gmt, toCsv } from '../services/csv.js'
 import { DuplicateError, listAll, type Store, type Subscriber } from '../store/types.js'
+import { aboutSubscribers } from '../services/subscribers.js'
 import { emailAddress, honeypot, paging, search } from './schemas.js'
 
 const statuses = ['subscribed', 'unsubscribed'] as const
@@ -71,15 +72,21 @@ export function subscribersController({ store, comms }: Context) {
       limit,
       offset,
     })
-    res.json({ items: rows.map(present), count })
+    const about = await aboutSubscribers(store, rows.map(({ email }) => email))
+    res.json({ items: rows.map((row) => ({ ...present(row), about: about.get(row.email) ?? null })), count })
   }
 
   const exportCsv: RequestHandler = async (req, res) => {
     const rows = await listAll(store, 'subscribers', {
       order: [{ column: 'created_at', ascending: true }, { column: 'id', ascending: true }],
     })
+    const about = await aboutSubscribers(store, rows.map(({ email }) => email))
     const csv = toCsv(rows, [
       ['Email', (row) => row.email],
+      ['Name', (row) => about.get(row.email)?.full_name ?? ''],
+      ['Phone', (row) => about.get(row.email)?.phone ?? ''],
+      ['Country', (row) => about.get(row.email)?.country ?? ''],
+      ['Wrote about', (row) => about.get(row.email)?.pathway ?? ''],
       ['Status', (row) => (row.status === 'subscribed' ? 'Subscribed' : 'Unsubscribed')],
       ['First signed up (GMT)', (row) => gmt(row.created_at)],
       ['Last agreed to emails (GMT)', (row) => gmt(row.consented_at)],

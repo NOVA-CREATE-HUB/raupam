@@ -89,6 +89,8 @@ export interface Subscriber {
   consented_at: string
   unsubscribed_at: string | null
   created_at: string
+  /** From their newest join message; null for somebody who only signed up in the footer. */
+  about: { full_name: string; phone: string; country: string; pathway: string; message_id: string } | null
 }
 
 export interface CommunicationLog {
@@ -214,6 +216,7 @@ export interface NotificationSettings {
   alert_submission_sms: boolean
   alert_publish_email: boolean
   alert_publish_sms: boolean
+  alert_subscriber_email: boolean
   welcome_subscriber_email: boolean
   email_subscribers_on_publish: boolean
 }

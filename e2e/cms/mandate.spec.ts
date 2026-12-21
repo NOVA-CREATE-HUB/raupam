@@ -45,7 +45,7 @@ test.describe('settings', () => {
     const visitor = await openAs(null)
     const seen = async (words: string) => {
       await visit(visitor, '/')
-      await expect(visitor.getByRole('banner').getByText(words, { exact: true })).toBeVisible()
+      await expect(visitor.getByRole('banner').getByText(words, { exact: true }).filter({ visible: true })).toBeVisible()
       await expect(visitor.getByRole('contentinfo').getByText(words, { exact: true })).toBeVisible()
       await expect(visitor).toHaveTitle(`RAU-PAM | ${words}`)
     }

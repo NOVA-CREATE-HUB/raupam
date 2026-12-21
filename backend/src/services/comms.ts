@@ -13,6 +13,7 @@ import {
 import type { Delivery, SendEmail } from './email.js'
 import { isGhanaian } from './phone.js'
 import { readAdminSettings } from './settings.js'
+import { aboutSubscribers } from './subscribers.js'
 import type { SendSms } from './sms.js'
 import * as templates from './templates.js'
 
@@ -280,14 +281,24 @@ export function createComms(store: Store, email: SendEmail, sms: SendSms) {
       await emailSubscribers(item, voice, ({ email, consented_at }) => !settled.has(email) && Date.parse(consented_at) <= publishedAt)
     }),
 
+    /** A welcome for the new subscriber, and a note to staff with what they told us. */
     welcomeSubscriber: quietly(async (subscriber: Subscriber) => {
       const voice = await readAdminSettings(store)
       const { notifications } = voice
-      if (!notifications.welcome_subscriber_email) return
-      const link = templates.unsubscribeUrl(subscriber.unsubscribe_token)
       // Somebody who leaves and comes back is welcomed again, but once a day at most: anyone can type their address.
-      const key = `welcome:${new Date(Date.now()).toISOString().slice(0, 10)}`
-      await deliverEmail(subscriber.email, templates.subscriberWelcome(voice, link), { event: 'subscriber.welcome', key }, link)
+      const day = new Date(Date.now()).toISOString().slice(0, 10)
+      const welcome = async () => {
+        if (!notifications.welcome_subscriber_email) return
+        const link = templates.unsubscribeUrl(subscriber.unsubscribe_token)
+        await deliverEmail(subscriber.email, templates.subscriberWelcome(voice, link), { event: 'subscriber.welcome', key: `welcome:${day}` }, link)
+      }
+      const alert = async () => {
+        if (!notifications.alert_subscriber_email || notifications.admin_emails.length === 0) return
+        const about = (await aboutSubscribers(store, [subscriber.email])).get(subscriber.email)
+        const content = templates.subscriberAlert(voice, subscriber, about)
+        for (const address of notifications.admin_emails) await deliverEmail(address, content, { event: 'subscriber.alert', key: `subscriber-alert:${subscriber.id}:${day}` })
+      }
+      await Promise.all([welcome(), alert()])
     }),
 
     sendPasswordReset: quietly(async (address: string, token: string, key: string) => {

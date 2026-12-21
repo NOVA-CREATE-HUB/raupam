@@ -188,8 +188,11 @@ test('subscribers', async () => {
   assert.equal(list.body.count, 1)
   assert.doesNotMatch(JSON.stringify(list.body), /token/)
   const [headings, first] = (await h.api('GET', '/subscribers/export.csv', undefined, 'admin')).body.split('\r\n')
-  assert.equal(headings, '"Email","Status","First signed up (GMT)","Last agreed to emails (GMT)","Unsubscribed (GMT)"')
-  assert.match(first, /^"s@v\.test","Subscribed","[\d :-]{16}","[\d :-]{16}",""$/)
+  assert.equal(headings, '"Email","Name","Phone","Country","Wrote about","Status","First signed up (GMT)","Last agreed to emails (GMT)","Unsubscribed (GMT)"')
+  assert.match(first, /^"s@v\.test","","","","","Subscribed","[\d :-]{16}","[\d :-]{16}",""$/)
+  // Signed up in the footer: staff hear of it once, with the address alone.
+  assert.equal(list.body.items[0].about, null)
+  assert.equal(await h.store.count('communication_logs', { where: { event: 'subscriber.alert' } }), 1)
   const token = (await h.store.list('subscribers', { where: { email: 's@v.test' } })).rows[0]!.unsubscribe_token
   assert.ok(printed.some((p) => p.includes(`https://site.test/unsubscribe?token=${token}`)))
   assert.equal((await h.api('POST', '/newsletter/unsubscribe', { token: randomUUID() })).status, 404)
@@ -502,4 +505,28 @@ test('emails follow the colours of the site', async () => {
   assert.match(html, /background:#ddeeff/)
   const button = passwordReset({ ...voice, theme: { ...voice.theme, accent: '#ffee00' } }, 'https://x.test/r').html
   assert.match(button, /background:#ffee00;color:#14100e/)
+})
+
+test('a subscriber who wrote through the join form reaches staff with what they told us', async () => {
+  const email = 'kofi@v.test'
+  assert.equal((await h.api('POST', '/submissions', form({ email, full_name: 'Kofi Boateng', newsletter: true }))).status, 201)
+  await settle(400)
+  const [person] = (await h.api('GET', `/subscribers?q=${email}`, undefined, 'admin')).body.items
+  const [message] = (await h.store.list('submissions', { where: { email } })).rows
+  assert.deepEqual(person.about, { full_name: 'Kofi Boateng', phone: '+233241234567', country: 'Ghana', pathway: 'Leadership Academy', message_id: message!.id })
+  const csv = (await h.api('GET', '/subscribers/export.csv', undefined, 'admin')).body
+  assert.match(csv, /"kofi@v\.test","Kofi Boateng","\+233241234567","Ghana","Leadership Academy","Subscribed"/)
+  const [alert] = (await h.store.list('communication_logs', { where: { event: 'subscriber.alert', recipient: 'boss@x.test' }, order: [{ column: 'created_at', ascending: false }], limit: 1 })).rows
+  assert.ok(alert, 'staff were told')
+  assert.ok(printed.some((line) => line.includes('New subscriber: kofi@v.test') && line.includes('Kofi Boateng')), 'the alert names them')
+
+  // Switched off, nobody is told.
+  const { body: admin } = await h.api('GET', '/admin/settings', undefined, 'admin')
+  const off = await h.api('PUT', '/site-settings', { key: 'notifications', value: { ...admin.notifications, alert_subscriber_email: false } }, 'admin')
+  assert.equal(off.status, 200, JSON.stringify(off.body))
+  const before = await h.store.count('communication_logs', { where: { event: 'subscriber.alert' } })
+  await h.api('POST', '/newsletter', { email: 'quiet@v.test', consent: true, website: '' })
+  await settle(300)
+  assert.equal(await h.store.count('communication_logs', { where: { event: 'subscriber.alert' } }), before)
+  await h.api('PUT', '/site-settings', { key: 'notifications', value: admin.notifications }, 'admin')
 })

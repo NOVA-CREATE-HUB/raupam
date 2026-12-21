@@ -123,6 +123,7 @@ export const schemas: { [K in FormKey]: z.ZodType<AdminSettings[K], AdminSetting
     alert_submission_sms: z.boolean(),
     alert_publish_email: z.boolean(),
     alert_publish_sms: z.boolean(),
+    alert_subscriber_email: z.boolean(),
     welcome_subscriber_email: z.boolean(),
     email_subscribers_on_publish: z.boolean(),
   }),

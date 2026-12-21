@@ -82,6 +82,13 @@ export function SiteHeader() {
           )}
         </div>
       </div>
+      {/* Too narrow for them beside the logo, so the full name and strapline stand under it. */}
+      {brand.full_name && (
+        <p className="frame -mt-2.5 pb-2.5 text-center text-[0.6875rem] leading-snug text-balance text-muted md:hidden">
+          <span className="line-clamp-2 font-medium">{brand.full_name}</span>
+          {brand.strapline && <span className="line-clamp-2">{brand.strapline}</span>}
+        </p>
+      )}
       {open && <Drawer onClose={() => setOpen(false)} />}
     </header>
   )

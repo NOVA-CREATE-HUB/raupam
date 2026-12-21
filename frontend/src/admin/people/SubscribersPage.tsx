@@ -1,6 +1,6 @@
 import { Trash2 } from 'lucide-react'
 import { useCallback, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { api } from '../../lib/api'
 import { formatDate } from '../../lib/content'
@@ -92,7 +92,7 @@ export default function SubscribersPage() {
             <table className="w-full text-left text-sm">
               <thead className="border-b text-xs text-muted max-md:sr-only">
                 <tr>
-                  <th scope="col" className="px-5 py-3 font-medium">Email</th>
+                  <th scope="col" className="px-5 py-3 font-medium">Person</th>
                   <th scope="col" className="px-5 py-3 font-medium">Status</th>
                   <th scope="col" className="px-5 py-3 font-medium">Joined</th>
                   <th scope="col" className="px-5 py-3 font-medium">Left</th>
@@ -104,7 +104,20 @@ export default function SubscribersPage() {
               <tbody className="divide-y divide-line">
                 {data.items.map((person) => (
                   <tr key={person.id} className="max-md:grid max-md:grid-cols-[1fr_auto] max-md:items-center max-md:gap-x-3 max-md:px-5 max-md:py-3">
-                    <th scope="row" className="font-medium break-all max-md:col-start-1 md:px-5 md:py-3">{person.email}</th>
+                    <th scope="row" className="text-left font-normal max-md:col-start-1 md:px-5 md:py-3">
+                      <span className="block font-medium break-all">{person.email}</span>
+                      {person.about ? (
+                        <span className="mt-0.5 block text-muted">
+                          {[person.about.full_name, person.about.phone, person.about.country, person.about.pathway].filter(Boolean).join(' · ')}
+                          {' · '}
+                          <Link to={`/admin/messages?id=${person.about.message_id}`} className="text-ink underline decoration-line underline-offset-2 hover:decoration-accent">
+                            Their message<span className="sr-only"> from {person.about.full_name}</span>
+                          </Link>
+                        </span>
+                      ) : (
+                        <span className="mt-0.5 block text-muted">Signed up in the footer</span>
+                      )}
+                    </th>
                     <td className="max-md:col-start-2 max-md:row-start-1 md:px-5 md:py-3">
                       <StatusBadge status={person.status} />
                     </td>

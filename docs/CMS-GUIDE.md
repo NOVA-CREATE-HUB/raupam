@@ -529,12 +529,14 @@ In **Messages**, these have the mark **Under 18**. When you open one, the panel 
 
 *For administrators.*
 
-Open **Subscribers** to see everyone who signed up for news by email.
+Open **Subscribers** to see everyone who signed up for news by email. Under each address is what that person told you on the join form: name, phone, country and pathway, with a link to **Their message**. Somebody who only used the field at the foot of the site shows as **Signed up in the footer**, because only their address is known.
+
+The team hears of each new subscriber by email, with the same details, while **Email when somebody subscribes** is on under **Settings**, **Notifications**. It goes to the alert addresses there.
 
 - If someone asks to stop, find them and select **Unsubscribe**. They can also do it themselves with the link in any news email.
 - Use **Resubscribe** only if the person asked for it.
 - Delete someone if they ask you to remove their details.
-- **Export CSV** saves the list as a file.
+- **Export CSV** saves the list as a file, with the name, phone, country and pathway where they are known.
 
 ## Send an announcement
 
