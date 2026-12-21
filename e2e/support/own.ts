@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { BrowserContext, Page } from '@playwright/test'
 import { PEOPLE, WEB } from './env'
-import { test as shared } from './test'
+import { answerBanner, test as shared } from './test'
 
 interface Own {
   origin: string
@@ -86,13 +86,14 @@ export const test = shared.extend<object, { own: Own }>({
     await reroute(context, own)
     await use(context)
   },
-  openAs: async ({ browser, health, own }, use, { project }) => {
+  openAs: async ({ browser, health, own, cookies }, use, { project }) => {
     const opened: BrowserContext[] = []
     await use(async (role): Promise<Page> => {
       const { baseURL, locale, timezoneId, viewport } = project.use
       const context = await browser.newContext({ baseURL, locale, timezoneId, viewport, storageState: role ? sessionFor(own) : undefined })
       health(context)
       await reroute(context, own)
+      await answerBanner(context, cookies)
       opened.push(context)
       return context.newPage()
     })

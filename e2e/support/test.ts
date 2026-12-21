@@ -7,6 +7,8 @@ interface Options {
   role: Role | null
   /** Requests the test expects to be refused, as "METHOD /path status". Any other problem fails the test. */
   refusals: RegExp[]
+  /** What the visitor told the cookie banner before the test began. Null leaves the banner up. */
+  cookies: 'all' | 'essential' | null
 }
 
 interface Fixtures {
@@ -23,6 +25,18 @@ export function tokenOf(role: Role): string {
   return state.origins[0].localStorage[0].value
 }
 
+/** Only when nothing is kept yet, so a test that answers the banner itself keeps its answer across reloads. */
+export const answerBanner = (context: BrowserContext, choice: 'all' | 'essential' | null) =>
+  choice
+    ? context.addInitScript((value) => {
+        try {
+          if (!localStorage.getItem('raupam-cookies')) localStorage.setItem('raupam-cookies', value)
+        } catch {
+          // Storage is blocked, and the banner shows.
+        }
+      }, choice)
+    : Promise.resolve()
+
 const pathOf = (url: string) => {
   const { pathname, search } = new URL(url)
   return pathname + search
@@ -31,6 +45,11 @@ const pathOf = (url: string) => {
 export const test = base.extend<Options & Fixtures>({
   role: [null, { option: true }],
   refusals: [[], { option: true }],
+  cookies: ['all', { option: true }],
+  context: async ({ context, cookies }, use) => {
+    await answerBanner(context, cookies)
+    await use(context)
+  },
   storageState: async ({ role }, use) => use(role ? sessionOf(role) : undefined),
 
   health: [
@@ -60,12 +79,13 @@ export const test = base.extend<Options & Fixtures>({
     { auto: true },
   ],
 
-  openAs: async ({ browser, health }, use, { project }) => {
+  openAs: async ({ browser, health, cookies }, use, { project }) => {
     const opened: BrowserContext[] = []
     await use(async (role) => {
       const { baseURL, locale, timezoneId, viewport } = project.use
       const context = await browser.newContext({ baseURL, locale, timezoneId, viewport, storageState: role ? sessionOf(role) : undefined })
       health(context)
+      await answerBanner(context, cookies)
       opened.push(context)
       return context.newPage()
     })

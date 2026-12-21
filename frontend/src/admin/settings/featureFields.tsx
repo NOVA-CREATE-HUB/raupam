@@ -10,6 +10,7 @@ const FUNCTIONS: Row[] = [
   ['join_form', 'Join form', 'The form on the join page. Switched off, visitors see your contact details instead.'],
   ['newsletter', 'Newsletter sign-up', 'The email field at the foot of every page.'],
   ['theme_switch', 'Light and dark switch', 'The button at the top of every page. Switched off, everybody gets the theme chosen under Brand.'],
+  ['cookie_banner', 'Cookie choice', 'A banner on the first visit asks before YouTube and Vimeo videos load, with a link in the footer to change it. Switched off, videos load straight away.'],
 ]
 
 const EFFECTS: Row[] = [

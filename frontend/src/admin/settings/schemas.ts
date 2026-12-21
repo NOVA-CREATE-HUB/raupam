@@ -12,7 +12,7 @@ const file = text(1000).refine((value) => value === '' || /^(\/(?!\/)|https:\/\/
 const email = z.string().trim().pipe(z.email('Enter an address like name@example.com'))
 
 export const HOME_PARTS = ['counts', 'engines', 'pillars', 'rhythm', 'publications', 'symbol', 'join'] as const satisfies HomePart[]
-const FEATURES = ['motion', 'compare', 'exploded', 'gravity', 'split_flap', 'liquid', 'magnetic', 'footer', 'particles', 'spotlight', 'reveal', 'join_form', 'newsletter', 'theme_switch'] as const satisfies Feature[]
+const FEATURES = ['motion', 'compare', 'exploded', 'gravity', 'split_flap', 'liquid', 'magnetic', 'footer', 'particles', 'spotlight', 'reveal', 'join_form', 'newsletter', 'theme_switch', 'cookie_banner'] as const satisfies Feature[]
 
 /** A list of one-line entries, none of them empty. */
 const lines = (max: number, each: number, one: string) => z.array(required(each, `Fill in this ${one}, or remove it`)).max(max, `Keep this list to ${max}`)

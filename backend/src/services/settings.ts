@@ -112,6 +112,8 @@ const publicSchemas = {
     join_form: z.boolean(),
     newsletter: z.boolean(),
     theme_switch: z.boolean(),
+    /** Asks visitors before YouTube and Vimeo players load. */
+    cookie_banner: z.boolean(),
   }),
   theme: z.object({
     display_font: z.enum(['cormorant', 'playfair', 'lora', 'jakarta']),
@@ -311,6 +313,7 @@ export const defaultSettings: Settings = {
     join_form: true,
     newsletter: true,
     theme_switch: true,
+    cookie_banner: true,
   },
   // Measured from the supplied logo. Only the linen ground and the tints are added.
   theme: {

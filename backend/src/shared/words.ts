@@ -40,6 +40,7 @@ export const WORD_GROUPS = {
   join: { title: 'Join page and form', path: '/join' },
   item: { title: 'Inside an item', path: '/programmes', note: 'Small labels on the page of a single programme, publication or library item.' },
   footer: { title: 'Footer and newsletter', path: '/' },
+  cookies: { title: 'Cookie choice', path: '/', note: 'The banner on a first visit, and the videos that wait for it. Switched on or off under Effects and features.' },
   unsubscribe: { title: 'Unsubscribe page', path: '/unsubscribe' },
   missing: { title: 'Page not found', path: '/no-such-page' },
 } as const satisfies Record<string, WordGroup>
@@ -335,6 +336,14 @@ export const WORDS = {
   'footer.constitution_path': { label: 'Page of the Constitution', value: '/constitution', link: true, hint: 'The About page links to it too.' },
   'footer.privacy_link': { label: 'Link to the privacy page', value: 'How your details are used', optional: true, hint: 'Leave empty to hide it.' },
   'footer.privacy_path': { label: 'Page about privacy', value: '/privacy', link: true, hint: 'The join form links to it too.' },
+  'cookies.label': { label: 'Name of the banner', value: 'Cookie choice', hint: 'Read out by screen readers.' },
+  'cookies.heading': { label: 'Heading', value: 'Your choice of cookies' },
+  'cookies.text': { label: 'What the banner says', value: 'This site keeps a few small settings on your device, such as light or dark, so it works as you left it. Videos come from YouTube or Vimeo, which set cookies of their own. Accept them, or keep to what the site needs and play each video only when you choose.', long: true, hint: 'Say plainly what is kept and who sets it. The privacy link from the footer follows it.' },
+  'cookies.accept': { label: 'Button to accept', value: 'Accept all' },
+  'cookies.essential': { label: 'Button to refuse', value: 'Essential only' },
+  'cookies.footer_link': { label: 'Footer link to change the choice', value: 'Cookie choices', optional: true, hint: 'Leave empty to hide it.' },
+  'cookies.video_button': { label: 'Button on a waiting video', value: 'Play the video' },
+  'cookies.video_note': { label: 'Under that button', value: 'This video plays from {host}, which sets its own cookies.', vars: ['host'] },
   'footer.staff_link': { label: 'Link to the CMS', value: 'Staff sign in', optional: true, hint: 'Leave empty to hide it. The CMS stays at /admin.' },
 
   'unsubscribe.title': { label: 'Name of the page', value: 'Unsubscribe', hint: 'Shown in the browser tab.' },

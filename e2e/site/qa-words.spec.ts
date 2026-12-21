@@ -22,6 +22,8 @@ const marked = Object.fromEntries(
 
 type Item = Record<string, unknown> & { type: string; details: Record<string, unknown> }
 
+test.use({ cookies: null })
+
 test('every sentence of the site wording shows somewhere on the site', async ({ openAs, own }) => {
   test.setTimeout(150_000)
   const seen = new Set<string>()
@@ -68,6 +70,11 @@ test('every sentence of the site wording shows somewhere on the site', async ({ 
     await expect(page.locator('main [role=status][aria-label=Loading]')).toHaveCount(0)
     await read(page)
   }
+
+  // The cookie banner of a first visit, answered, and the footer link left to change it.
+  await go('/')
+  await page.getByRole('region', { name: marked['cookies.label'] }).getByRole('button', { name: marked['cookies.essential'] }).click()
+  await expect(page.getByRole('region', { name: marked['cookies.label'] })).toHaveCount(0)
 
   // Header, home and theme.
   await go('/')
@@ -165,6 +172,10 @@ test('every sentence of the site wording shows somewhere on the site', async ({ 
   await go('/constitution')
   await asItem('leadership-academy', { media_url: 'https://example.com/' })
   await go('/programmes/leadership-academy')
+  // A video waiting for the visitor's word.
+  await asItem('leadership-academy', { media_url: 'https://youtu.be/abcdefghijk' })
+  await go('/programmes/leadership-academy')
+  await expect(page.locator('main iframe')).toHaveCount(0)
 
   // Join: the list, the chapters, each form, the thanks and the cloth.
   await go('/join')

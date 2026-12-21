@@ -152,7 +152,7 @@ export interface Leader {
 
 /** The parts of the home page under the opening, each with a switch. */
 export type HomePart = 'counts' | 'engines' | 'pillars' | 'rhythm' | 'publications' | 'symbol' | 'join'
-export type Feature = 'motion' | 'compare' | 'exploded' | 'gravity' | 'split_flap' | 'liquid' | 'magnetic' | 'footer' | 'particles' | 'spotlight' | 'reveal' | 'join_form' | 'newsletter' | 'theme_switch'
+export type Feature = 'motion' | 'compare' | 'exploded' | 'gravity' | 'split_flap' | 'liquid' | 'magnetic' | 'footer' | 'particles' | 'spotlight' | 'reveal' | 'join_form' | 'newsletter' | 'theme_switch' | 'cookie_banner'
 export type ThemeColour = 'ground' | 'surface' | 'ink' | 'muted' | 'line' | 'accent' | `dark_${'ground' | 'surface' | 'ink' | 'muted' | 'line' | 'accent'}` | 'gold' | 'sun' | 'leaf'
 export type Theme = Record<ThemeColour, string> & { display_font: 'cormorant' | 'playfair' | 'lora' | 'jakarta'; body_font: 'jakarta' | 'inter' | 'source' }
 

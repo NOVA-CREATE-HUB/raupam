@@ -6,6 +6,7 @@ import { useStill } from '../lib/motion'
 import { useSettings, useWords } from '../lib/settings'
 import { recall } from '../lib/storage'
 import { showDark } from '../lib/theme'
+import { CookieBanner } from './CookieBanner'
 import { SiteFooter } from './SiteFooter'
 import { SiteHeader } from './SiteHeader'
 import { PageSkeleton } from './SiteSkeleton'
@@ -86,6 +87,7 @@ export function SiteLayout() {
         </ErrorBoundary>
       </main>
       <SiteFooter />
+      <CookieBanner />
     </MotionConfig>
   )
 }

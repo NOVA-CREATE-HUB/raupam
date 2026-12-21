@@ -99,7 +99,7 @@ If a screen or button in this guide is missing for you, your role does not inclu
 | Whether first-time visitors see the light or dark look | **Settings**, **Brand**, **Theme for first-time visitors** |
 | The colours of the whole site, and the fonts | **Settings**, **Colours and fonts** |
 | The artwork of the home page and the About page | **Settings**, **Pictures**. The main artwork at the top of the home page is under **Home opening** |
-| The join form, the newsletter sign-up, the light and dark switch, all animations at once, and each moving effect | **Settings**, **Effects and features** |
+| The join form, the newsletter sign-up, the light and dark switch, the cookie choice, all animations at once, and each moving effect | **Settings**, **Effects and features** |
 | The headline, introduction and buttons at the top of the home page | **Settings**, **Home opening** |
 | Which parts of the home page show, and in what order | **Settings**, **Home sections** |
 | The four quarters of the year, and which one is now | **Settings**, **Annual rhythm** |
@@ -396,6 +396,7 @@ The opening slider moves from a sketch to the finished artwork. If you change on
 - **Join form**. When it is off, the join page shows your contact details instead, if you have filled them in under **Contact details**.
 - **Newsletter sign-up**, at the foot of every page.
 - **Light and dark switch**. When it is off, visitors see the look chosen under **Brand**, **Theme for first-time visitors**.
+- **Cookie choice**. On a first visit, a banner asks whether YouTube and Vimeo players may load (**Accept all** or **Essential only**). With **Essential only**, each video waits behind a **Play the video** button. The **Cookie choices** link in the footer lets visitors change their answer. Its wording is under **Words**, **Cookie choice**. When it is off, videos load straight away and nobody is asked.
 
 **Movement**
 

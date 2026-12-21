@@ -4,6 +4,7 @@ import { Band } from '../components/Cloth'
 import { MagneticType } from '../effects/MagneticType'
 import { useStill } from '../lib/motion'
 import { useSettings, useWords } from '../lib/settings'
+import { askAboutCookies } from '../lib/consent'
 import { useHasContact } from './ContactWays'
 import { Emblem } from './Logo'
 import { SiteNavLink } from './SiteHeader'
@@ -142,6 +143,11 @@ export function SiteFooter() {
                 <Link to={words('footer.privacy_path')} className={link}>
                   {privacy}
                 </Link>
+              )}
+              {features.cookie_banner && words('cookies.footer_link') && (
+                <button type="button" onClick={askAboutCookies} className={link}>
+                  {words('cookies.footer_link')}
+                </button>
               )}
               {staff && (
                 <Link to="/admin" className={link}>
