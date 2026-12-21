@@ -1,4 +1,5 @@
-import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion'
+import { animate, motion, useMotionValue, useTransform } from 'framer-motion'
+import { useStill } from '../lib/motion'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Band, Cloth, Strip, type Thread } from '../components/Cloth'
 
@@ -106,7 +107,7 @@ function OpenWarp({ place }: { place: { left: string; width: string } }) {
 
 /** One strip being woven from the top, with the reed beating it down and the shuttle passing through. */
 function Weaving({ thread, place }: { thread: Thread; place: { left: string; width: string } }) {
-  const still = useReducedMotion()
+  const still = useStill()
   const progress = useMotionValue(0)
   const [done, setDone] = useState(false)
 

@@ -137,7 +137,7 @@ export interface Leader {
 }
 
 export type HomePart = 'emblem' | 'divided' | 'story' | 'initiatives' | 'updates' | 'gallery' | 'join'
-export type Feature = 'compare' | 'exploded' | 'gravity' | 'split_flap' | 'liquid' | 'magnetic' | 'particles' | 'spotlight' | 'reveal' | 'join_form' | 'newsletter' | 'theme_switch'
+export type Feature = 'motion' | 'compare' | 'exploded' | 'gravity' | 'split_flap' | 'liquid' | 'magnetic' | 'particles' | 'spotlight' | 'reveal' | 'join_form' | 'newsletter' | 'theme_switch'
 export type ThemeColour = 'ground' | 'surface' | 'ink' | 'muted' | 'line' | 'accent' | `dark_${'ground' | 'surface' | 'ink' | 'muted' | 'line' | 'accent'}` | 'gold' | 'sun' | 'leaf'
 export type Theme = Record<ThemeColour, string> & { display_font: 'cormorant' | 'playfair' | 'lora' | 'jakarta'; body_font: 'jakarta' | 'inter' | 'source' }
 

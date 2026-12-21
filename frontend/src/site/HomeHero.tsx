@@ -2,6 +2,7 @@ import { motion } from 'framer-motion'
 import { useEffect, type CSSProperties } from 'react'
 import { ButtonLink } from '../components/ui/Button'
 import { BeforeAfter } from '../effects/BeforeAfter'
+import { useStill } from '../lib/motion'
 import { useSettings, useWords } from '../lib/settings'
 import { remember } from '../lib/storage'
 import { usePictureRatio } from './GalleryImages'
@@ -31,6 +32,8 @@ const keepHyphens = (text: string) => text.replace(/(\w)-(?=\w)/g, '$1-\u2060')
 export function HomeHero() {
   const { hero, pictures, features } = useSettings().settings
   const words = useWords()
+  const still = useStill()
+  const enter = features.reveal && !still
   const pair = halves(hero.headline)
   // Held between a tall landscape and a wide one, so that the hero keeps its shape.
   const ratio = usePictureRatio(hero.image_url, 1600 / 1097, [1.2, 2.1])
@@ -49,10 +52,10 @@ export function HomeHero() {
       <div className="frame max-w-none">
         {pair ? (
           <h1 className="text-[clamp(3.4rem,16.4vw,7rem)] leading-[0.88] tracking-[-0.035em] md:flex md:justify-between md:text-[9.9vw] md:whitespace-nowrap">
-            <motion.span className="block" initial={features.reveal && { opacity: 0, x: '-6%' }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 1.1, ease }}>
+            <motion.span className="block" initial={enter && { opacity: 0, x: '-6%' }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 1.1, ease }}>
               {pair[0]}{' '}
             </motion.span>
-            <motion.span className="block text-right" initial={features.reveal && { opacity: 0, x: '6%' }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 1.1, ease }}>
+            <motion.span className="block text-right" initial={enter && { opacity: 0, x: '6%' }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 1.1, ease }}>
               {pair[1]}
             </motion.span>
           </h1>

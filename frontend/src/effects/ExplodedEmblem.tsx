@@ -1,4 +1,5 @@
-import { animate, useInView, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useSpring } from 'framer-motion'
+import { animate, useInView, useMotionValue, useMotionValueEvent, useScroll, useSpring } from 'framer-motion'
+import { useStill } from '../lib/motion'
 import { useCallback, useEffect, useRef, useState, type FocusEvent } from 'react'
 import { useSettings, useWords } from '../lib/settings'
 import { ClothSheet, ContinentSheet, FiguresSheet } from './ExplodedEmblemSheets'
@@ -60,7 +61,7 @@ function matrix(open: number, depth: number, view: View, width: number, height: 
 
 /** The emblem comes apart into its layers, each with a caption. */
 export function ExplodedEmblem({ className = '' }: { className?: string }) {
-  const reduced = useReducedMotion() ?? false
+  const reduced = useStill()
   const { brand } = useSettings().settings
   const words = useWords()
   const together = words('emblem.together')

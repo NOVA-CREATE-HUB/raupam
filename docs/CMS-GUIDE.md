@@ -67,7 +67,7 @@ If a screen or button in this guide is missing for you, your role does not inclu
 | Whether first-time visitors see the light or dark look | **Settings**, **Brand**, **Theme for first-time visitors** |
 | The colours of the whole site, and the fonts | **Settings**, **Colours and fonts** |
 | The artwork of the home page and the story page | **Settings**, **Pictures**. The main artwork at the top of the home page is under **Home opening** |
-| The join form, the newsletter sign-up, the light and dark switch, and each moving effect | **Settings**, **Effects and features** |
+| The join form, the newsletter sign-up, the light and dark switch, all animations at once, and each moving effect | **Settings**, **Effects and features** |
 | The headline, introduction and buttons at the top of the home page | **Settings**, **Home opening** |
 | Which parts of the home page show, and in what order | **Settings**, **Home sections** |
 | Any heading, label, button or small sentence on the site | **Settings**, **Site wording** |
@@ -306,7 +306,10 @@ The opening slider moves from a sketch to the finished artwork. If you change on
 - **Newsletter sign-up**, at the foot of every page.
 - **Light and dark switch**. When it is off, visitors see the look chosen under **Brand**, **Theme for first-time visitors**.
 
-**Movement**: **Sketch to mural slider**, **Emblem that comes apart**, **Falling letters**, **Picture made of dots**, **Lamp in the dark**, **Departure board**, **Pictures that ripple**, **Letters that lean** and **Fade in on scroll**. When one is off, its words and pictures stay on the site without the movement.
+**Movement**
+
+- **All animations**. Switch this off to keep the whole site still for every visitor, for example if people find the movement distracting. Words and pictures stay where they are, and the switches below are greyed out until you turn it back on.
+- One by one: **Sketch to mural slider**, **Emblem that comes apart**, **Falling letters**, **Picture made of dots**, **Lamp in the dark**, **Departure board**, **Pictures that ripple**, **Letters that lean** and **Fade in on scroll**. When one is off, its words and pictures stay on the site without the movement.
 
 Select **Save effects and features**. Nothing is deleted.
 

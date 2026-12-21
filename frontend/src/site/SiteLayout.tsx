@@ -1,6 +1,8 @@
+import { MotionConfig } from 'framer-motion'
 import { Suspense, useEffect, useLayoutEffect, useRef } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { ErrorBoundary } from '../components/ErrorBoundary'
+import { useStill } from '../lib/motion'
 import { useSettings } from '../lib/settings'
 import { recall } from '../lib/storage'
 import { showDark } from '../lib/theme'
@@ -50,9 +52,15 @@ export function SiteLayout() {
   // The CMS decides how its previews are lit.
   useDefaultTheme(brand.default_theme, features.theme_switch || pathname.startsWith('/preview/'))
   useFavicon(brand.favicon_url)
+  const still = useStill()
+  // Only the public site keeps still: the CMS goes on moving as usual.
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle('still', !features.motion)
+    return () => document.documentElement.classList.remove('still')
+  }, [features.motion])
 
   return (
-    <>
+    <MotionConfig reducedMotion={still ? 'always' : 'user'}>
       <a href="#main" className="fixed top-3 left-3 z-100 -translate-y-24 bg-button px-5 py-3 text-sm font-semibold text-on-button focus:translate-y-0">
         Skip to content
       </a>
@@ -70,6 +78,6 @@ export function SiteLayout() {
         </ErrorBoundary>
       </main>
       <SiteFooter />
-    </>
+    </MotionConfig>
   )
 }

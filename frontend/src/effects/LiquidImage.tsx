@@ -1,4 +1,4 @@
-import { useReducedMotion } from 'framer-motion'
+import { useStill } from '../lib/motion'
 import { useEffect, useRef } from 'react'
 import { useSettings } from '../lib/settings'
 import type { Ripple } from './LiquidImageRipple'
@@ -19,7 +19,7 @@ const MOST = 3
 export function LiquidImage({ src, alt, className = '', loading = 'lazy' }: Props) {
   const image = useRef<HTMLImageElement>(null)
   const { features } = useSettings().settings
-  const reduced = useReducedMotion()
+  const reduced = useStill()
   const still = reduced || !features.liquid
 
   useEffect(() => {

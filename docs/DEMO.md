@@ -72,7 +72,7 @@ If you show the online site instead, use its address in place of `http://localho
 
 ## If you have one more minute
 
-- **Settings**, **Effects and features**: turn off **Emblem that comes apart**, save, and reload the home page. The emblem stays, without the movement. Turn it on again.
+- **Settings**, **Effects and features**: turn off **Emblem that comes apart**, save, and reload the home page. The emblem stays, without the movement. Turn it on again. Then turn off **All animations** to show the whole site keeping still at once.
 - **Settings**, **Home sections**: move **Gallery** up with its arrow, save, and reload the home page. Put it back.
 - **Content**: show the scheduled sample, "Walk to the Wall", the sample in review, "The left hand washes the right", and the menu of each.
 

@@ -1,4 +1,4 @@
-import { useReducedMotion } from 'framer-motion'
+import { useStill } from '../lib/motion'
 import { useEffect, useRef, useState } from 'react'
 import { useSettings } from '../lib/settings'
 import type { createScene } from './GravityHeadlineScene'
@@ -18,7 +18,7 @@ export function GravityHeadline({ fallen, risen, as: Tag = 'h2', className }: Pr
   const scene = useRef<ReturnType<typeof createScene>>(null)
   const [done, setDone] = useState(false)
   const { features } = useSettings().settings
-  const reduced = useReducedMotion()
+  const reduced = useStill()
   const still = reduced || !features.gravity
 
   useEffect(() => {

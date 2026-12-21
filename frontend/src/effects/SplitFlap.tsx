@@ -1,4 +1,4 @@
-import { useReducedMotion } from 'framer-motion'
+import { useStill } from '../lib/motion'
 import { ChevronRight, Pause, Play } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { flip } from './SplitFlapFlip'
@@ -23,7 +23,7 @@ export function SplitFlap({ lines: given, className = '', onIndex, hold = 6 }: P
   const [index, setIndex] = useState(0)
   const [playing, setPlaying] = useState(true)
   const [visible, setVisible] = useState(false)
-  const still = useReducedMotion()
+  const still = useStill()
   const shown = index < lines.length ? index : 0
   const many = lines.length > 1
 

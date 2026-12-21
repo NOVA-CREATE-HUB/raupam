@@ -1,4 +1,4 @@
-import { useReducedMotion } from 'framer-motion'
+import { useStill } from '../lib/motion'
 import { useEffect, useRef } from 'react'
 import { useSettings } from '../lib/settings'
 import { fontReady, kernLetters, Letters, lettersIn } from './MagneticTypeLetters'
@@ -26,7 +26,7 @@ interface Letter {
 /** Display text whose letters lean towards the pointer. */
 export function MagneticType({ text, className }: { text: string; className?: string }) {
   const line = useRef<HTMLSpanElement>(null)
-  const still = useReducedMotion()
+  const still = useStill()
   const { magnetic } = useSettings().settings.features
 
   useEffect(() => {

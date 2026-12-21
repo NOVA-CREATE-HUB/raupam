@@ -85,6 +85,8 @@ const publicSchemas = {
   }),
   /** Switched off, each effect leaves its words and pictures in place, without the movement. */
   features: z.object({
+    /** Off, the whole public site keeps still, as it does for people who ask their device for less movement. */
+    motion: z.boolean(),
     compare: z.boolean(),
     exploded: z.boolean(),
     gravity: z.boolean(),
@@ -252,6 +254,7 @@ export const defaultSettings: Settings = {
   },
   sections: { emblem: true, divided: true, story: true, initiatives: true, updates: true, gallery: true, join: true, order: [...HOME_PARTS] },
   features: {
+    motion: true,
     compare: true,
     exploded: true,
     gravity: true,

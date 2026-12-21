@@ -11,7 +11,7 @@ const file = text(1000).refine((value) => value === '' || /^(\/(?!\/)|https:\/\/
 const email = z.string().trim().pipe(z.email('Enter an address like name@example.com'))
 
 export const HOME_PARTS = ['emblem', 'divided', 'story', 'initiatives', 'updates', 'gallery', 'join'] as const satisfies HomePart[]
-const FEATURES = ['compare', 'exploded', 'gravity', 'split_flap', 'liquid', 'magnetic', 'particles', 'spotlight', 'reveal', 'join_form', 'newsletter', 'theme_switch'] as const satisfies Feature[]
+const FEATURES = ['motion', 'compare', 'exploded', 'gravity', 'split_flap', 'liquid', 'magnetic', 'particles', 'spotlight', 'reveal', 'join_form', 'newsletter', 'theme_switch'] as const satisfies Feature[]
 
 /** One rule for many fields. */
 const each = <K extends string, T extends z.ZodType>(names: readonly K[], rule: T) => Object.fromEntries(names.map((name) => [name, rule])) as Record<K, T>

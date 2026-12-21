@@ -272,3 +272,13 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* The same stillness for everybody, when an admin switches animations off in the CMS. */
+.still,
+.still *,
+.still ::before,
+.still ::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}

@@ -1,4 +1,5 @@
-import { useInView, useReducedMotion } from 'framer-motion'
+import { useInView } from 'framer-motion'
+import { useStill } from '../lib/motion'
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { useSettings } from '../lib/settings'
 
@@ -48,7 +49,7 @@ const Lit = ({ image, alt, srcSet, sizes, width = 1600, height = 1097 }: Picture
 )
 
 function Lamp({ image, alt, srcSet, sizes, width = 1600, height = 1097 }: Picture) {
-  const reduced = useReducedMotion() ?? false
+  const reduced = useStill()
   const hint = useId()
   const room = useRef<HTMLDivElement>(null)
   const lit = useRef<HTMLImageElement>(null)

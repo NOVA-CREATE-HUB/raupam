@@ -1,4 +1,4 @@
-import { useReducedMotion } from 'framer-motion'
+import { useStill } from '../lib/motion'
 import { useEffect, useRef, useState } from 'react'
 import { useSettings } from '../lib/settings'
 
@@ -17,7 +17,7 @@ export function ParticlePortrait({ src, alt, className = '', aspect = 960 / 756 
   const { features } = useSettings().settings
   const [unreadable, setUnreadable] = useState('')
   const plain = !features.particles || unreadable === src
-  const still = useReducedMotion()
+  const still = useStill()
 
   useEffect(() => {
     if (plain) return

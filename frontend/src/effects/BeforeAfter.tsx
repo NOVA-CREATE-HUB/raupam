@@ -1,4 +1,5 @@
-import { animate, useInView, useMotionValue, useMotionValueEvent, useReducedMotion, useSpring } from 'framer-motion'
+import { animate, useInView, useMotionValue, useMotionValueEvent, useSpring } from 'framer-motion'
+import { useStill } from '../lib/motion'
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 
 interface Props {
@@ -44,7 +45,7 @@ export function BeforeAfter({ before, after, alt, beforeLabel, afterLabel, class
 }
 
 function Comparison({ before, after, alt, beforeLabel, afterLabel, className, beforeSrcSet, afterSrcSet, sizes, width = 1600, height = 1097, onSketchError }: Props & { onSketchError: () => void }) {
-  const reduced = useReducedMotion()
+  const reduced = useStill()
   const stage = useRef<HTMLDivElement>(null)
   const range = useRef<HTMLInputElement>(null)
   const touched = useRef(false)

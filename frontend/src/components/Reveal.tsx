@@ -1,11 +1,13 @@
 import { motion } from 'framer-motion'
 import type { ReactNode } from 'react'
+import { useStill } from '../lib/motion'
 import { useSettings } from '../lib/settings'
 
 /** The site's one entrance: a slow fade with a small rise, once. */
 export function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
   const { reveal } = useSettings().settings.features
-  if (!reveal) return <div className={className}>{children}</div>
+  const still = useStill()
+  if (!reveal || still) return <div className={className}>{children}</div>
   return (
     <motion.div
       className={className}

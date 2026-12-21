@@ -1,4 +1,4 @@
-import { Controller } from 'react-hook-form'
+import { Controller, useWatch } from 'react-hook-form'
 import { Switch } from '../../components/ui/Field'
 import type { Feature } from '../../lib/types'
 import { Group } from './Lists'
@@ -25,11 +25,12 @@ const EFFECTS: Row[] = [
 ]
 
 export function FeatureFields({ form }: { form: FormOf<'features'> }) {
-  const switches = (rows: Row[]) => (
+  const moving = useWatch({ control: form.control, name: 'motion' })
+  const switches = (rows: Row[], disabled = false) => (
     <div className="divide-y divide-line">
       {rows.map(([name, label, hint]) => (
         <div key={name} className="py-3 first:pt-0">
-          <Controller control={form.control} name={name} render={({ field }) => <Switch label={label} hint={hint} checked={field.value} onChange={field.onChange} />} />
+          <Controller control={form.control} name={name} render={({ field }) => <Switch label={label} hint={hint} checked={field.value} onChange={field.onChange} disabled={disabled} />} />
         </div>
       ))}
     </div>
@@ -38,7 +39,21 @@ export function FeatureFields({ form }: { form: FormOf<'features'> }) {
     <>
       <Group title="What visitors can use">{switches(FUNCTIONS)}</Group>
       <Group title="Movement" hint="Switched off, the words and pictures stay where they are and simply keep still. People who ask their device for less movement never see these.">
-        {switches(EFFECTS)}
+        <div className="border-b border-line pb-5 mb-5">
+          <Controller
+            control={form.control}
+            name="motion"
+            render={({ field }) => (
+              <Switch
+                label="All animations"
+                hint={field.value ? 'Switch this off and the whole site keeps still for every visitor. The effects below can still be switched one by one.' : 'Off. The whole site keeps still for every visitor, whatever is set below. Words and pictures stay where they are.'}
+                checked={field.value}
+                onChange={field.onChange}
+              />
+            )}
+          />
+        </div>
+        {switches(EFFECTS, !moving)}
       </Group>
     </>
   )

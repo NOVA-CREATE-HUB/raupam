@@ -22,7 +22,7 @@ test.describe('settings, as an administrator', () => {
     before = await (await call('admin', 'GET', '/admin/settings')).json()
   })
   test.afterEach(async ({ call }) => {
-    for (const key of ['words', 'theme', 'sections']) await call('admin', 'PUT', '/site-settings', { key, value: before[key] })
+    for (const key of ['words', 'theme', 'sections', 'features']) await call('admin', 'PUT', '/site-settings', { key, value: before[key] })
   })
 
   test('a sentence is found by its words, changed, and put back to the original', async ({ page, openAs }) => {
@@ -69,6 +69,25 @@ test.describe('settings, as an administrator', () => {
     await page.getByRole('button', { name: 'Back to the logo colours' }).click()
     await page.getByRole('button', { name: 'Use the logo colours' }).click()
     await expect(softer).toHaveValue('#6b4a42')
+  })
+
+  test('one switch keeps the whole site still for every visitor', async ({ page, openAs }) => {
+    await open(page, 'features')
+    const dots = page.getByRole('switch', { name: 'Picture made of dots' })
+    await expect(dots).toBeEnabled()
+    await page.getByRole('switch', { name: 'All animations' }).click()
+    await expect(dots).toBeDisabled()
+    await save(page, 'effects and features')
+
+    const visitor = await openAs(null)
+    await visit(visitor, '/updates')
+    await expect(visitor.locator('html')).toHaveClass(/\bstill\b/)
+    // The departure board waits to be asked, as it does for people who ask their device for less movement.
+    await expect(visitor.getByRole('button', { name: 'Next title' })).toBeVisible()
+
+    // The CMS itself goes on moving.
+    await page.goto('/admin')
+    await expect(page.locator('html')).not.toHaveClass(/\bstill\b/)
   })
 
   test('the parts of the home page change places by keyboard', async ({ page, call }) => {
