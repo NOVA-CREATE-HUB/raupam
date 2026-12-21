@@ -313,7 +313,6 @@ export const WORDS = {
   'item.when': { label: 'Date of an event', value: 'When' },
   'item.where': { label: 'Place', value: 'Where' },
   'item.category': { label: 'Category', value: 'Category' },
-  'item.published': { label: 'Date published', value: 'Published' },
   'item.tagged': { label: 'Tags', value: 'Tagged {tags}', vars: ['tags'] },
   'item.sample': { label: 'Mark on sample entries', value: 'Sample' },
   'item.document': { label: 'Document button', value: 'Download the document' },

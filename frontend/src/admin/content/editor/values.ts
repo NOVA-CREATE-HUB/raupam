@@ -103,7 +103,7 @@ export const toPreview = (values: Values, saved: ContentItem | undefined): Conte
     ...values,
     details: values.details as ContentItem['details'],
     title: values.title || 'Untitled',
-    slug: values.slug || slugify(values.title),
+    slug: values.slug || slugify(values.title) || 'untitled',
     event_date: fromLocalInput(values.event_date),
   }
 }

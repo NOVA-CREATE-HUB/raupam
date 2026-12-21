@@ -5,7 +5,7 @@ import { useLocation, useNavigationType } from 'react-router-dom'
 const PATIENCE = 3000
 
 /** Calls `attempt` on every frame until it succeeds, time is up, or the visitor scrolls for themselves. */
-function keepTrying(attempt: () => boolean): () => void {
+export function keepTrying(attempt: () => boolean): () => void {
   const until = performance.now() + PATIENCE
   let frame = 0
   const stop = () => {

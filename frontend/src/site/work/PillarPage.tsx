@@ -19,7 +19,7 @@ export default function PillarPage() {
   return <ItemGate state={state}>{(pillar) => <Pillar key={pillar.id} pillar={pillar} />}</ItemGate>
 }
 
-function Pillar({ pillar }: { pillar: ContentItem }) {
+export function Pillar({ pillar }: { pillar: ContentItem }) {
   const words = useWords()
   usePageMeta(pillar.title, pillar.seo_description || detailsOf(pillar, 'pillar').mission || pillar.summary, pillar.seo_title)
   const pillars = usePillars()

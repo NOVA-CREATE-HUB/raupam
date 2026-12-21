@@ -24,8 +24,8 @@ export const collectionOf = (item: ContentItem): LibraryCollection => {
   return collection && collection in LIBRARY_COLLECTIONS ? collection : 'mural'
 }
 
-/** The Library, and with a slug in the address, one of its works open over it. */
-export default function LibraryPage() {
+/** The Library, and with a slug in the address, one of its works open over it. `at` holds one tab open, for the CMS preview. */
+export default function LibraryPage({ at }: { at?: LibraryTab }) {
   const { slug } = useParams()
   const words = useWords()
   const navigate = useNavigate()
@@ -41,7 +41,7 @@ export default function LibraryPage() {
 
   const asked = params.get('tab')
   // Canon entries link to /library#slug, which lands here on the first tab.
-  const current: LibraryTab = open ? collectionOf(open) : isTab(asked) ? asked : 'canon'
+  const current: LibraryTab = open ? collectionOf(open) : at ? at : isTab(asked) ? asked : 'canon'
   const inTab = (tab: LibraryTab) => gallery.items.filter((item) => collectionOf(item) === tab)
   const all = current === 'canon' ? [] : inTab(current)
   const category = categoryFilter(all, all, '/library', params, words('library.all_categories'))

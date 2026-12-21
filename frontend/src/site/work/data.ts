@@ -1,6 +1,7 @@
 import { itemPath, type DetailsByKind, type Kind } from '../../../../backend/src/shared/kinds'
 import type { ContentItem, Page } from '../../lib/types'
 import { useApi } from '../../lib/useApi'
+import { useWithPreviewed } from '../previewed'
 
 /** The API's largest page. Every collection here is far smaller. */
 const LIMIT = 200
@@ -8,7 +9,8 @@ const LIMIT = 200
 /** Everything published of one kind, in the order the CMS gave it. */
 export function useKind(type: Kind) {
   const list = useApi<Page<ContentItem>>(`/content?type=${type}&limit=${LIMIT}`)
-  return { items: list.data?.items ?? [], loading: list.loading, error: list.error, reload: list.reload }
+  const items = useWithPreviewed(type, list.data?.items ?? [])
+  return { items, loading: list.loading, error: list.error, reload: list.reload }
 }
 
 export type KindList = ReturnType<typeof useKind>

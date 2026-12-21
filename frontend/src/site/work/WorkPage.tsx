@@ -14,7 +14,8 @@ const TABS = ['pillars', 'economy', 'training', 'rituals'] as const
 type WorkTab = (typeof TABS)[number]
 const isTab = (value: string | null): value is WorkTab => TABS.includes(value as WorkTab)
 
-export default function WorkPage() {
+/** `at` holds one tab open whatever the address says, for the CMS preview. */
+export default function WorkPage({ at }: { at?: WorkTab }) {
   const words = useWords()
   usePageMeta(words('work.title'), words('work.description'))
   const [params] = useSearchParams()
@@ -41,7 +42,7 @@ export default function WorkPage() {
           ? 'rituals'
           : undefined
   const asked = params.get('tab')
-  const current: WorkTab = isTab(asked) ? asked : (holder ?? 'pillars')
+  const current: WorkTab = at ?? (isTab(asked) ? asked : (holder ?? 'pillars'))
 
   const tabs: Tab<WorkTab>[] = TABS.map((key) => ({ key, label: words(`work.tab_${key}`), href: `/work?tab=${key}` }))
 

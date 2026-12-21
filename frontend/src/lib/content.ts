@@ -39,3 +39,9 @@ export function embedUrl(url: string): string | null {
   const vimeo = url.match(/^https:\/\/(?:www\.)?vimeo\.com\/(\d+)/)
   return vimeo ? `https://player.vimeo.com/video/${vimeo[1]}` : null
 }
+
+/** The order the API gives visitors: featured first, then by order number, then the newest. An item that is not live yet counts as published now. */
+export function bySiteOrder(a: ContentItem, b: ContentItem) {
+  const time = (item: ContentItem) => (item.published_at ? Date.parse(item.published_at) : Date.now())
+  return Number(b.is_featured) - Number(a.is_featured) || a.sort_order - b.sort_order || time(b) - time(a) || (a.id < b.id ? -1 : 1)
+}
