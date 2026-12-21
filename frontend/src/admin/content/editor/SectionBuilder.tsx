@@ -25,7 +25,7 @@ interface Props {
   value: Section[]
   onChange: (sections: Section[]) => void
   disabled: boolean
-  /** Problems keyed from the section's place: "0.heading" */
+  /** Problems keyed from the section's place: "0.heading". A blank key is about the list as a whole. */
   errors: Record<string, string>
 }
 
@@ -101,6 +101,11 @@ export function SectionBuilder({ value, onChange, disabled, errors }: Props) {
         Sections
       </h2>
       <p className="mt-2 text-sm text-muted">Ready-made blocks that follow the text above, in this order.</p>
+      {errors[''] && (
+        <p role="alert" className="mt-3 border-l border-accent pl-3 text-sm font-medium">
+          {errors['']}
+        </p>
+      )}
       <p className="sr-only" aria-live="polite">
         {announcement}
       </p>

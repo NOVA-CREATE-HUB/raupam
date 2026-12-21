@@ -92,7 +92,7 @@ function VisualEditor({ label, value, onChange, disabled = false, error, placeho
       {!disabled && <Toolbar editor={editor} label={`Formatting for ${label.toLowerCase()}`} compact={compact} />}
       <EditorContent
         editor={editor}
-        className="[&_.is-editor-empty:first-child]:before:pointer-events-none [&_.is-editor-empty:first-child]:before:float-left [&_.is-editor-empty:first-child]:before:h-0 [&_.is-editor-empty:first-child]:before:text-muted [&_.is-editor-empty:first-child]:before:content-[attr(data-placeholder)] [&_.ProseMirror-selectednode]:outline-2 [&_.ProseMirror-selectednode]:outline-accent"
+        className="[&_.ProseMirror>:first-child]:mt-0 [&_.is-editor-empty:first-child]:before:pointer-events-none [&_.is-editor-empty:first-child]:before:float-left [&_.is-editor-empty:first-child]:before:h-0 [&_.is-editor-empty:first-child]:before:text-muted [&_.is-editor-empty:first-child]:before:content-[attr(data-placeholder)] [&_.ProseMirror-selectednode]:outline-2 [&_.ProseMirror-selectednode]:outline-accent"
       />
       {error && (
         <p id={`${id}-error`} role="alert" className="border-l border-accent pl-3 text-sm font-medium">

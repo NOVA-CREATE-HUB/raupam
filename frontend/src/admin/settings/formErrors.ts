@@ -9,10 +9,13 @@ export function showServerErrors<T extends FieldValues>(error: unknown, form: Us
   if (!(error instanceof ApiError)) return 'Something went wrong. Please try again.'
   const known = Object.keys(form.getValues())
   const unplaced: string[] = []
+  let shouldFocus = true
   for (const [name, message] of Object.entries(error.fields)) {
     const path = name.replace(/^value\./, '')
-    if (known.includes(path.split('.')[0]!)) form.setError(path as Path<T>, { type: 'server', message })
-    else unplaced.push(message)
+    if (known.includes(path.split('.')[0]!)) {
+      form.setError(path as Path<T>, { type: 'server', message }, { shouldFocus })
+      shouldFocus = false
+    } else unplaced.push(message)
   }
   return [error.message, ...unplaced].join(' ')
 }

@@ -89,7 +89,8 @@ function Navigation({ role, counts, narrow }: SidebarProps) {
 
 export function Sidebar(props: SidebarProps) {
   return (
-    <div
+    <aside
+      aria-label="Menu"
       className={`sticky top-0 hidden h-dvh shrink-0 flex-col overflow-hidden bg-rail text-on-rail transition-[width] duration-300 ease-out lg:flex ${props.narrow ? 'w-[4.75rem]' : 'w-64'}`}
     >
       <RailBand />
@@ -103,7 +104,7 @@ export function Sidebar(props: SidebarProps) {
         )}
       </div>
       <Navigation {...props} />
-    </div>
+    </aside>
   )
 }
 

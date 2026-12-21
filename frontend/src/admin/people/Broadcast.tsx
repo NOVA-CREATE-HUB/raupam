@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Button } from '../../components/ui/Button'
 import { Input, Textarea } from '../../components/ui/Field'
@@ -24,7 +24,12 @@ const RESULTS: [keyof Tally, string][] = [
   ['skipped', 'Skipped'],
 ]
 
-export function Broadcast({ onSeeLog }: { onSeeLog: () => void }) {
+interface BroadcastProps {
+  onSeeLog: () => void
+  onSending: (sending: boolean) => void
+}
+
+export function Broadcast({ onSeeLog, onSending }: BroadcastProps) {
   const [source, setSource] = useState<Source>('subscribers')
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [q, setQ] = useState('')
@@ -34,7 +39,17 @@ export function Broadcast({ onSeeLog }: { onSeeLog: () => void }) {
   const [problem, setProblem] = useState('')
   const [result, setResult] = useState<{ tally: Tally; channel: Channel }>()
   const { send, progress } = useSender()
-  const guard = useUnsavedGuard(Boolean(progress))
+  const sending = Boolean(progress)
+  const guard = useUnsavedGuard(sending)
+  const outcome = useRef<HTMLDivElement>(null)
+
+  useEffect(() => onSending(sending), [sending, onSending])
+  // The button is at the foot of the page and the outcome at the top, so take people to it.
+  useEffect(() => {
+    if (!result && !problem) return
+    outcome.current?.focus({ preventScroll: true })
+    outcome.current?.scrollIntoView({ block: 'center' })
+  }, [result, problem])
 
   const form = useForm<Draft>({ resolver: zodResolver(outgoingSchema), defaultValues: { channel: 'email', subject: '', message: '' } })
   const { register, watch, setValue, formState } = form
@@ -66,30 +81,34 @@ export function Broadcast({ onSeeLog }: { onSeeLog: () => void }) {
     () => setNoRecipients(count === 0),
   )
 
-  const deliver = async () => {
+  const deliver = async (draft: Draft) => {
+    setConfirming(undefined)
     setProblem('')
     setResult(undefined)
     try {
-      const tally = await send({ ...confirming!, recipients: [...selected] })
-      setResult({ tally, channel: confirming!.channel })
+      const tally = await send({ ...draft, recipients: [...selected] })
+      setResult({ tally, channel: draft.channel })
       if (tally.failed === 0 && delivered(tally)) {
-        form.reset({ channel: confirming!.channel, subject: '', message: '' })
+        form.reset({ channel: draft.channel, subject: '', message: '' })
         startOver()
       }
     } catch (error) {
       setProblem(showServerErrors(error, form))
-    } finally {
-      setConfirming(undefined)
     }
   }
 
+  const time = expectedTime(channel, count)
   const noun = (total: number) => (channel === 'email' ? plural(total, 'person', 'people') : plural(total, 'phone number'))
 
   return (
     <form onSubmit={review} noValidate className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
-      <div className="flex min-w-0 flex-col gap-5">
-        {result && <Result {...result} onSeeLog={onSeeLog} />}
-        {problem && <Notice kind="error">{problem} Your message is still here. If you send it again, nobody who already received it will get it twice.</Notice>}
+      <div className={`flex min-w-0 flex-col gap-5 transition-opacity ${sending ? 'opacity-50' : ''}`} inert={sending}>
+        {(result || problem) && (
+          <div ref={outcome} tabIndex={-1} className="outline-none">
+            {result && <Result {...result} onSeeLog={onSeeLog} />}
+            {problem && <Notice kind="error">{problem} Your message is still here. If you send it again, nobody who already received it will get it twice.</Notice>}
+          </div>
+        )}
 
         <Panel>
           <h2 className="text-2xl">Who it goes to</h2>
@@ -172,10 +191,18 @@ export function Broadcast({ onSeeLog }: { onSeeLog: () => void }) {
           <h2 className="mb-4 text-2xl">Preview</h2>
           <MessagePreview channel={channel} subject={subject} message={message} />
           <div className="mt-6">
-            <Button type="submit" className="w-full">
-              {count ? `Review and send to ${noun(count)}` : 'Review and send'}
+            <Button type="submit" className="w-full" busy={sending}>
+              {sending ? 'Sending' : count ? `Review and send to ${noun(count)}` : 'Review and send'}
             </Button>
-            {count > BATCH && <p className="mt-3 text-sm text-muted">Up to {BATCH} go out at a time, so this will be sent in {Math.ceil(count / BATCH)} groups, one after the other.</p>}
+            {progress && (
+              <div className="mt-4">
+                <Notice>
+                  <strong>Keep this page open.</strong> Sending{progress.batches > 1 ? ` group ${progress.batch} of ${progress.batches}` : ''} to {noun(count)}
+                  {time ? ` takes ${time}.` : '.'}
+                </Notice>
+              </div>
+            )}
+            {count > BATCH && !sending && <p className="mt-3 text-sm text-muted">Up to {BATCH} go out at a time, so this will be sent in {Math.ceil(count / BATCH)} groups, one after the other.</p>}
           </div>
         </Panel>
       </div>
@@ -184,22 +211,16 @@ export function Broadcast({ onSeeLog }: { onSeeLog: () => void }) {
         open={Boolean(confirming)}
         title={channel === 'email' ? 'Send this email?' : 'Send this SMS?'}
         confirmLabel={`Send ${channel === 'email' ? 'email' : 'SMS'} to ${count}`}
-        onConfirm={deliver}
-        onClose={() => !progress && setConfirming(undefined)}
+        onConfirm={() => void deliver(confirming!)}
+        onClose={() => setConfirming(undefined)}
       >
         <p>
           This sends {channel === 'email' ? 'an email' : 'an SMS'} to <strong>{noun(count)}</strong>. It cannot be called back.
         </p>
         {channel === 'email' && <p className="mt-3">Subject: “{confirming?.subject}”</p>}
-        {expectedTime(channel, count) && !progress && <p className="mt-3">Emails go out one after the other, so this takes {expectedTime(channel, count)}.</p>}
-        {progress && (
-          <p role="status" className="mt-4 rounded-md bg-neutral-fill p-4 font-medium text-neutral">
-            Sending{progress.batches > 1 ? ` group ${progress.batch} of ${progress.batches}` : ''}. Keep this page open
-            {expectedTime(channel, count) ? `: it takes ${expectedTime(channel, count)} in all.` : ' until it finishes.'}
-          </p>
-        )}
+        {time && <p className="mt-3">Emails go out one after the other, so this takes {time}. Keep the page open until it finishes.</p>}
       </ConfirmDialog>
-      <ConfirmDialog open={guard.pending && Boolean(progress)} title="Leave while it is sending?" confirmLabel="Leave this page" onConfirm={guard.leave} onClose={guard.stay}>
+      <ConfirmDialog open={guard.pending && sending} title="Leave while it is sending?" confirmLabel="Leave this page" onConfirm={guard.leave} onClose={guard.stay}>
         <p>The message is still going out. If you leave, any later groups are not sent and you will not see the result here. The delivery log shows who received it.</p>
       </ConfirmDialog>
     </form>
@@ -211,7 +232,7 @@ function Result({ tally, channel, onSeeLog }: { tally: Tally; channel: Channel; 
   return (
     <Notice kind={tally.failed ? 'error' : delivered(tally) ? 'success' : 'info'}>
       <p className="font-semibold">
-        {tally.skipped === total ? `Nothing was sent. ${total === 1 ? 'The one recipient was' : `All ${total} recipients were`} skipped.` : `${channel === 'email' ? 'Email' : 'SMS'} finished for ${plural(total, 'recipient')}.`}
+        {headline(tally, channel, total)}
       </p>
       <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1">
         {RESULTS.filter(([key]) => tally[key] > 0).map(([key, label]) => (
@@ -235,4 +256,11 @@ function Result({ tally, channel, onSeeLog }: { tally: Tally; channel: Channel; 
       </button>
     </Notice>
   )
+}
+
+function headline(tally: Tally, channel: Channel, total: number) {
+  const kind = channel === 'email' ? 'email' : 'SMS'
+  if (tally.skipped === total) return `Nothing was sent. ${total === 1 ? 'The one recipient was' : `All ${total} recipients were`} skipped.`
+  if (tally.simulated > 0 && tally.sent === 0) return `This was a trial run. No ${kind} left the server.`
+  return `The ${kind} is finished for ${plural(total, 'recipient')}.`
 }

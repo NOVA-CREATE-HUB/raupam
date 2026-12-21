@@ -1,5 +1,5 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react'
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { Input, Select } from '../../components/ui/Field'
@@ -37,11 +37,17 @@ function TermList({ kind }: { kind: Kind }) {
   const [deleting, setDeleting] = useState<AnyTerm>()
   const list = useRef<HTMLDivElement>(null)
 
-  /** Puts keyboard users back on the button that opened the form. */
+  // Puts keyboard users back on the button that opened the form.
+  const opener = useRef('')
   function close(id: string) {
+    opener.current = id
     setEditing(undefined)
-    setTimeout(() => list.current?.querySelector<HTMLElement>(`[data-edit="${id}"]`)?.focus())
   }
+  useEffect(() => {
+    if (editing || !opener.current) return
+    list.current?.querySelector<HTMLElement>(`[data-edit="${opener.current}"]`)?.focus()
+    opener.current = ''
+  }, [editing])
 
   return (
     <Panel>

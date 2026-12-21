@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../ui'
 import { Broadcast } from './Broadcast'
@@ -6,6 +7,7 @@ import { Tabs } from './Tabs'
 
 export default function NotificationsPage() {
   const [params, setParams] = useSearchParams()
+  const [sending, setSending] = useState(false)
   const channel = params.get('channel') ?? ''
   const status = params.get('status') ?? ''
   // A link that names a status or channel, such as the dashboard's, is about the log.
@@ -17,7 +19,7 @@ export default function NotificationsPage() {
   return (
     <>
       <PageHeader title="Notifications" description="Write to a group by email or SMS, and check what was delivered." />
-      <div className="mb-6">
+      <div className="mb-6" inert={sending}>
         <Tabs
           label="Notifications"
           value={view}
@@ -30,7 +32,7 @@ export default function NotificationsPage() {
       </div>
       {/* Kept in place while the log is open, so a half-written message is not lost. */}
       <div hidden={view !== 'send'}>
-        <Broadcast onSeeLog={() => setParams({ view: 'log' })} />
+        <Broadcast onSending={setSending} onSeeLog={() => setParams({ view: 'log' })} />
       </div>
       {view === 'log' && <DeliveryLog channel={channel} status={status} onFilter={(change) => showLog({ channel, status, ...change })} />}
     </>

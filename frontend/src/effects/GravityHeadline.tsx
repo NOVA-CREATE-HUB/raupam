@@ -86,7 +86,7 @@ export function GravityHeadline({ fallen, risen, as: Tag = 'h2', className }: Pr
           ref={stage}
           aria-hidden="true"
           style={{ clipPath: 'inset(-1em -1em 0 -1em)' }}
-          className={`relative grid touch-pan-y touch-pinch-zoom overflow-x-clip border-b border-gold select-none [-webkit-touch-callout:none] data-held:cursor-grabbing data-over:cursor-grab ${risen ? 'pb-[1.7em]' : 'pb-[1.1em]'} [&_[data-line=fallen]_[data-letter]]:[will-change:var(--moving)]`}
+          className={`relative grid touch-pan-y touch-pinch-zoom overflow-x-clip border-b border-gold select-none [-webkit-touch-callout:none] data-held:cursor-grabbing data-over:cursor-grab ${risen ? 'pb-[2.1em] sm:pb-[1.7em]' : 'pb-[1.1em]'} [&_[data-line=fallen]_[data-letter]]:[will-change:var(--moving)]`}
         >
           <span data-line="fallen" className={`col-start-1 row-start-1 ${risen ? 'text-accent' : ''}`}>
             <Letters text={fallen} />

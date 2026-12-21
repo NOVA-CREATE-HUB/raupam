@@ -1,4 +1,8 @@
+import type { CSSProperties } from 'react'
 import { memo, useId, useMemo } from 'react'
+
+/** Dyed thread keeps its colour whatever the theme, so the dark and pale yarns must not swap. */
+const DYE = { '--ink': '#1a1715', '--surface': '#faf7f2' } as CSSProperties
 
 /**
  * A flat woven cloth in the manner of kente: narrow strips, each woven as a
@@ -272,7 +276,7 @@ export const Strip = memo(function Strip({ seed, category, width, height, x }: S
   const id = useId()
   const shapes = useMemo(() => weave(seed, category), [seed, category])
   return (
-    <svg
+    <svg style={DYE}
       x={x}
       width={width}
       height={height}
@@ -309,7 +313,7 @@ export function Cloth({ threads, className, label, capacity = 12 }: ClothProps) 
   const seen = new Map<string, number>()
 
   return (
-    <svg
+    <svg style={DYE}
       className={className}
       width="100%"
       height="100%"
@@ -369,7 +373,7 @@ const band = trace(BAND_WIDTH, BAND_HEIGHT, (x, y) => {
 export function Band({ className }: { className?: string }) {
   const id = useId()
   return (
-    <svg className={className} width="100%" height={BAND_HEIGHT} aria-hidden="true">
+    <svg style={DYE} className={className} width="100%" height={BAND_HEIGHT} aria-hidden="true">
       <pattern
         id={id}
         width={BAND_WIDTH}

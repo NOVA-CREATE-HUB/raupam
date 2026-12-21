@@ -39,7 +39,8 @@ export default function SettingsPage() {
   const { replaceSettings } = useSettings()
   const { data, error, reload, setData } = useApi<AdminSettings>('/admin/settings')
   const [params, setParams] = useSearchParams()
-  const current = SECTIONS.find(({ name }) => name === params.get('section')) ?? SECTIONS[0]!
+  const [shown, setShown] = useState(params.get('section'))
+  const current = SECTIONS.find(({ name }) => name === shown) ?? SECTIONS[0]!
   // A section stays on the page once opened, so its unsaved changes survive a look at another one.
   const [visited, setVisited] = useState<ReadonlySet<SectionKey>>(new Set())
   const [dirty, setDirty] = useState<ReadonlySet<SectionKey>>(new Set())
@@ -65,7 +66,9 @@ export default function SettingsPage() {
 
   if (!visited.has(current.name)) setVisited(new Set(visited).add(current.name))
   const open = (name: string) => {
-    setParams({ section: name }, { replace: true })
+    setShown(name)
+    // The guard treats every address change as leaving, so the address waits while work is unsaved.
+    if (!dirty.size) setParams({ section: name }, { replace: true })
     window.scrollTo(0, 0)
   }
   const unsaved = SECTIONS.filter(({ name }) => dirty.has(name)).map(({ title }) => title)

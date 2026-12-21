@@ -22,7 +22,7 @@ function Wall() {
     unrolled = true
   }, [])
   return (
-    <div style={LIT} className="relative hidden flex-col justify-end overflow-hidden bg-on-rail lg:flex">
+    <aside aria-label="Artwork" style={LIT} className="relative hidden flex-col justify-end overflow-hidden bg-on-rail lg:flex">
       <img src="/images/derived/lockup-text.webp" alt={full_name} width={1200} height={237} className="absolute top-[8vh] left-[8%] h-auto w-[min(62%,34rem)]" />
       <motion.img
         src="/images/derived/emblem-960.webp"
@@ -42,7 +42,7 @@ function Wall() {
       >
         <Cloth threads={THREADS} capacity={THREADS.length} className="block" />
       </motion.div>
-    </div>
+    </aside>
   )
 }
 
@@ -59,13 +59,13 @@ export function AuthLayout({ title, children }: { title: string; children: React
             <Cloth threads={THREADS} capacity={THREADS.length} className="block" />
           </div>
         </div>
-        <div className="flex items-center justify-between px-5 py-3 md:px-10 lg:py-6">
+        <header className="flex items-center justify-between px-5 py-3 md:px-10 lg:py-6">
           <Link to="/" className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-muted transition-colors hover:text-ink">
             <ArrowLeft size={17} strokeWidth={1.75} aria-hidden="true" />
             Back to the site
           </Link>
           <ThemeToggle className="-mr-3 text-muted hover:text-ink" />
-        </div>
+        </header>
         <main className="flex flex-1 flex-col px-5 pt-8 pb-16 md:px-10 lg:justify-center lg:pt-0 lg:pb-28">
           <div className="mx-auto w-full max-w-md">
             <h1 className="mb-8 text-5xl">{title}</h1>

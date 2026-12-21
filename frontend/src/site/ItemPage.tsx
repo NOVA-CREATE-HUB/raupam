@@ -21,7 +21,7 @@ export default function ItemPage({ type }: { type: ContentType }) {
 }
 
 function LoadedItem({ item }: { item: ContentItem }) {
-  usePageMeta(item.seo_title || item.title, item.seo_description || item.summary)
+  usePageMeta(item.title, item.seo_description || item.summary, item.seo_title)
   return (
     <>
       <ItemView item={item} />

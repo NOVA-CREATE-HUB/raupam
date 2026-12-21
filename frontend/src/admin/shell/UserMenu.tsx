@@ -49,10 +49,10 @@ export function UserMenu({ onSignOut }: { onSignOut: () => void }) {
         ref={trigger}
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        aria-label={`Your account, ${name}`}
         className="flex min-h-11 items-center gap-2 rounded-md px-1.5 transition-colors hover:bg-line/60"
       >
-        <span className="grid size-8 place-items-center rounded-full bg-neutral-fill text-xs font-semibold text-neutral">{initials(name)}</span>
+        <span className="sr-only">Your account, {name}</span>
+        <span aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-neutral-fill text-xs font-semibold text-neutral">{initials(name)}</span>
         <ChevronDown size={15} aria-hidden="true" className={`text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (

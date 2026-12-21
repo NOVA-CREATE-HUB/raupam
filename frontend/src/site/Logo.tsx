@@ -12,14 +12,11 @@ export function LockupLettering({ className = '' }: { className?: string }) {
   return <span role="img" aria-label="Real African Union, The Pan-African Mandate" className={`block aspect-[1200/237] bg-current ${className}`} style={mask('lockup-text')} />
 }
 
-/**
- * The figures are nearly black, so on dark grounds the emblem stands on a linen plate.
- * The supplied file has white inside the heart; multiplying turns that into the ground colour.
- */
+/** The figures are nearly black, so on dark grounds the emblem stands on a linen plate. */
 export function Emblem({ width, className = '', alt = '' }: { width: 160 | 480 | 960; className?: string; alt?: string }) {
   return (
-    <span className={`isolate block bg-bg dark:bg-ink ${className}`}>
-      <img src={`/images/derived/emblem-${width}.webp`} alt={alt} width={width} height={Math.round(width * 0.7875)} className="h-auto w-full mix-blend-multiply" />
+    <span className={`block dark:bg-ink ${className}`}>
+      <img src={`/images/derived/emblem-${width}.webp`} alt={alt} width={width} height={Math.round(width * 0.7875)} className="h-auto w-full" />
     </span>
   )
 }

@@ -151,11 +151,9 @@
 }
 
 @layer components {
-  /* Page gutter and maximum width, shared by every section. */
+  /* Page gutter, shared by every section and the header, so left edges line up at any width. */
   .frame {
     width: 100%;
-    max-width: 100rem;
-    margin-inline: auto;
     padding-inline: clamp(1.25rem, 4.5vw, 5rem);
   }
 

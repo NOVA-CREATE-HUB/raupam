@@ -4,7 +4,9 @@ import { fontReady, kernLetters, Letters, lettersIn } from './MagneticTypeLetter
 
 // Distances are in em, so the feel is the same at every size.
 const REACH = 1.7
-const SHIFT = 0.14
+// Less across than down, so that close-set letters do not run into each other.
+const ACROSS = 0.09
+const DOWN = 0.16
 const LEAN = 11 // degrees
 // A little under critical damping: the letters swing past once, then rest.
 const STIFFNESS = 46
@@ -63,7 +65,7 @@ export function MagneticType({ text, className }: { text: string; className?: st
             // Eases to nothing right under the pointer, so letters do not flip sides.
             const along = distance / (distance + 0.35)
             const unit = distance || 1
-            goal = [(dx / unit) * along * pull * SHIFT, (dy / unit) * along * pull * SHIFT, (dx / unit) * along * pull * LEAN]
+            goal = [(dx / unit) * along * pull * ACROSS, (dy / unit) * along * pull * DOWN, (dx / unit) * along * pull * LEAN]
           }
         }
         for (let k = 0; k < 3; k++) {

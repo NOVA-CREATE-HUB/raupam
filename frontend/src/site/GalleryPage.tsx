@@ -23,7 +23,7 @@ export default function GalleryPage() {
   // A shared link may point outside the chosen category, and should still open.
   const wall = open && !items.includes(open) ? all : items
 
-  usePageMeta(open ? open.seo_title || open.title : 'Gallery', open ? open.seo_description || open.summary : 'The mural and its details, up close.')
+  usePageMeta(open?.title ?? 'Gallery', open ? open.seo_description || open.summary : 'The mural and its details, up close.', open?.seo_title)
   useReturn(slug)
 
   if (slug && !open && !loading && !error) return <NotFoundPage />

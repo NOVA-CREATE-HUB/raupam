@@ -52,7 +52,7 @@ export function SectionForm<K extends SectionKey>({ name, title, description, si
     },
     () => {
       setSaved(false)
-      setProblem('Some details need another look. They are marked below.')
+      setProblem('Some details need another look. They are marked above.')
     },
   )
 
@@ -72,13 +72,13 @@ export function SectionForm<K extends SectionKey>({ name, title, description, si
             </a>
           )}
         </div>
-        {problem && (
-          <div className="mb-6">
-            <Notice kind="error">{problem}</Notice>
-          </div>
-        )}
         <div className="flex flex-col gap-6">{children(form)}</div>
         <div className={`${isDirty ? 'sticky bottom-0 z-10' : ''} -mx-5 mt-8 -mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-b-lg border-t bg-surface px-5 py-4 md:-mx-7 md:-mb-7 md:px-7`}>
+          {problem && isDirty && (
+            <div className="mb-2 w-full">
+              <Notice kind="error">{problem}</Notice>
+            </div>
+          )}
           <Button type="submit" busy={isSubmitting} disabled={!isDirty}>
             Save {title.toLowerCase()}
           </Button>
