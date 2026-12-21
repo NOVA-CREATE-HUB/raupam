@@ -76,7 +76,7 @@ export function SocialFields({ form }: { form: FormOf<'social'> }) {
           })}
         </ul>
       ) : (
-        <p className="text-sm text-muted">No social links yet, so the footer leaves them out.</p>
+        <p className="text-sm text-muted">No social links yet, so the site leaves them out.</p>
       )}
       {fields.length < 10 && <AddButton onClick={() => append({ label: '', url: '' })}>Add a link</AddButton>}
     </>

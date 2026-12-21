@@ -65,7 +65,7 @@ export interface PageMeta {
 
 /** Works out the title, description and sharing image for an address, using what the CMS holds. */
 export async function describePage(store: Store, path: string): Promise<PageMeta> {
-  const { seo, brand, words, story } = await readSettings(store)
+  const { seo, brand, words } = await readSettings(store)
   const base: PageMeta = {
     status: 200,
     hidden: isPrivate(path),
@@ -83,7 +83,7 @@ export async function describePage(store: Store, path: string): Promise<PageMeta
     return {
       ...base,
       title: custom?.title || `${words[own.title]} | ${brand.name}`,
-      description: custom?.description || words[own.description] || (path === '/about' ? story.heading : '') || base.description,
+      description: custom?.description || words[own.description] || base.description,
     }
   }
 

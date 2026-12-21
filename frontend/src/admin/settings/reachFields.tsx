@@ -57,7 +57,7 @@ export function SeoFields({ form }: { form: FormOf<'seo'> }) {
                       ))}
                     </Select>
                     <Input label="Title" hint={`${page.title.length} of 70 characters. Empty means “${name} | ${brand.name}”.`} {...register(`pages.${i}.title`)} error={problems?.title?.message} />
-                    <Textarea label="Description" rows={3} hint={`${page.description.length} of 200 characters. Empty means the one in Site wording.`} {...register(`pages.${i}.description`)} error={problems?.description?.message} />
+                    <Textarea label="Description" rows={3} hint={`${page.description.length} of 200 characters. Empty means the one in Site wording, or the general one above.`} {...register(`pages.${i}.description`)} error={problems?.description?.message} />
                   </div>
                   <SharePreview title={page.title || `${name} | ${brand.name}`} description={page.description || (own(page.path) && words[own(page.path)!.description]) || description} image={image_url} path={page.path} />
                 </div>
