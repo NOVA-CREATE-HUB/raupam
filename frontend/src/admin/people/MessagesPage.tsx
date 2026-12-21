@@ -6,7 +6,7 @@ import { api } from '../../lib/api'
 import { useToast } from '../../lib/toast'
 import type { Page, Submission, SubmissionStatus } from '../../lib/types'
 import { useApi } from '../../lib/useApi'
-import { refreshCounts } from '../session'
+import { refreshCounts, useStaff } from '../session'
 import { EmptyState, ErrorState, FilterSelect, PageHeader, Pagination, SearchInput, Skeleton, StatusBadge } from '../ui'
 import { query, shortDate } from './data'
 import { ExportButton } from './ExportButton'
@@ -32,6 +32,14 @@ const NOTHING: Record<SubmissionStatus | '', [string, string]> = {
   archived: ['The archive is empty', 'Archive a message to keep it out of the inbox without deleting it.'],
 }
 
+/** Half-written replies, kept until the page is closed so that opening another screen does not lose them. Each person has their own. */
+const kept = new Map<string, Map<string, Draft>>()
+function useDrafts() {
+  const { user_id } = useStaff()
+  if (!kept.has(user_id)) kept.set(user_id, new Map())
+  return useRef(kept.get(user_id)!)
+}
+
 export default function MessagesPage() {
   const toast = useToast()
   const names = usePathwayNames()
@@ -41,7 +49,7 @@ export default function MessagesPage() {
   const [q, setQ] = useState('')
   const [category, setCategory] = useState('')
   const [offset, setOffset] = useState(0)
-  const drafts = useRef(new Map<string, Draft>())
+  const drafts = useDrafts()
 
   const { data, error, loading, reload, setData } = useApi<Page<Submission>>(`/submissions?${query({ status, category, q, limit: LIMIT, offset })}`)
   const inList = data?.items.find((item) => item.id === id)
