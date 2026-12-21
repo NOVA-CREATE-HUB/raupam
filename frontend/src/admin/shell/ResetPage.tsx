@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { PasswordInput } from '../../components/ui/Field'
 import { canReset, finishReset } from '../../lib/session'
+import { AuthActions } from './auth/AuthActions'
+import { CapsLockStatus, useCapsLock } from './auth/useCapsLock'
 import { AuthLayout } from './AuthLayout'
 import { Message } from './Message'
 
@@ -13,6 +15,9 @@ export default function ResetPage() {
   const [usable, setUsable] = useState<boolean>()
   const [problem, setProblem] = useState<{ password?: string; again?: string; form?: string }>({})
   const [busy, setBusy] = useState(false)
+  const [length, setLength] = useState(0)
+  const caps = useCapsLock()
+  const capsAgain = useCapsLock()
 
   useEffect(() => {
     let active = true
@@ -50,35 +55,64 @@ export default function ResetPage() {
     }
   }
 
-  if (usable === undefined) return <div className="min-h-dvh" aria-busy="true" />
-  if (!usable) {
+  if (usable === undefined) {
     return (
-      <AuthLayout title="This link no longer works">
-        <p className="text-muted">Reset links work once and run out after a while. Ask for a new one and use the most recent email.</p>
-        <ButtonLink to="/admin/forgot" className="mt-8">
-          Send a new link
-        </ButtonLink>
+      <AuthLayout title="Choose a new password">
+        <p role="status" aria-busy="true" className="text-muted">
+          Checking your link.
+        </p>
       </AuthLayout>
     )
   }
+  if (!usable) {
+    return (
+      <AuthLayout title="This link no longer works" intro="Reset links work once and run out after a while. Ask for a new one and use the most recent email.">
+        <ButtonLink to="/admin/forgot">Send a new link</ButtonLink>
+      </AuthLayout>
+    )
+  }
+  const hint = (
+    <>
+      {/* A thread that is drawn as the password grows, and complete at the minimum length. */}
+      <span aria-hidden="true" className="mb-2.5 block h-px bg-line">
+        <span className="block h-full bg-accent transition-[width] duration-300 ease-out" style={{ width: `${Math.min(1, length / MINIMUM) * 100}%` }} />
+      </span>
+      At least {MINIMUM} characters. A few unrelated words work well.
+      {caps.note && <span className="mt-1 block">{caps.note}</span>}
+    </>
+  )
   return (
-    <AuthLayout title="Choose a new password">
-      {problem.form && (
-        <Message kind="problem">
-          {problem.form}{' '}
-          <Link to="/admin/forgot" className="underline underline-offset-4">
-            Send a new link
-          </Link>
-        </Message>
-      )}
-      <form onSubmit={submit} noValidate className="flex flex-col gap-6">
-        <PasswordInput label="New password" name="password" autoComplete="new-password" autoFocus maxLength={72} hint={`At least ${MINIMUM} characters. A few unrelated words work well.`} error={problem.password} />
-        <PasswordInput label="New password again" name="again" autoComplete="new-password" maxLength={72} error={problem.again} />
-        <div>
-          <Button type="submit" busy={busy}>
-            Save password
+    <AuthLayout title="Choose a new password" intro="You will sign in with it straight after.">
+      <form onSubmit={submit} noValidate aria-busy={busy} className="flex flex-col gap-6 [&_input]:scroll-mb-40">
+        <PasswordInput
+          label="New password"
+          name="password"
+          autoComplete="new-password"
+          autoFocus
+          maxLength={72}
+          hint={hint}
+          error={problem.password}
+          onInput={(event) => setLength(event.currentTarget.value.length)}
+          {...caps.events}
+        />
+        <PasswordInput label="New password again" name="again" autoComplete="new-password" maxLength={72} hint={capsAgain.note} error={problem.again} {...capsAgain.events} />
+        <CapsLockStatus on={caps.on || capsAgain.on} />
+        <AuthActions
+          message={
+            problem.form && (
+              <Message kind="problem">
+                {problem.form}{' '}
+                <Link to="/admin/forgot" className="underline underline-offset-4">
+                  Send a new link
+                </Link>
+              </Message>
+            )
+          }
+        >
+          <Button type="submit" busy={busy} className="w-full">
+            {busy ? 'Saving' : 'Save password'}
           </Button>
-        </div>
+        </AuthActions>
       </form>
     </AuthLayout>
   )
