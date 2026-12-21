@@ -17,7 +17,7 @@ export const DISPLAY_FONTS: Record<Theme['display_font'], { name: string; stack:
 export const BODY_FONTS: Record<Theme['body_font'], { name: string; stack: string }> = {
   jakarta: { name: 'Plus Jakarta Sans', stack: "'Plus Jakarta Sans Variable', system-ui, sans-serif" },
   inter: { name: 'Inter', stack: "'Inter Variable', system-ui, sans-serif" },
-  source: { name: 'Source Sans 3', stack: "'Source Sans 3 Variable', system-ui, sans-serif" },
+  source: { name: 'Source Sans 3', stack: "'Source Sans Fitted', system-ui, sans-serif" },
 }
 
 /** Announces every typeface on offer. The browser only fetches the ones a sample uses. */
@@ -27,7 +27,7 @@ export const declareFonts = () =>
     import('../../fonts/lora.css'),
     import('../../fonts/jakarta.css'),
     import('@fontsource-variable/inter/index.css'),
-    import('@fontsource-variable/source-sans-3/index.css'),
+    import('../../fonts/source.css'),
   ])
 
 /** A small piece of the site in the colours and fonts being chosen. It sets the site's own colour variables, so the usual classes work inside it. */
