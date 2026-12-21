@@ -34,8 +34,9 @@ export const formatDateTime = (iso: string) =>
 
 /** Turns a YouTube or Vimeo link into its privacy-friendly embed address, or returns null. */
 export function embedUrl(url: string): string | null {
-  const youtube = url.match(/^https:\/\/(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{11})/)
+  // As copied from a computer, a phone or the share button: watch pages, short links, Shorts and embeds.
+  const youtube = url.match(/^https:\/\/(?:(?:www\.|m\.)?youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})(?![\w-])/)
   if (youtube) return `https://www.youtube-nocookie.com/embed/${youtube[1]}`
-  const vimeo = url.match(/^https:\/\/(?:www\.)?vimeo\.com\/(\d+)/)
+  const vimeo = url.match(/^https:\/\/(?:(?:www\.)?vimeo\.com|player\.vimeo\.com\/video)\/(\d+)(?!\w)/)
   return vimeo ? `https://player.vimeo.com/video/${vimeo[1]}` : null
 }

@@ -147,3 +147,41 @@ test('the flagship comes first on the home page however many came after it', asy
   const part = page.getByRole('region', { name: 'Latest publications' })
   await expect(part.getByRole('heading', { level: 3 }).first()).toHaveText('The flagship report')
 })
+
+test.describe('what is attached to a publication', () => {
+  const attached = async (page: Page, media_url: string) => {
+    await page.route('**/api/content/reading-the-emblem', async (route) => {
+      const response = await route.fetch()
+      await route.fulfill({ response, json: { ...(await response.json()), media_url } })
+    })
+    await visit(page, '/publications/reading-the-emblem')
+  }
+
+  for (const [address, embed] of [
+    ['https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'],
+    ['https://youtu.be/dQw4w9WgXcQ?si=abc', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'],
+    ['https://m.youtube.com/watch?v=dQw4w9WgXcQ', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'],
+    ['https://www.youtube.com/watch?si=abc&v=dQw4w9WgXcQ', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'],
+    ['https://youtube.com/shorts/dQw4w9WgXcQ', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'],
+    ['https://www.youtube.com/embed/dQw4w9WgXcQ', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'],
+    ['https://vimeo.com/76979871', 'https://player.vimeo.com/video/76979871'],
+    ['https://player.vimeo.com/video/76979871', 'https://player.vimeo.com/video/76979871'],
+  ] as const) {
+    test(`a video at ${address} plays in the page`, async ({ page }) => {
+      // The player itself is not loaded: nothing is asked of an outside service.
+      await page.route(/youtube-nocookie\.com|player\.vimeo\.com/, (route) => route.fulfill({ contentType: 'text/html', body: '<p>player</p>' }))
+      await attached(page, address)
+      await expect(page.locator('main iframe')).toHaveAttribute('src', embed)
+    })
+  }
+
+  test('a document is offered for download under its own name, and a link names its site', async ({ page }) => {
+    await attached(page, '/uploads/State%20of%20Africa.pdf')
+    const document = page.getByRole('link', { name: /Download the document/ })
+    await expect(document).toHaveAttribute('download', '')
+    await expect(document).toContainText('State of Africa.pdf')
+    await page.unrouteAll({ behavior: 'wait' })
+    await attached(page, 'https://example.org/report')
+    await expect(page.getByRole('link', { name: /example\.org/ })).toHaveAttribute('href', 'https://example.org/report')
+  })
+})
