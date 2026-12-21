@@ -64,7 +64,7 @@ test('email: success, pacing, double click, second server, repeat', async () => 
     await settle(20)
     return { status: 'sent' as const, response: {} }
   }
-  const servers = [1, 2, 3].map(() => createComms(h.store, fake, fake))
+  const servers = [1, 2, 3].map(() => createComms(h.store, fake, async () => new Map()))
   const k2 = randomUUID()
   const actor = (await h.store.list('profiles', { limit: 1 })).rows[0]!
   await Promise.all(servers.map((s) => s.emailMany({ recipients: ['5@v.test'], subject: 's', message: 'm', key: k2, actor })))
