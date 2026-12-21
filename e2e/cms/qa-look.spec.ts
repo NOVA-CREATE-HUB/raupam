@@ -319,6 +319,9 @@ test.describe('colours and fonts', () => {
         }
         await visit(visitor, '/privacy')
         await expect.poll(() => read(part), `${label}: ${value}`).toEqual({ family, here: true })
+        // The sample beside the choice is set in the very same face.
+        const sample = page.getByText(label === 'Headings' ? 'A union starts between two people.' : /^Kente is made in narrow strips/)
+        await expect(sample).toHaveCSS('font-family', new RegExp(`^["']?${family}`))
       }
     }
     await check('Headings', 'h1', { cormorant: 'Cormorant Garamond', playfair: 'Playfair Fitted', lora: 'Lora Fitted', jakarta: 'Jakarta Fitted' })
@@ -488,36 +491,39 @@ test.describe('effects and features', () => {
 
 test('search and sharing: the titles and descriptions reach the page', async ({ page, openAs }) => {
   const visitor = await openAs(null)
-  const description = () => visitor.locator('meta[name=description]').getAttribute('content')
-  const about = page.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 3, name: 'About' }) })
+  const seen = async (path: string, title: string, description: string | RegExp) => {
+    await visit(visitor, path)
+    await expect(visitor).toHaveTitle(title)
+    await expect(visitor.locator('meta[name=description]')).toHaveAttribute('content', description)
+  }
+  const entry = (name: string) => page.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 3, name, exact: true }) })
+  const add = page.getByRole('button', { name: 'Add a page' })
   await open(page, 'seo')
   await page.getByLabel('Title', { exact: true }).first().fill('A new home title')
   await page.getByLabel('Description', { exact: true }).first().fill('A new home description')
-  await about.getByLabel('Title', { exact: true }).fill('A new about title')
-  await about.getByLabel('Description', { exact: true }).fill('A new about description')
-  await expect(about.getByRole('figure').getByText('A new about title')).toBeVisible()
-  await expect(about.getByRole('figure').getByText('A new about description')).toBeVisible()
-  await page.getByRole('button', { name: 'Remove the Our work page' }).click()
-  await page.getByRole('button', { name: 'Remove the Join page' }).click()
+  await add.click()
+  await entry('About').getByLabel('Title', { exact: true }).fill('A new about title')
+  await entry('About').getByLabel('Description', { exact: true }).fill('A new about description')
+  await expect(entry('About').getByRole('figure').getByText('A new about title')).toBeVisible()
+  await expect(entry('About').getByRole('figure').getByText('A new about description')).toBeVisible()
+  await add.click()
+  await entry('Our work').getByLabel('Page', { exact: true }).selectOption('Join')
+  await entry('Join').getByLabel('Title', { exact: true }).fill('A new join title')
+  await page.getByRole('button', { name: 'Move the Join page up' }).click()
+  await expect(page.getByRole('heading', { level: 3 })).toHaveText(['Join', 'About'])
   const picture = await choose(page, 'Sharing image', 'to-share')
-  await expect(about.locator('figure img')).toHaveAttribute('src', picture)
+  await expect(entry('About').locator('figure img')).toHaveAttribute('src', picture)
   await save(page, 'search and sharing')
-  await visit(visitor, '/')
-  await expect(visitor).toHaveTitle('A new home title')
-  await expect.poll(description).toBe('A new home description')
-  await visit(visitor, '/about')
-  await expect(visitor).toHaveTitle('A new about title')
-  await expect.poll(description).toBe('A new about description')
+  await seen('/', 'A new home title', 'A new home description')
+  await seen('/about', 'A new about title', 'A new about description')
+  // What is left empty comes from Site wording.
+  await seen('/join', 'A new join title', /^Four pathways into RAU-PAM/)
 
-  await page.getByRole('button', { name: 'Add a page' }).click()
-  const added = page.getByLabel('Page', { exact: true }).last()
-  await expect(added.locator('option')).toHaveText(['Our work', 'Join'])
-  await added.selectOption('Join')
-  await page.getByLabel('Title', { exact: true }).last().fill('A new join title')
+  await page.getByRole('button', { name: 'Remove the About page' }).click()
   await useSupplied(page, 'Sharing image')
   await save(page, 'search and sharing')
-  await visit(visitor, '/join')
-  await expect(visitor).toHaveTitle('A new join title')
+  await seen('/about', 'About | RAU-PAM', /^The mandate, structure/)
+  await seen('/join', 'A new join title', /^Four pathways into RAU-PAM/)
 })
 
 test('the sample notice changes, goes and comes back', async ({ page, openAs }) => {
@@ -582,7 +588,7 @@ test.describe('the settings page', () => {
       ['Effects and features', 'effects and features', switched('All animations')],
       ['Home opening', 'home opening', typed('Headline')],
       ['Home sections', 'home sections', async () => page.getByRole('button', { name: 'Move Our symbol up' }).click()],
-      ['Search and sharing', 'search and sharing', async () => page.getByRole('button', { name: 'Remove the Library page' }).click()],
+      ['Search and sharing', 'search and sharing', async () => page.getByRole('button', { name: 'Add a page' }).click()],
       ['Sample notice', 'sample notice', switched('Show the notice')],
     ] as const) {
       await nav(page).getByRole('button', { name: section, exact: true }).click()
