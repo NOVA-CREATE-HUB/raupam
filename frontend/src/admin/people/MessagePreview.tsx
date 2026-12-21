@@ -26,9 +26,7 @@ export function MessagePreview({ channel, subject, message }: { channel: Channel
             </p>
           ))}
         </div>
-        <p className="border-t px-5 py-4 text-xs text-muted">
-          {brand.full_name}, {brand.strapline}
-        </p>
+        <p className="border-t px-5 py-4 text-xs text-muted">{[brand.full_name, brand.strapline].filter(Boolean).join(', ')}</p>
       </div>
     </div>
   )
