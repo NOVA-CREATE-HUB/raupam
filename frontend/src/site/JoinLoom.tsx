@@ -87,7 +87,7 @@ export function JoinLoom({ threads, added, draft, label, waiting }: LoomProps) {
   )
 }
 
-/** The threads that the visitor's own strip will cover, picked out in clay. */
+/** The threads that the visitor's own strip will cover, picked out in the accent colour. */
 function OpenWarp({ place }: { place: { left: string; width: string } }) {
   const id = useId()
   return (

@@ -31,7 +31,7 @@ function Block({ section }: { section: Section }) {
 
 const heading = 'text-4xl md:text-6xl'
 
-/** The dark room: always charcoal, whichever theme is on. */
+/** The dark room: always deep brown, whichever theme is on. */
 function Hero({ heading: title, body, image_url, image_alt }: Of<'hero'>) {
   return (
     <section className="dark my-20 bg-surface text-ink md:my-28">

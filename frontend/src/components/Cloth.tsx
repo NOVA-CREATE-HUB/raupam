@@ -1,8 +1,13 @@
 import type { CSSProperties } from 'react'
 import { memo, useId, useMemo } from 'react'
 
-/** Dyed thread keeps its colour whatever the theme, so the dark and pale yarns must not swap. */
-const DYE = { '--ink': '#1a1715', '--surface': '#faf7f2' } as CSSProperties
+/** The logo's own kente dyes. They stay the same in both themes, as dyed thread does. */
+const DYE = {
+  '--ink': 'var(--brown)',
+  '--accent': 'var(--rust)',
+  '--gold': 'var(--sun)',
+  '--surface': '#faf7f2',
+} as CSSProperties
 
 /**
  * A flat woven cloth in the manner of kente: narrow strips, each woven as a
@@ -13,7 +18,7 @@ const DYE = { '--ink': '#1a1715', '--surface': '#faf7f2' } as CSSProperties
 
 export type Thread = { seed: number; category: number }
 
-type Colour = 'accent' | 'gold' | 'ink' | 'surface' | 'line'
+type Colour = 'accent' | 'gold' | 'ink' | 'surface' | 'leaf' | 'line'
 /** Ground, figure, contrast, highlight. */
 type Palette = readonly [Colour, Colour, Colour, Colour]
 /** Which palette entry to use at a cell of a block that is `h` rows tall. */
@@ -140,50 +145,50 @@ type Family = {
 
 const FAMILIES: readonly Family[] = [
   {
-    palette: ['gold', 'ink', 'accent', 'surface'],
-    answer: ['gold', 'accent', 'ink', 'surface'],
+    palette: ['gold', 'leaf', 'accent', 'ink'],
+    answer: ['leaf', 'gold', 'ink', 'accent'],
     major: [zigzags, plaid],
     minor: [comb, bars],
   },
   {
-    palette: ['accent', 'gold', 'ink', 'surface'],
-    answer: ['ink', 'gold', 'accent', 'surface'],
+    palette: ['leaf', 'gold', 'ink', 'surface'],
+    answer: ['gold', 'leaf', 'accent', 'ink'],
     major: [chevrons, chevrons],
     minor: [bars, checks],
   },
   {
     palette: ['ink', 'gold', 'accent', 'surface'],
-    answer: ['ink', 'gold', 'accent', 'surface'],
+    answer: ['accent', 'gold', 'ink', 'leaf'],
     major: [bolt, peaks],
     minor: [comb, teeth],
   },
   {
-    palette: ['gold', 'accent', 'ink', 'surface'],
-    answer: ['surface', 'accent', 'gold', 'ink'],
+    palette: ['gold', 'accent', 'ink', 'leaf'],
+    answer: ['leaf', 'gold', 'ink', 'accent'],
     major: [floats, plaid],
     minor: [checks, comb],
   },
   {
-    palette: ['surface', 'accent', 'ink', 'gold'],
-    answer: ['accent', 'surface', 'ink', 'gold'],
+    palette: ['accent', 'gold', 'ink', 'leaf'],
+    answer: ['leaf', 'gold', 'ink', 'surface'],
     major: [lozenge, zigzags],
     minor: [bars, comb],
   },
   {
-    palette: ['ink', 'accent', 'gold', 'surface'],
-    answer: ['accent', 'ink', 'gold', 'surface'],
+    palette: ['leaf', 'ink', 'gold', 'accent'],
+    answer: ['gold', 'ink', 'leaf', 'accent'],
     major: [hourglass, bolt],
     minor: [teeth, bars],
   },
   {
-    palette: ['accent', 'surface', 'ink', 'gold'],
-    answer: ['accent', 'gold', 'ink', 'surface'],
+    palette: ['accent', 'gold', 'ink', 'leaf'],
+    answer: ['leaf', 'gold', 'accent', 'ink'],
     major: [bolt, lozenge],
     minor: [comb, checks],
   },
   {
-    palette: ['surface', 'ink', 'gold', 'accent'],
-    answer: ['gold', 'ink', 'surface', 'accent'],
+    palette: ['gold', 'leaf', 'ink', 'accent'],
+    answer: ['ink', 'gold', 'leaf', 'accent'],
     major: [zigzags, hourglass],
     minor: [checks, bars],
   },
@@ -254,7 +259,7 @@ function weave(seed: number, category: number): Shape[] {
     if (x === 0 || x === CELLS - 1) return 'ink'
     const row = (y + drop) % REPEAT
     const block = blocks.find((b) => row < b.from + b.h)!
-    if (x === 1 || x === CELLS - 2) return palette[0] === 'gold' ? 'surface' : 'gold'
+    if (x === 1 || x === CELLS - 2) return palette[0] === 'gold' ? 'leaf' : 'gold'
     const local = row - block.from
     return block.palette[block.motif(x - 2, flip ? block.h - 1 - local : local, block.h)]
   })

@@ -60,18 +60,18 @@ function layout(brand: Brand, { subject: rawSubject, heading, image, body, actio
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light"><title>${escapeHtml(subject)}</title></head>
 <body style="margin:0;padding:0;background:#F4EFE6">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4EFE6"><tr><td align="center" style="padding:40px 16px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#FAF7F2;border:1px solid #DFD7C8;text-align:left">
-${row(`padding:24px 36px;border-bottom:1px solid #C9A25B;font:600 26px/1.2 ${SERIF};color:#1A1715`, escapeHtml(brand.name))}
-${image ? row('padding:0;font-size:0', `<img src="${escapeHtml(image.url)}" alt="${escapeHtml(image.alt)}" width="558" style="display:block;width:100%;height:auto;border:0;font:14px/1.5 ${SANS};color:#57504A">`) : ''}
-${heading ? row(`padding:36px 36px 0;font:600 34px/1.15 ${SERIF};color:#1A1715`, `<h1 style="margin:0;font:inherit">${escapeHtml(heading)}</h1>`) : ''}
-${row(`padding:${heading ? 20 : 36}px 36px ${action || note ? 6 : 18}px;font:16px/1.65 ${SANS};color:#1A1715`, paragraphs)}
-${action ? row(`padding:4px 36px 34px;font:600 15px/1 ${SANS}`, `<a href="${escapeHtml(action.url)}" style="display:inline-block;padding:16px 26px;background:#B75D3B;color:#FFFFFF;text-decoration:none">${escapeHtml(action.label)}</a>`) : ''}
-${note ? row(`padding:0 36px 32px;font:14px/1.6 ${SANS};color:#57504A`, escapeHtml(note).replace(/\n/g, '<br>')) : ''}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#FAF7F2;border:1px solid #E2D5C5;text-align:left">
+${row(`padding:24px 36px;border-bottom:1px solid #E1B44B;font:600 26px/1.2 ${SERIF};color:#2C0605`, escapeHtml(brand.name))}
+${image ? row('padding:0;font-size:0', `<img src="${escapeHtml(image.url)}" alt="${escapeHtml(image.alt)}" width="558" style="display:block;width:100%;height:auto;border:0;font:14px/1.5 ${SANS};color:#6B4A42">`) : ''}
+${heading ? row(`padding:36px 36px 0;font:600 34px/1.15 ${SERIF};color:#2C0605`, `<h1 style="margin:0;font:inherit">${escapeHtml(heading)}</h1>`) : ''}
+${row(`padding:${heading ? 20 : 36}px 36px ${action || note ? 6 : 18}px;font:16px/1.65 ${SANS};color:#2C0605`, paragraphs)}
+${action ? row(`padding:4px 36px 34px;font:600 15px/1 ${SANS}`, `<a href="${escapeHtml(action.url)}" style="display:inline-block;padding:16px 26px;background:#AB421C;color:#FFFFFF;text-decoration:none">${escapeHtml(action.label)}</a>`) : ''}
+${note ? row(`padding:0 36px 32px;font:14px/1.6 ${SANS};color:#6B4A42`, escapeHtml(note).replace(/\n/g, '<br>')) : ''}
 ${row(
-  `padding:22px 36px;border-top:1px solid #DFD7C8;font:13px/1.6 ${SANS};color:#57504A`,
+  `padding:22px 36px;border-top:1px solid #E2D5C5;font:13px/1.6 ${SANS};color:#6B4A42`,
   escapeHtml(signature) +
     (unsubscribe
-      ? `<br>You asked for these emails. <a href="${escapeHtml(unsubscribe)}" style="color:#1A1715;text-decoration:underline">Unsubscribe</a>`
+      ? `<br>You asked for these emails. <a href="${escapeHtml(unsubscribe)}" style="color:#2C0605;text-decoration:underline">Unsubscribe</a>`
       : ''),
 )}
 </table></td></tr></table></body></html>`

@@ -121,7 +121,7 @@ export function Spotlight({ image, alt, children, className = '', srcSet, sizes,
   const shape: CSSProperties = { aspectRatio: `${width} / ${height}` }
 
   return (
-    // `dark` switches the colour tokens inside, so the room is charcoal in both themes.
+    // `dark` switches the colour tokens inside, so the room is deep brown in both themes.
     <section className={`dark bg-surface text-ink ${children ? 'grid lg:grid-cols-[minmax(20rem,1fr)_minmax(0,2.2fr)]' : ''} ${className}`}>
       {children && <div className="flex flex-col justify-center px-[clamp(1.25rem,4.5vw,5rem)] py-14 lg:pr-12">{children}</div>}
       <div>

@@ -9,11 +9,11 @@ function colours(canvas: HTMLElement): Record<Thread, string> {
   // Some sections are dark in both themes.
   const dark = Boolean(canvas.closest('.dark'))
   return {
-    // On the dark wall the figures turn a warm umber: near-black would vanish, linen would whiten them.
+    // On the dark wall the figures turn a warm umber: their own brown would vanish, linen would whiten them.
     figure: dark ? '#8f5a43' : token('--ink'),
-    green: dark ? '#3f8a55' : '#2c6b3f',
-    terracotta: token('--accent'),
-    gold: '#e3a42f',
+    green: dark ? '#3f8a55' : token('--leaf'),
+    terracotta: dark ? token('--orange') : token('--rust'),
+    gold: token('--sun'),
     sand: token('--gold'),
   }
 }

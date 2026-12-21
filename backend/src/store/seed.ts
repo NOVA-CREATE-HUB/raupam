@@ -62,9 +62,9 @@ const items: Seed[] = [
   },
   {
     slug: 'a-note-on-the-colours', type: 'story', title: 'A note on the colours', category: 'Notes', tags: ['Colour', 'The emblem'], is_sample: true, sort_order: 2,
-    summary: 'Clay, gold and deep brown: where this site’s palette comes from.',
+    summary: 'Brown, rust, green and gold: every colour here was taken from the emblem.',
     image_url: art('detail-figure-left'), image_alt: 'Close view of the mural: the left-hand figure in profile, edged in orange.',
-    body: `Every colour on this site was chosen to sit beside the artwork without competing with it.\n\nThe **clay** follows the ground behind the left-hand figure. The **gold** follows the map. The near-black is close to the brown of the two silhouettes.\n\nGreen is left to the artwork, where it belongs.\n\n${SAMPLE_NOTE}`,
+    body: `Every colour on this site was measured from the emblem.\n\nThe deep **brown** of the lettering and the dark rooms is the brown of the two figures. **Rust**, **yellow** and **green** come from the cloth, and the thin **gold** lines from the map.\n\nThe pale linen behind everything is the one colour we added. It is there to let the others speak.\n\n${SAMPLE_NOTE}`,
   },
   ...(
     [

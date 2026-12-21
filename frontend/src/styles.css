@@ -13,55 +13,64 @@
   --font-display: 'Cormorant Garamond', Georgia, serif;
   --font-body: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
 
+  /*
+   * Colours measured from the supplied logo: deep brown figures and lettering, rust, yellow and
+   * green cloth, gold map, orange outline. Only the linen ground and the tints are ours.
+   */
+  --brown: #2c0605;
+  --rust: #ab421c;
+  --orange: #e37c03;
+  --sun: #fbab05;
+  --leaf: #2b6332;
+
   --bg: #f4efe6;
   --surface: #faf7f2;
-  --ink: #1a1715;
-  --muted: #57504a;
-  --accent: #b85d3b;
-  --gold: #c9a25b;
-  --line: #dfd7c8;
-  /* One step darker than the accent: white on #b85d3b measures 4.4997:1, just under the 4.5 minimum. */
-  --button: #b75d3b;
+  --ink: var(--brown);
+  --muted: #6b4a42;
+  --accent: var(--rust);
+  --gold: #e1b44b;
+  --line: #e2d5c5;
+  --button: var(--rust);
   --on-button: #ffffff;
   color-scheme: light;
 }
 
 .dark {
-  --bg: #12100e;
-  --surface: #1a1715;
+  --bg: #1a0403;
+  --surface: var(--brown);
   --ink: #f4efe6;
-  --muted: #a89f94;
-  --accent: #d4724e;
-  --gold: #c9a25b;
-  --line: #2e2925;
+  --muted: #c4aa9e;
+  /* Rust is too dim to read on brown, so dark grounds take the logo's orange. */
+  --accent: var(--orange);
+  --line: #4a211a;
   color-scheme: dark;
 }
 
 .cms {
   --bg: #faf8f5;
   --surface: #ffffff;
-  --line: #ece7df;
-  --rail: #1a1715;
+  --line: #ece5dd;
+  --rail: var(--brown);
   --on-rail: #f4efe6;
   --good: #166534;
   --good-fill: #dcfce7;
   --hold: #854d0e;
   --hold-fill: #fef9c3;
-  --neutral: #1a1715;
-  --neutral-fill: #e7e2da;
+  --neutral: var(--brown);
+  --neutral-fill: #ebe2da;
 }
 
 .dark .cms {
-  --bg: #12100e;
-  --surface: #1a1715;
-  --line: #2e2925;
-  --rail: #0b0a09;
+  --bg: #1a0403;
+  --surface: var(--brown);
+  --line: #4a211a;
+  --rail: #0f0202;
   --good: #bbf7d0;
   --good-fill: #14361f;
   --hold: #fde68a;
   --hold-fill: #3d2c0b;
   --neutral: #f4efe6;
-  --neutral-fill: #2e2925;
+  --neutral-fill: #4a211a;
 }
 
 @theme inline {
@@ -73,6 +82,8 @@
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-gold: var(--gold);
+  --color-sun: var(--sun);
+  --color-leaf: var(--leaf);
   --color-line: var(--line);
   --color-button: var(--button);
   --color-on-button: var(--on-button);
@@ -84,7 +95,7 @@
   --color-hold-fill: var(--hold-fill);
   --color-neutral: var(--neutral);
   --color-neutral-fill: var(--neutral-fill);
-  --shadow-soft: 0 1px 2px rgb(26 23 21 / 0.04), 0 8px 24px -12px rgb(26 23 21 / 0.14);
+  --shadow-soft: 0 1px 2px rgb(44 6 5 / 0.04), 0 8px 24px -12px rgb(44 6 5 / 0.14);
   --breakpoint-3xl: 112rem;
 }
 

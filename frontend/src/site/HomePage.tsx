@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, type CSSProperties } from 'react'
 import { GravityHeadline } from '../effects/GravityHeadline'
 import { useSettings } from '../lib/settings'
 import { usePageMeta } from '../lib/usePageMeta'
@@ -19,7 +19,7 @@ export function HomePage() {
     <>
       <HomeHero />
       {sections.emblem && <HomeEmblem />}
-      <section className="dark bg-surface py-24 text-ink lg:py-40">
+      <section style={{ '--accent': 'var(--sun)' } as CSSProperties} className="dark bg-leaf py-24 text-ink lg:py-40">
         <div className="frame max-w-none">
           <GravityHeadline fallen="Divided, we fall." risen="Held together, we stand." className="text-[clamp(3.25rem,10vw,18rem)] leading-none tracking-[-0.03em]" />
         </div>

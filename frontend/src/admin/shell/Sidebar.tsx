@@ -138,7 +138,7 @@ export function Drawer({ open, onClose, ...props }: SidebarProps & { open: boole
         onClose()
       }}
       onClick={(event) => event.target === ref.current && onClose()}
-      className="m-0 h-dvh max-h-none w-[min(19rem,86vw)] max-w-none bg-rail text-on-rail transition-transform duration-300 ease-out backdrop:bg-[#12100e]/60 open:flex open:flex-col starting:open:-translate-x-full"
+      className="m-0 h-dvh max-h-none w-[min(19rem,86vw)] max-w-none bg-rail text-on-rail transition-transform duration-300 ease-out backdrop:bg-[#1a0403]/60 open:flex open:flex-col starting:open:-translate-x-full"
     >
       <RailBand />
       <div className="flex h-16 shrink-0 items-center justify-between pr-3 pl-6">

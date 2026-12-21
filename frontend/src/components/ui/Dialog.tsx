@@ -44,7 +44,7 @@ export function Dialog({ open, onClose, title, children, shape = 'box' }: Dialog
         onClose()
       }}
       onClick={(event) => event.target === ref.current && onClose()}
-      className={`bg-bg text-ink transition duration-300 ease-out backdrop:bg-[#12100e]/70 ${shapes[shape]}`}
+      className={`bg-bg text-ink transition duration-300 ease-out backdrop:bg-[#1a0403]/70 ${shapes[shape]}`}
     >
       <div className="flex items-center justify-between gap-4 border-b px-6 py-3">
         <h2 className="text-2xl">{title}</h2>
