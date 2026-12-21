@@ -5,6 +5,7 @@ import { env, usesSupabase } from './config/env.js'
 import { createServiceClient } from './config/supabase.js'
 import { createLocalAuth, createSupabaseAuth, type AuthProvider } from './services/auth.js'
 import { createComms, type Comms } from './services/comms.js'
+import { createContentService, type ContentService } from './services/content.js'
 import { createEmailSender, type SendEmail } from './services/email.js'
 import { createLocalFiles, createSupabaseFiles, type FileStorage } from './services/files.js'
 import { createSmsSender, type SendSms } from './services/sms.js'
@@ -18,16 +19,18 @@ export interface Context {
   auth: AuthProvider
   files: FileStorage
   comms: Comms
+  content: ContentService
   /** Folder that Express serves at /uploads. Unset when files live in Supabase Storage. */
   uploadsDir?: string
 }
 
 export function assemble(
-  parts: Omit<Context, 'comms'>,
+  parts: Omit<Context, 'comms' | 'content'>,
   email: SendEmail = createEmailSender(),
   sms: SendSms = createSmsSender(),
 ): Context {
-  return { ...parts, comms: createComms(parts.store, email, sms) }
+  const comms = createComms(parts.store, email, sms)
+  return { ...parts, comms, content: createContentService(parts.store, comms) }
 }
 
 function readSecret(file: string): string {

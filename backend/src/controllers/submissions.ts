@@ -2,138 +2,120 @@ import type { RequestHandler } from 'express'
 import { z } from 'zod'
 import type { Context } from '../context.js'
 import { HttpError } from '../middleware/error.js'
-import { normalisePhone } from '../services/phone.js'
+import { recordActivity } from '../services/activity.js'
+import { toCsv } from '../services/csv.js'
 import { readSettings } from '../services/settings.js'
-import type { Submission } from '../store/types.js'
+import { listAll, type Submission, type SubmissionStatus } from '../store/types.js'
+import { emailAddress, honeypot, paging, phoneNumber, search } from './schemas.js'
 
-const NEWSLETTER = 'Newsletter'
 const CLOTH_SIZE = 160
 
-const email = z.string().trim().toLowerCase().pipe(z.email('Enter an email address like name@example.com').max(254))
-
-const phone = z
-  .string()
-  .trim()
-  .max(30)
-  .default('')
-  .transform((value, ctx) => {
-    if (!value) return ''
-    const normalised = normalisePhone(value)
-    if (normalised) return normalised
-    ctx.addIssue({ code: 'custom', message: 'Enter a number like +233 24 123 4567 or 024 123 4567' })
-    return z.NEVER
-  })
-
 const createSchema = z.object({
-  full_name: z.string().trim().min(2, 'Tell us your name').max(120),
-  email,
-  phone,
+  full_name: z.string().trim().min(2, 'Tell us your name').max(120, 'Use at most 120 characters'),
+  email: emailAddress,
+  phone: phoneNumber,
   category: z.string().trim().min(1, 'Choose what this is about').max(60),
-  message: z.string().trim().min(5, 'Write a short message').max(4000),
-  /** Hidden from people. Only bots fill it in. */
-  website: z.string().max(200).default(''),
+  message: z.string().trim().min(5, 'Write a short message').max(4000, 'Use at most 4,000 characters'),
+  sms_consent: z.boolean().default(false),
+  website: honeypot,
 })
 
-const statuses = ['new', 'reviewed', 'contacted'] as const
+const statuses = ['new', 'reviewed', 'contacted', 'archived'] as const
 const listSchema = z.object({
   status: z.enum(statuses).optional(),
   category: z.string().max(60).optional(),
-  limit: z.coerce.number().int().min(1).max(200).default(50),
-  offset: z.coerce.number().int().min(0).default(0),
+  q: search,
+  ...paging,
 })
 
-/** Quotes a CSV cell, and stops spreadsheets from running a visitor's text as a formula. */
-function csvCell(value: unknown): string {
-  let cell = String(value ?? '')
-  if (/^[=+\-@\t\r]/.test(cell) && !/^\+\d+$/.test(cell)) cell = `'${cell}`
-  return `"${cell.replace(/"/g, '""')}"`
+const PAST_TENSE: Record<SubmissionStatus, string> = {
+  new: 'marked unread',
+  reviewed: 'read',
+  contacted: 'answered',
+  archived: 'archived',
 }
 
 const seedFrom = (id: string) => parseInt(id.replace(/-/g, '').slice(0, 8), 16)
 
-export function submissionsController({ store, comms }: Context) {
-  const deliver = (work: Promise<void>) => void work.catch((error) => console.error('Notification failed:', error))
-  const newestFirst = [{ column: 'created_at', ascending: false }] as const
+const gone = () => new HttpError(404, 'That message no longer exists.')
 
+/** Editors can see the activity list but not messages, so it never says who wrote. */
+const describe = ({ id, category }: Submission) => ({ entity_type: 'submission', entity_id: id, summary: `Message about ${category}` })
+
+export function submissionsController({ store, comms }: Context) {
   const create: RequestHandler = async (req, res) => {
     const { website, ...input } = createSchema.parse(req.body)
-    // Bots get the same answer as people, so they learn nothing.
+    // Bots get a success like people do, so they learn nothing.
     if (website) return void res.status(201).json({ thread: null })
 
     const { categories } = (await readSettings(store)).join
     const position = categories.indexOf(input.category)
     if (position === -1) throw new HttpError(400, 'Some details need another look.', { category: 'Choose one of the options' })
 
-    const submission = await store.insert('submissions', input)
-    deliver(comms.confirmSubmission(submission))
+    const submission = await store.insert('submissions', { ...input, sms_consent: input.sms_consent && input.phone !== '' })
+    void comms.confirmSubmission(submission)
     res.status(201).json({ thread: { seed: seedFrom(submission.id), category: position } })
-  }
-
-  const subscribe: RequestHandler = async (req, res) => {
-    const input = z.object({ email, website: z.string().max(200).default('') }).parse(req.body)
-    if (!input.website) {
-      const where = { email: input.email, category: NEWSLETTER }
-      if ((await store.count('submissions', { where })) === 0) {
-        await store.insert('submissions', { ...where, full_name: 'Newsletter subscriber' })
-        deliver(comms.welcomeSubscriber(input.email))
-      }
-    }
-    // The same answer either way, so the form cannot be used to check who is subscribed.
-    res.status(201).json({ ok: true })
   }
 
   /** The public cloth: one strip per message, with nothing that identifies the sender. */
   const cloth: RequestHandler = async (_req, res) => {
     const { categories } = (await readSettings(store)).join
     const { rows, count } = await store.list('submissions', {
-      where: { category: categories },
-      order: [...newestFirst],
+      order: [{ column: 'created_at', ascending: false }, { column: 'id', ascending: false }],
       limit: CLOTH_SIZE,
     })
-    res.json({
-      total: count,
-      threads: rows.map(({ id, category }) => ({ seed: seedFrom(id), category: categories.indexOf(category) })).reverse(),
+    const threads = rows.reverse().map(({ id, category }) => {
+      const seed = seedFrom(id)
+      const position = categories.indexOf(category)
+      // A strip stays in the cloth after its category is renamed or removed.
+      return { seed, category: position === -1 ? seed % categories.length : position }
     })
+    res.json({ total: count, threads })
   }
 
   const list: RequestHandler = async (req, res) => {
-    const { status, category, limit, offset } = listSchema.parse(req.query)
+    const { status, category, q, limit, offset } = listSchema.parse(req.query)
     const { rows, count } = await store.list('submissions', {
-      where: { ...(status && { status }), ...(category && { category }) },
-      order: [...newestFirst],
+      where: { status: status ?? ['new', 'reviewed', 'contacted'], ...(category && { category }) },
+      ...(q && { search: { columns: ['full_name', 'email', 'phone', 'message'], text: q } }),
+      order: [{ column: 'created_at', ascending: false }, { column: 'id', ascending: false }],
       limit,
       offset,
     })
     res.json({ items: rows, count })
   }
 
-  const exportCsv: RequestHandler = async (_req, res) => {
-    const columns: (keyof Submission)[] = [
-      'created_at', 'full_name', 'email', 'phone', 'category', 'message', 'status', 'email_sent', 'sms_sent',
-    ]
-    const lines = [columns.map(csvCell).join(',')]
-    const page = 500
-    for (let offset = 0; ; offset += page) {
-      const { rows } = await store.list('submissions', { order: [...newestFirst], limit: page, offset })
-      for (const row of rows) lines.push(columns.map((column) => csvCell(row[column])).join(','))
-      if (rows.length < page) break
-    }
+  const exportCsv: RequestHandler = async (req, res) => {
+    // Oldest first, so a message that arrives during the export cannot shift the pages.
+    const rows = await listAll(store, 'submissions', {
+      order: [{ column: 'created_at', ascending: true }, { column: 'id', ascending: true }],
+    })
+    const csv = toCsv(rows, [
+      'created_at', 'full_name', 'email', 'phone', 'category', 'message', 'status', 'sms_consent', 'email_sent', 'sms_sent',
+    ])
+    await recordActivity(store, req.staff!, { action: 'exported', entity_type: 'submission', summary: `${rows.length} messages` })
     const day = new Date().toISOString().slice(0, 10)
-    res.attachment(`raupam-submissions-${day}.csv`).type('text/csv').send(`\ufeff${lines.join('\r\n')}`)
+    res.attachment(`raupam-messages-${day}.csv`).set('Cache-Control', 'no-store').type('text/csv').send(csv)
   }
 
   const update: RequestHandler = async (req, res) => {
+    const id = z.uuid().parse(req.params.id)
     const { status } = z.object({ status: z.enum(statuses) }).parse(req.body)
-    const updated = await store.update('submissions', { id: z.uuid().parse(req.params.id) }, { status })
-    if (!updated) throw new HttpError(404, 'That submission no longer exists.')
+    const [current] = (await store.list('submissions', { where: { id }, limit: 1 })).rows
+    if (!current) throw gone()
+    if (current.status === status) return void res.json(current)
+    const updated = await store.update('submissions', { id }, { status, updated_by: req.staff!.user_id })
+    if (!updated) throw gone()
+    await recordActivity(store, req.staff!, { action: PAST_TENSE[status], ...describe(updated) })
     res.json(updated)
   }
 
   const remove: RequestHandler = async (req, res) => {
     const removed = await store.remove('submissions', { id: z.uuid().parse(req.params.id) })
-    if (!removed) throw new HttpError(404, 'That submission no longer exists.')
+    if (!removed) throw gone()
+    await recordActivity(store, req.staff!, { action: 'deleted', ...describe(removed) })
     res.status(204).end()
   }
 
-  return { create, subscribe, cloth, list, exportCsv, update, remove }
+  return { create, cloth, list, exportCsv, update, remove }
 }

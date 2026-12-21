@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict'
+import { before, describe, it } from 'node:test'
+import { describePage, renderPage } from '../src/site.js'
+import { createLocalStore, openLocalDatabase } from '../src/store/local.js'
+import { seed } from '../src/store/seed.js'
+import type { Store } from '../src/store/types.js'
+
+const TEMPLATE = `<head><!--meta--><title>old</title><!--/meta-->
+<link rel="icon" type="image/png" href="/favicon-32.png" /><link rel="apple-touch-icon" href="/favicon-180.png" /></head>`
+
+let store: Store
+before(async () => {
+  store = createLocalStore(await openLocalDatabase())
+  await seed(store)
+})
+
+describe('page details', () => {
+  it('gives the right status for each address', async () => {
+    const expected: Record<string, number> = {
+      '/': 200, '/updates': 200, '/unsubscribe': 200, '/admin/content': 200, '/host-two-chairs': 200, '/initiatives/two-chairs': 200,
+      '/updates/two-chairs': 404, '/initiatives/one-song-each': 404, '/initiatives/walk-to-the-wall': 404, '/nope': 404, '/administrator': 404,
+    }
+    for (const [path, status] of Object.entries(expected)) assert.equal((await describePage(store, path)).status, status, path)
+  })
+
+  it('describes a page built from sections', async () => {
+    await store.insert('content_items', {
+      slug: 'built', type: 'page', status: 'published', title: 'Built',
+      sections: [{ kind: 'hero', heading: 'Hi', body: 'Some **bold** words and [a link](/join).', image_url: '/images/x.webp', image_alt: 'x' }],
+    })
+    const meta = await describePage(store, '/built')
+    assert.equal(meta.description, 'Some bold words and a link.')
+    assert.equal(meta.image, '/images/x.webp')
+  })
+
+  it('escapes what the CMS holds, uses its favicon and survives a bad image address', () => {
+    const meta = { status: 200, hidden: true, title: '"><script>', description: '$& <b>', image: 'https://', favicon: '/uploads/i.webp' }
+    const html = renderPage(TEMPLATE, meta, 'https://site.example', '/x')
+    assert.ok(!html.includes('<script>') && !html.includes('<b>') && !html.includes('old'))
+    assert.ok(html.includes('og:image" content="https://site.example/images/derived/social-card.jpg"'))
+    assert.ok(html.includes('<link rel="icon" href="/uploads/i.webp">') && !html.includes('favicon-32'))
+    assert.ok(html.includes('noindex'))
+  })
+})

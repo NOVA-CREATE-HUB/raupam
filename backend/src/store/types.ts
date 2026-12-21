@@ -158,11 +158,15 @@ export interface Tables {
 export type TableName = keyof Tables
 
 export interface Query<Row> {
+  /** Equal to a value, to one of several values, or null. An empty array matches nothing. */
   where?: { [K in keyof Row]?: Row[K] | Row[K][] }
+  /** For content_items only: the item must carry this category and this tag. */
+  linked?: { category_id?: string; tag_id?: string }
   /** Only rows whose created_at is at or after this ISO time. */
   since?: string
   /** Case-insensitive text search across these columns. */
   search?: { columns: (keyof Row & string)[]; text: string }
+  /** Empty values come last in both directions. */
   order?: { column: keyof Row & string; ascending: boolean }[]
   limit?: number
   offset?: number
@@ -172,10 +176,42 @@ export interface Query<Row> {
 export interface Store {
   list<T extends TableName>(table: T, query?: Query<Tables[T]>): Promise<{ rows: Tables[T][]; count: number }>
   insert<T extends TableName>(table: T, row: Partial<Tables[T]>): Promise<Tables[T]>
+  /** Changes every matching row and returns the first, or null when nothing matched. */
   update<T extends TableName>(table: T, where: Partial<Tables[T]>, patch: Partial<Tables[T]>): Promise<Tables[T] | null>
+  /** Deletes every matching row and returns the first, or null when nothing matched. */
   remove<T extends TableName>(table: T, where: Partial<Tables[T]>): Promise<Tables[T] | null>
   count<T extends TableName>(table: T, query?: Query<Tables[T]>): Promise<number>
 }
 
-/** Raised by both stores when a unique column already holds the value, or a row is still referenced. */
+/** Raised by both stores when a unique column already holds the value. */
 export class DuplicateError extends Error {}
+
+/** Raised by both stores when a row is still referenced, or points at a row that does not exist. */
+export class ReferenceInUseError extends Error {}
+
+/** Raised by both stores when the database refuses a value, such as a date that cannot exist. */
+export class InvalidValueError extends Error {}
+
+/** Turns a Postgres error code into one of the errors above. Returns null for anything unexpected. */
+export function knownError({ code = '', message }: { code?: string; message: string }): Error | null {
+  if (code === '23505') return new DuplicateError(message)
+  if (code === '23503' || code === '23001') return new ReferenceInUseError(message)
+  if (code === '23514' || code.startsWith('22')) return new InvalidValueError(message)
+  return null
+}
+
+const BATCH = 1000
+
+/** Every matching row. Supabase returns at most 1000 rows at a time, so `order` must be unambiguous. */
+export async function listAll<T extends TableName>(
+  store: Store,
+  table: T,
+  query: Query<Tables[T]> & Required<Pick<Query<Tables[T]>, 'order'>>,
+): Promise<Tables[T][]> {
+  const all: Tables[T][] = []
+  for (;;) {
+    const { rows } = await store.list(table, { ...query, limit: BATCH, offset: all.length })
+    all.push(...rows)
+    if (rows.length < BATCH) return all
+  }
+}

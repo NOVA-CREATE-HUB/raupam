@@ -1,5 +1,7 @@
 import { z } from 'zod'
-import type { Store } from '../store/types.js'
+import { env } from '../config/env.js'
+import { DuplicateError, type Profile, type SiteSetting, type Store } from '../store/types.js'
+import { isGhanaian, normalisePhone } from './phone.js'
 
 const text = (max: number) => z.string().trim().max(max)
 const required = (max: number) => text(max).min(1)
@@ -17,13 +19,15 @@ export const assetUrl = z
   .max(1000)
   .refine((v) => v === '' || /^(\/(?!\/)|https:\/\/)/.test(v), 'Choose from the library or use a full https:// address')
 
-export const settingSchemas = {
+/** Public sections. Anyone can read these. */
+const publicSchemas = {
   brand: z.object({
     name: required(60),
     full_name: required(120),
     strapline: text(160),
     tagline: text(160),
     logo_url: assetUrl,
+    favicon_url: assetUrl,
     default_theme: z.enum(['system', 'light', 'dark']),
   }),
   hero: z.object({
@@ -83,9 +87,36 @@ export const settingSchemas = {
   notice: z.object({ enabled: z.boolean(), text: text(300) }),
 }
 
-export type SettingKey = keyof typeof settingSchemas
-export type Settings = { [K in SettingKey]: z.infer<(typeof settingSchemas)[K]> }
+const alertPhone = z.string().transform((value, ctx) => {
+  const phone = normalisePhone(value)
+  if (phone && isGhanaian(phone)) return phone
+  ctx.addIssue({ code: 'custom', message: 'Alerts by text work with Ghanaian numbers, such as 024 123 4567' })
+  return z.NEVER
+})
 
+/** Never sent to visitors: it holds the addresses that alerts go to. */
+const notificationSchema = z.object({
+  admin_emails: z.array(z.string().trim().toLowerCase().pipe(z.email('Enter an address like name@example.com'))).max(10),
+  admin_phones: z.array(alertPhone).max(10),
+  confirm_submission_email: z.boolean(),
+  confirm_submission_sms: z.boolean(),
+  alert_submission_email: z.boolean(),
+  alert_submission_sms: z.boolean(),
+  alert_publish_email: z.boolean(),
+  alert_publish_sms: z.boolean(),
+  welcome_subscriber_email: z.boolean(),
+  email_subscribers_on_publish: z.boolean(),
+})
+
+export const settingSchemas = { ...publicSchemas, notifications: notificationSchema }
+
+type PublicKey = keyof typeof publicSchemas
+export type SettingKey = keyof typeof settingSchemas
+export type Settings = { [K in PublicKey]: z.infer<(typeof publicSchemas)[K]> }
+export type NotificationSettings = z.infer<typeof notificationSchema>
+export type AdminSettings = Settings & { notifications: NotificationSettings }
+
+const isPublicKey = (key: string): key is PublicKey => Object.hasOwn(publicSchemas, key)
 export const isSettingKey = (key: string): key is SettingKey => Object.hasOwn(settingSchemas, key)
 
 /**
@@ -99,6 +130,7 @@ export const defaultSettings: Settings = {
     strapline: 'The Pan-African Mandate',
     tagline: 'Rewiring the African Mind',
     logo_url: '',
+    favicon_url: '',
     default_theme: 'system',
   },
   hero: {
@@ -117,9 +149,9 @@ export const defaultSettings: Settings = {
   sections: { emblem: true, story: true, initiatives: true, updates: true, gallery: true, join: true },
   story: {
     heading: 'A union starts between two people.',
-    body: `Look at the emblem before you read a word. Nobody in it stands alone. Two figures face each other at the same height, and the only thing they hold is each other's hands.
+    body: `Look at the emblem before you read a word. Nobody in it stands alone. Two figures face each other at the same height, fingers locked, with a hand at each back.
 
-Around them runs a single band of woven cloth. It crosses itself, passes over and under, and comes back as a heart. Kente is made the same way: narrow strips, woven one at a time, then sewn edge to edge until they are strong enough to wear.
+Between them, woven cloth crosses itself, passes over and under, and forms a heart. Kente is made in narrow strips, woven one at a time, then sewn edge to edge until they are strong enough to wear.
 
 That is the idea carried in the name. **Real African Union** is about people before institutions, and **rewiring the African mind** begins with how we see the person across from us.`,
     mission: '',
@@ -157,16 +189,48 @@ That is the idea carried in the name. **Real African Union** is about people bef
   },
 }
 
-export async function readSettings(store: Store): Promise<Settings> {
-  const { rows } = await store.list('site_settings')
-  const merged = structuredClone(defaultSettings) as Record<string, object>
-  for (const { key, value } of rows) {
-    if (isSettingKey(key)) merged[key] = { ...merged[key], ...value }
-  }
-  return merged as unknown as Settings
+/** Subscribers are only written to automatically once somebody has chosen to switch that on. */
+const defaultNotifications: NotificationSettings = {
+  admin_emails: env.ADMIN_NOTIFY_EMAIL.toLowerCase().split(',').map((address) => address.trim()).filter(Boolean),
+  admin_phones: [],
+  confirm_submission_email: true,
+  confirm_submission_sms: true,
+  alert_submission_email: true,
+  alert_submission_sms: false,
+  alert_publish_email: false,
+  alert_publish_sms: false,
+  welcome_subscriber_email: true,
+  email_subscribers_on_publish: false,
 }
 
-export async function writeSetting(store: Store, key: SettingKey, value: Record<string, unknown>) {
-  const updated = await store.update('site_settings', { key }, { value })
-  return updated ?? (await store.insert('site_settings', { key, value }))
+const merge = <T extends object>(defaults: T, rows: SiteSetting[]): T => {
+  const merged = structuredClone(defaults) as Record<string, object>
+  for (const { key, value } of rows) {
+    if (Object.hasOwn(merged, key)) merged[key] = { ...merged[key], ...value }
+  }
+  return merged as T
+}
+
+/** What visitors may see. */
+export async function readSettings(store: Store): Promise<Settings> {
+  return merge(defaultSettings, (await store.list('site_settings')).rows)
+}
+
+export async function readAdminSettings(store: Store): Promise<AdminSettings> {
+  return merge({ ...defaultSettings, notifications: defaultNotifications }, (await store.list('site_settings')).rows)
+}
+
+/** Replaces a section. Row level security relies on is_public, so it is set on every write. */
+export async function writeSetting(store: Store, key: SettingKey, value: Record<string, unknown>, actor: Profile): Promise<SiteSetting> {
+  const row = { value, is_public: isPublicKey(key), updated_by: actor.user_id }
+  const save = () => store.update('site_settings', { key }, row)
+  const saved = await save()
+  if (saved) return saved
+  try {
+    return await store.insert('site_settings', { key, ...row })
+  } catch (error) {
+    // Somebody else saved this section for the first time a moment ago.
+    if (error instanceof DuplicateError) return (await save())!
+    throw error
+  }
 }

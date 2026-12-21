@@ -1,8 +1,8 @@
 import { mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { PGlite } from '@electric-sql/pglite'
-import { DuplicateError, type Query, type Store, type TableName } from './types.js'
+import { PGlite, types } from '@electric-sql/pglite'
+import { knownError, type Query, type Store, type TableName } from './types.js'
 
 const MIGRATIONS = fileURLToPath(new URL('../../../supabase/migrations', import.meta.url))
 
@@ -41,7 +41,11 @@ async function migrate(db: PGlite) {
 /** Real Postgres running in-process, built from the same migrations that Supabase gets. */
 export async function openLocalDatabase(dir?: string): Promise<PGlite> {
   if (dir) mkdirSync(dir, { recursive: true })
-  const db = await PGlite.create(dir ? join(dir, 'db') : undefined)
+  // Dates stay as text with every digit, in the form Supabase returns them, so they compare exactly.
+  const db = await PGlite.create(dir ? join(dir, 'db') : undefined, {
+    parsers: { [types.TIMESTAMPTZ]: (value: string) => value.replace(' ', 'T').replace(/\+00$/, '+00:00') },
+  })
+  await db.exec(`set timezone = 'UTC'`)
   await db.exec(SUPABASE_STUB)
   await migrate(db)
   return db
@@ -52,21 +56,23 @@ const quote = (name: string) => {
   return `"${name}"`
 }
 
-const toPlain = <T>(row: T): T => JSON.parse(JSON.stringify(row))
+const containing = (text: string) => `%${text.replace(/[\\%_]/g, '\\$&')}%`
+
+const LINKS = { category_id: 'content_categories', tag_id: 'content_tags' } as const
 
 export function createLocalStore(db: PGlite): Store {
   async function run<T>(sql: string, params: unknown[]): Promise<T[]> {
     try {
       const { rows } = await db.query<T>(sql, params)
-      return rows.map(toPlain)
+      return rows
     } catch (error) {
-      if ((error as { code?: string }).code === '23505') throw new DuplicateError((error as Error).message)
-      throw error
+      throw knownError(error as Error) ?? error
     }
   }
 
   function filter(query: Query<never>, params: unknown[]): string {
     const clauses = Object.entries(query.where ?? {}).map(([column, value]) => {
+      if (value === null) return `${quote(column)} is null`
       params.push(value)
       return Array.isArray(value) ? `${quote(column)}::text = any($${params.length})` : `${quote(column)} = $${params.length}`
     })
@@ -74,10 +80,22 @@ export function createLocalStore(db: PGlite): Store {
       params.push(query.since)
       clauses.push(`created_at >= $${params.length}`)
     }
+    if (query.search) {
+      params.push(containing(query.search.text))
+      const matches = (query.search.columns as string[]).map((column) => `${quote(column)} ilike $${params.length}`)
+      clauses.push(`(${matches.join(' or ')})`)
+    }
+    for (const [column, id] of Object.entries(query.linked ?? {}) as [keyof typeof LINKS, string][]) {
+      params.push(id)
+      clauses.push(`id in (select content_id from ${LINKS[column]} where ${column} = $${params.length})`)
+    }
     return clauses.length ? ` where ${clauses.join(' and ')}` : ''
   }
 
-  const matching = (where: object, params: unknown[]) => filter({ where } as unknown as Query<never>, params)
+  function matching(where: object, params: unknown[]) {
+    if (Object.keys(where).length === 0) throw new Error('Refusing to change every row.')
+    return filter({ where } as unknown as Query<never>, params)
+  }
 
   async function count<T extends TableName>(table: T, query: object = {}): Promise<number> {
     const params: unknown[] = []
@@ -92,7 +110,7 @@ export function createLocalStore(db: PGlite): Store {
       const params: unknown[] = []
       let sql = `select * from ${quote(table)}${filter(query as Query<never>, params)}`
       if (query.order?.length) {
-        sql += ` order by ${query.order.map((o) => `${quote(o.column)} ${o.ascending ? 'asc' : 'desc'}`).join(', ')}`
+        sql += ` order by ${query.order.map((o) => `${quote(o.column)} ${o.ascending ? 'asc' : 'desc'} nulls last`).join(', ')}`
       }
       if (query.limit !== undefined) sql += ` limit ${Math.trunc(query.limit)}`
       if (query.offset) sql += ` offset ${Math.trunc(query.offset)}`
