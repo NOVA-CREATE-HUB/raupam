@@ -57,7 +57,11 @@ async function announcements(on: boolean) {
 async function publish(fields: Partial<ContentItem> = {}) {
   const { content } = await server()
   const created = await content.create({ type: 'story', title: 'News', status: 'published', ...fields } as never, admin)
-  await wait(400)
+  // Settled once nothing has been tried for a while, however slow the computer is.
+  for (let quiet = 0, seen = attempts; quiet < 4; quiet++) {
+    await wait(100)
+    if (attempts !== seen) [quiet, seen] = [-1, attempts]
+  }
   item = (await store.list('content_items', { where: { id: created.id } })).rows[0]!
 }
 

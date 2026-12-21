@@ -97,7 +97,7 @@ function PillarEntry({ pillar }: { pillar: ContentItem }) {
   const number = numberOf(pillar)
   const listed = listOf(structures)
   return (
-    <li id={pillar.slug} className="scroll-mt-28 border-t py-12 first:border-t-0 first:pt-0 md:py-16 lg:first:border-t lg:first:pt-12">
+    <li id={pillar.slug} className="scroll-mt-28 parted py-12 first:border-t-0 first:pt-0 max-lg:first:bg-none md:py-16 lg:first:border-t lg:first:pt-12">
       <Reveal className="grid gap-x-10 gap-y-8 md:grid-cols-9">
         <div className="md:col-span-5">
           <div className="flex items-start gap-5 md:gap-7">

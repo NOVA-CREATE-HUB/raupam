@@ -30,7 +30,7 @@ export function PublicationRow({ item, compact = false, heading = 'h3' }: { item
   const frame = pictured ? frameOf(item.image_url) : null
   const Heading = heading
   return (
-    <li ref={ref} className="border-t">
+    <li ref={ref} className="parted">
       <Reveal>
         <Link to={pathOf(item)} className={`group grid gap-x-12 gap-y-4 md:grid-cols-12 ${compact ? 'py-8 md:py-10' : 'py-10 md:py-14'}`}>
           <p className="flex flex-wrap items-center gap-x-4 gap-y-2 self-start text-sm md:col-span-3 md:flex-col md:items-start md:pt-2 lg:col-span-2">

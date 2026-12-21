@@ -28,7 +28,7 @@ export function HomeJoin() {
         {pathways.length > 0 && (
           <ul className="border-b lg:col-span-6 lg:col-start-7 lg:self-end">
             {pathways.map(({ key, label, description }) => (
-              <li key={key} className="border-t">
+              <li key={key} className="parted">
                 <Link to={`/join?path=${key}`} className="group grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-1 py-6">
                   <span className="font-display text-[1.75rem] leading-tight font-medium underline decoration-transparent decoration-1 underline-offset-[0.2em] transition-colors duration-300 group-hover:decoration-accent sm:text-3xl">
                     {label}

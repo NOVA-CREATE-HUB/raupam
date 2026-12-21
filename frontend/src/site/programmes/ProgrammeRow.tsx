@@ -27,7 +27,7 @@ export function ProgrammeRow({ item, compact = false, heading = 'h3' }: { item: 
   const frame = frameOf(item.image_url)
   const Heading = heading
   return (
-    <li ref={ref} className="border-t">
+    <li ref={ref} className="parted">
       <Reveal>
         <Link to={pathOf(item)} className={`group grid gap-x-12 gap-y-4 md:grid-cols-12 ${compact ? 'py-8 md:py-10' : 'py-10 md:py-14'}`}>
           <div className={frame ? 'md:col-span-7' : 'md:col-span-9'}>

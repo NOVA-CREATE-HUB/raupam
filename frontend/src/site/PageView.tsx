@@ -7,7 +7,6 @@ import { useApi } from '../lib/useApi'
 import { usePageMeta } from '../lib/usePageMeta'
 import { ItemMedia, mediaKind } from './ItemMedia'
 import { ItemSections } from './ItemSections'
-import { Emblem } from './Logo'
 import NotFoundPage from './NotFoundPage'
 import { Blank, LoadError, Loading, SampleTag } from './SectionParts'
 
@@ -21,6 +20,9 @@ export default function PageView() {
   if (!item) return <PageSkeleton />
   return <Document key={item.id} item={item} />
 }
+
+/** On a wide screen a narrow column of notes and headings, and the words beside it. The same columns as .prose-document. */
+const BESIDE = 'max-lg:flex max-lg:flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-x-16'
 
 /** Also used by the CMS preview of a page. */
 export function Document({ item }: { item: ContentItem }) {
@@ -38,54 +40,43 @@ export function Document({ item }: { item: ContentItem }) {
 
   return (
     <article className="pb-20 md:pb-32">
-      <header className="frame flex flex-col items-center pt-14 text-center md:pt-24">
-        <Emblem width={160} className="w-16" />
-        <p className="mt-6 max-w-md text-sm font-semibold text-balance text-muted">{brand.full_name}</p>
-        <h1 dir="auto" className={`mt-5 max-w-[16ch] leading-[0.92] tracking-[-0.025em] ${title.length > 40 ? 'text-[clamp(2.75rem,6vw,5.5rem)]' : 'text-[clamp(3.25rem,8.4vw,8rem)]'}`}>
+      <header className="frame max-w-none pt-12 md:pt-20">
+        <p className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold text-muted">
+          {brand.full_name}
+          {is_sample && <SampleTag />}
+        </p>
+        <h1 dir="auto" className={`mt-5 -ml-[0.04em] leading-[0.9] tracking-[-0.03em] text-balance ${title.length > 24 ? 'max-w-[18ch] text-[clamp(2.75rem,7.6vw,7.5rem)]' : 'text-[clamp(3.25rem,12vw,12rem)]'}`}>
           {title}
         </h1>
-        {summary && <p dir="auto" className="mt-8 max-w-xl font-display text-2xl leading-snug text-balance">{summary}</p>}
-        <div aria-hidden="true" className="mt-12 flex w-full max-w-[40rem] items-center gap-4">
-          <span className="h-px flex-1 bg-gold" />
-          <span className="size-2 rotate-45 bg-gold" />
-          <span className="h-px flex-1 bg-gold" />
-        </div>
-        {is_sample && (
-          <p className="mt-6">
-            <SampleTag />
-          </p>
-        )}
-      </header>
-
-      {image_url && (
-        <div className="frame mt-14 md:mt-20">
-          <img src={image_url} alt={image_alt} className="mx-auto h-auto w-full max-w-5xl" />
-        </div>
-      )}
-
-      {body && (
-        <div className="frame mt-14 md:mt-20">
-          <Markdown className="prose-document mx-auto max-w-[38rem]">{body}</Markdown>
-        </div>
-      )}
-
-      {media && (
-        <div className="frame mt-14 md:mt-20">
-          <ItemMedia item={item} className={`mx-auto ${video ? 'max-w-5xl' : 'max-w-[38rem]'}`} />
-        </div>
-      )}
-
-      {sections.length > 0 && <ItemSections sections={sections} />}
-
-      {filed.length > 0 && (
-        <div className="frame mt-16">
-          <div className="mx-auto max-w-[38rem] border-t pt-5 text-sm text-muted">
+        <div className={`mt-10 border-t border-gold pt-6 md:mt-14 ${BESIDE}`}>
+          <div className="text-sm text-muted max-lg:order-last max-lg:mt-6">
             {filed.map((line) => (
               <p key={String(line)}>{line}</p>
             ))}
           </div>
+          {summary && <p dir="auto" className="max-w-[34ch] font-display text-[clamp(1.6rem,2.5vw,2.5rem)] leading-[1.15] text-pretty">{summary}</p>}
+        </div>
+      </header>
+
+      {image_url && (
+        <div className="frame mt-14 max-w-none md:mt-20">
+          <img src={image_url} alt={image_alt} className="max-h-[85svh] w-full object-cover" />
         </div>
       )}
+
+      {body && (
+        <div className="frame mt-14 max-w-none md:mt-24">
+          <Markdown className="prose-document">{body}</Markdown>
+        </div>
+      )}
+
+      {media && (
+        <div className={`frame mt-14 max-w-none md:mt-20 ${video ? '' : BESIDE}`}>
+          <ItemMedia item={item} className={video ? '' : 'lg:col-start-2'} />
+        </div>
+      )}
+
+      {sections.length > 0 && <ItemSections sections={sections} />}
     </article>
   )
 }
@@ -93,15 +84,18 @@ export function Document({ item }: { item: ContentItem }) {
 function PageSkeleton() {
   return (
     <Loading>
-      <div className="frame flex min-h-dvh flex-col items-center pt-14 md:pt-24">
-        <Blank className="size-16" />
-        <Blank className="mt-8 h-20 w-full max-w-xl md:h-28" />
-        <div className="mt-20 grid w-full max-w-[38rem] gap-4">
-          <Blank className="h-5" />
-          <Blank className="h-5" />
-          <Blank className="h-5 w-4/5" />
-          <Blank className="mt-6 h-5" />
-          <Blank className="h-5 w-3/5" />
+      <div className="frame min-h-dvh max-w-none pt-12 md:pt-20">
+        <Blank className="h-5 w-64" />
+        <Blank className="mt-6 h-20 w-full max-w-4xl md:h-40" />
+        <div className={`mt-24 ${BESIDE}`}>
+          <Blank className="h-8 w-40" />
+          <div className="grid gap-4 max-lg:mt-6">
+            <Blank className="h-5" />
+            <Blank className="h-5" />
+            <Blank className="h-5 w-4/5" />
+            <Blank className="mt-6 h-5" />
+            <Blank className="h-5 w-3/5" />
+          </div>
         </div>
       </div>
     </Loading>

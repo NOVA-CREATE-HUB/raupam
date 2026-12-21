@@ -115,7 +115,7 @@ function Listing({ list, items, none, children }: { list: KindList; items: Conte
       <Loading>
         <div className="mt-10 flex flex-col">
           {[0, 1].map((n) => (
-            <div key={n} className="flex flex-col gap-3 border-t py-8">
+            <div key={n} className="flex flex-col gap-3 parted py-8">
               <Blank className="h-9 w-2/3" />
               <Blank className="h-5 w-1/2" />
             </div>

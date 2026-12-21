@@ -42,6 +42,8 @@
   --on-sun: var(--brown);
   --on-leaf-accent: var(--sun);
   color-scheme: light;
+  /* The shadow under a line between two entries. */
+  --fall: rgb(44 6 5 / 0.2);
 }
 
 .dark {
@@ -52,6 +54,7 @@
   /* Rust is too dim to read on brown, so dark grounds take the logo's orange. */
   --accent: var(--orange);
   --line: #4a211a;
+  --fall: rgb(0 0 0 / 0.75);
   color-scheme: dark;
 }
 
@@ -114,6 +117,14 @@
   --color-neutral-fill: var(--neutral-fill);
   --shadow-soft: 0 1px 2px rgb(44 6 5 / 0.04), 0 8px 24px -12px rgb(44 6 5 / 0.14);
   --breakpoint-3xl: 112rem;
+}
+
+/* A line between two entries of a list, with a soft shadow falling from it that fades out before the ends. */
+@utility parted {
+  border-top-width: 1px;
+  background-image: radial-gradient(50% 100% at 50% 0, var(--fall), transparent);
+  background-size: 100% 1.5rem;
+  background-repeat: no-repeat;
 }
 
 @layer base {
@@ -290,34 +301,58 @@
    */
   .prose-document {
     font-family: var(--font-display);
-    font-size: clamp(1.3rem, 1.15rem + 0.45vw, 1.5rem);
-    line-height: 1.62;
+    font-size: clamp(1.3rem, 1.1rem + 0.65vw, 1.75rem);
+    line-height: 1.5;
     font-variant-numeric: lining-nums;
   }
+  .prose-document > * {
+    max-width: 34em;
+  }
   .prose-document > * + * {
-    margin-top: 1.05em;
+    margin-top: 1em;
   }
-  .prose-document h2,
+  .prose-document h2 {
+    margin-top: 3.25rem;
+    font-size: clamp(1.75rem, 2.4vw, 2.4rem);
+    font-weight: 500;
+    line-height: 1.1;
+  }
   .prose-document h3 {
-    margin-top: 2.6em;
-    font-family: var(--font-body);
-    font-size: 0.8rem;
+    margin-top: 2.5rem;
+    font-size: 1.15em;
     font-weight: 600;
-    letter-spacing: 0.2em;
-    line-height: 1.6;
-    text-align: center;
-    text-transform: uppercase;
+    line-height: 1.25;
   }
-  .prose-document h2 + h2,
-  .prose-document h2 + h3,
   .prose-document > :first-child {
     margin-top: 0;
   }
+  /* On a wide screen each heading stands in a column of its own, level with the first line of its text. */
+  @media (min-width: 64rem) {
+    .prose-document {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+      column-gap: 4rem;
+    }
+    .prose-document > * {
+      grid-column: 2;
+    }
+    .prose-document > h2 {
+      grid-column: 1;
+      overflow-wrap: normal;
+    }
+    .prose-document > h2,
+    .prose-document > h2 + * {
+      margin-top: 4.5rem;
+    }
+    .prose-document > h2:first-child,
+    .prose-document > h2:first-child + * {
+      margin-top: 0;
+    }
+  }
   /* A heading opening the document may be followed by a title line in bold, as in the preamble. */
   .prose-document > :is(h2, h3):first-child + p:has(> strong:first-child) {
-    text-align: center;
-    font-size: 1.05em;
-    letter-spacing: 0.03em;
+    font-size: 1.15em;
+    line-height: 1.25;
     text-wrap: balance;
   }
   .prose-document > p:first-child::first-letter,
@@ -380,7 +415,7 @@
   }
   .prose-document hr {
     width: 6rem;
-    margin: 2.8em auto;
+    margin: 2.8em 0 1.8em;
     border: 0;
     border-top: 1px solid var(--gold);
   }

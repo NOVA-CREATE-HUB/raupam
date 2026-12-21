@@ -24,7 +24,7 @@ export function TrainingPanel({ modules, engines }: { modules: KindList; engines
             </h2>
             <div className="mt-12 grid gap-x-16 gap-y-20 md:mt-16 lg:grid-cols-2">
               {forming.map((engine) => (
-                <div key={engine.id} className="border-t pt-10">
+                <div key={engine.id} className="parted pt-10">
                   <EngineSummary engine={engine} heading="h3" />
                 </div>
               ))}

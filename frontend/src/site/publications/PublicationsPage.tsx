@@ -165,7 +165,7 @@ function PublicationsSkeleton({ board }: { board: boolean }) {
         <Blank className="h-5 max-w-xl" />
       </div>
       {[0, 1].map((n) => (
-        <div key={n} className="mt-14 grid gap-x-12 gap-y-4 border-t pt-10 md:grid-cols-12">
+        <div key={n} className="mt-14 grid gap-x-12 gap-y-4 parted pt-10 md:grid-cols-12">
           <Blank className="h-5 w-28 md:col-span-2" />
           <div className="md:col-span-8">
             <Blank className="h-12" />

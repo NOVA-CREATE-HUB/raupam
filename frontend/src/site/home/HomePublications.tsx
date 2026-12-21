@@ -39,7 +39,7 @@ export function HomePublications() {
       <div className="frame max-w-none">
         <PartHead id="publications-title" title={words('home.publications_heading')} link={{ to: '/publications', label: words('home.publications_link') }} />
         <div className="mt-12 grid gap-y-12 lg:mt-16 lg:grid-cols-12 lg:gap-x-10">
-          <Link to={pathOf(lead)} className="group block border-t pt-6 lg:col-span-7">
+          <Link to={pathOf(lead)} className="group block parted pt-6 lg:col-span-7">
             <Dateline item={lead} />
             <h3 dir="auto" className={`mt-5 text-[clamp(2.5rem,5.4vw,5.5rem)] leading-[0.95] tracking-[-0.02em] ${title}`}>
               {lead.title}
@@ -50,7 +50,7 @@ export function HomePublications() {
             <ul className="flex flex-col gap-10 lg:col-span-4 lg:col-start-9">
               {others.map((item) => (
                 <li key={item.id}>
-                  <Link to={pathOf(item)} className="group block border-t pt-6">
+                  <Link to={pathOf(item)} className="group block parted pt-6">
                     <Dateline item={item} />
                     <h3 dir="auto" className={`mt-3 text-3xl leading-tight ${title}`}>
                       {item.title}

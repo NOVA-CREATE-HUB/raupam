@@ -66,7 +66,7 @@ export function Shift({ shift }: { shift: Story['shift'] }) {
       </div>
       <ul className="border-b">
         {shift.map(({ from, to }) => (
-          <li key={from + to} className="grid grid-cols-[1.75rem_1fr] items-baseline gap-x-3 gap-y-1 border-t py-5 sm:grid-cols-[minmax(0,4fr)_2.5rem_minmax(0,6fr)] sm:gap-x-0 sm:py-6">
+          <li key={from + to} className="grid grid-cols-[1.75rem_1fr] items-baseline gap-x-3 gap-y-1 parted py-5 sm:grid-cols-[minmax(0,4fr)_2.5rem_minmax(0,6fr)] sm:gap-x-0 sm:py-6">
             <p className="text-lg text-muted max-sm:col-span-2">
               <span className="sr-only">{words('about.shift_from')}: </span>
               {from}
@@ -173,7 +173,7 @@ export function Safeguards({ safeguards }: { safeguards: string[] }) {
     <AboutPart id="safeguards" title={words('about.safeguards_heading')}>
       <ul className="border-b">
         {safeguards.map((safeguard) => (
-          <li key={safeguard} className="flex items-baseline gap-5 border-t py-5">
+          <li key={safeguard} className="flex items-baseline gap-5 parted py-5">
             <span aria-hidden="true" className="size-2 shrink-0 -translate-y-1 rotate-45 border border-accent" />
             <span className="font-display text-[1.75rem] leading-tight">{safeguard}</span>
           </li>
@@ -197,7 +197,7 @@ export function Leadership({ leadership }: { leadership: Leader[] }) {
     <AboutPart id="leadership" title={words('about.leadership_heading')} intro={words('about.leadership_note')} wide>
       <div className="border-b">
         {[...teams].map(([team, people]) => (
-          <section key={team} aria-label={team || brand.name} className="grid gap-x-10 gap-y-4 border-t py-8 lg:grid-cols-12">
+          <section key={team} aria-label={team || brand.name} className="grid gap-x-10 gap-y-4 parted py-8 lg:grid-cols-12">
             {team ? <h3 className="text-3xl leading-tight lg:col-span-5">{team}</h3> : <span className="lg:col-span-5" />}
             <ul className="grid gap-6 lg:col-span-7">
               {people.map((person, index) => (

@@ -28,7 +28,7 @@ export function PathwayChooser({ options, active, onActive }: ChooserProps) {
         </h2>
         <ul className="mt-3 border-b">
           {options.map(({ key, position, tone, label, description, picture }) => (
-            <li key={key} style={tone} className="border-t">
+            <li key={key} style={tone} className="parted">
               <Link
                 to={`/join?path=${key}`}
                 data-active={position === active || undefined}

@@ -76,7 +76,7 @@ function Features({ heading: title, items }: Of<'features'>) {
       <h2 className={`${heading} lg:sticky lg:top-32 lg:col-span-5 lg:self-start`}>{title}</h2>
       <dl className="lg:col-span-6 lg:col-start-7">
         {items.map((item, i) => (
-          <Reveal key={i} className="border-b py-8 first:pt-0 last:border-b-0 last:pb-0">
+          <Reveal key={i} className="parted py-8 first:border-t-0 first:bg-none first:pt-0 last:pb-0">
             <dt className="font-display text-3xl leading-tight">{item.title}</dt>
             {item.body && (
               <dd>

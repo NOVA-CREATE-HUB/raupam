@@ -134,7 +134,7 @@ function Chapter({ item }: { item: ContentItem }) {
   const { level, country, contact_email } = detailsOf(item)
   const facts = [level && CHAPTER_LEVELS[level], country].filter(Boolean)
   return (
-    <li id={item.slug} className="flex scroll-mt-28 flex-col gap-3 border-t pt-6 pb-10">
+    <li id={item.slug} className="flex scroll-mt-28 flex-col gap-3 parted pt-6 pb-10">
       {facts.length > 0 && <p className="text-sm font-semibold text-muted">{facts.join(' · ')}</p>}
       <h3 dir="auto" className="text-3xl leading-tight wrap-anywhere">
         {item.title}

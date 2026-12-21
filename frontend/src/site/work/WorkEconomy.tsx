@@ -119,7 +119,7 @@ function Principles({ principles }: { principles: string[] }) {
       </h2>
       <ul className="grid gap-x-12 sm:grid-cols-2 lg:col-span-8">
         {principles.map((principle, i) => (
-          <li key={i} dir="auto" className="flex gap-4 border-t py-5 font-display text-2xl leading-snug">
+          <li key={i} dir="auto" className="flex gap-4 parted py-5 font-display text-2xl leading-snug">
             <span aria-hidden className="mt-3 size-1.5 shrink-0 bg-accent" />
             {principle}
           </li>

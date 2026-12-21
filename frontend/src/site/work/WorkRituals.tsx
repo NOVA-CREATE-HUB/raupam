@@ -14,7 +14,7 @@ export function RitualsPanel({ list }: { list: KindList }) {
         {words('work.rituals_intro') && <p className="max-w-[40ch] font-display text-3xl leading-snug md:text-4xl">{words('work.rituals_intro')}</p>}
         <ul className="mt-12 border-b md:mt-16">
           {list.items.map((ritual) => (
-            <li key={ritual.id} id={ritual.slug} className="scroll-mt-28 border-t">
+            <li key={ritual.id} id={ritual.slug} className="scroll-mt-28 parted">
               <Reveal className="grid gap-x-12 gap-y-3 py-8 md:grid-cols-12 md:py-10">
                 <h2 dir="auto" className="text-3xl leading-tight md:col-span-5 md:text-4xl lg:col-span-4">
                   {ritual.title}
@@ -47,7 +47,7 @@ function RitualsSkeleton() {
       <Blank className="h-10 max-w-xl" />
       <div className="mt-14 flex flex-col">
         {[0, 1, 2, 3].map((n) => (
-          <div key={n} className="grid gap-6 border-t py-10 md:grid-cols-12">
+          <div key={n} className="grid gap-6 parted py-10 md:grid-cols-12">
             <Blank className="h-9 md:col-span-4" />
             <Blank className="h-6 md:col-span-6 md:col-start-6" />
           </div>
