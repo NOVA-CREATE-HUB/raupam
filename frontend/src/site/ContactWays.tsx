@@ -30,8 +30,8 @@ export function ContactWays({ className = '' }: { className?: string }) {
       {social.links.length > 0 && (
         <Way name={words('join.contact_social')}>
           <ul>
-            {social.links.map(({ label, url }) => (
-              <li key={url}>
+            {social.links.map(({ label, url }, index) => (
+              <li key={index}>
                 <ContactLink href={url}>{label}</ContactLink>
               </li>
             ))}

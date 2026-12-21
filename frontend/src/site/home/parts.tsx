@@ -64,8 +64,8 @@ export function List({ items, className = '' }: { items: string[]; className?: s
   if (!items.length) return null
   return (
     <ul className={`grid gap-1.5 ${className}`}>
-      {items.map((item) => (
-        <li key={item} className="flex gap-3">
+      {items.map((item, index) => (
+        <li key={index} className="flex gap-3">
           <span aria-hidden="true" className="mt-[0.6em] size-1.5 shrink-0 bg-accent" />
           <span>{item}</span>
         </li>

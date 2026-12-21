@@ -110,8 +110,8 @@ export function SiteFooter() {
               </address>
               {social.links.length > 0 && (
                 <ul className="mt-4 flex flex-wrap gap-x-6">
-                  {social.links.map(({ label, url }) => (
-                    <li key={url}>
+                  {social.links.map(({ label, url }, index) => (
+                    <li key={index}>
                       <a href={url} rel="noreferrer" target="_blank" className={link}>
                         {label}
                       </a>
@@ -131,7 +131,10 @@ export function SiteFooter() {
               ) : (
                 <Emblem width={480} className={`w-14 shrink-0 transition-[width] ${SETTLE} group-data-[settled=true]:w-12 md:w-18 md:group-data-[settled=true]:w-14`} />
               )}
-              <p className="font-display text-[clamp(0.8rem,3.75vw,1.25rem)] leading-tight">{brand.full_name}</p>
+              <div className="min-w-0">
+                <p className="font-display text-[clamp(0.8rem,3.75vw,1.25rem)] leading-tight">{brand.full_name}</p>
+                {brand.strapline && <p className="mt-0.5 text-xs leading-tight text-muted lg:line-clamp-2">{brand.strapline}</p>}
+              </div>
             </div>
             <div className="flex flex-wrap items-center gap-x-4 text-xs text-muted sm:gap-x-8">
               {copyright && <p className="min-h-11 content-center">{copyright}</p>}
