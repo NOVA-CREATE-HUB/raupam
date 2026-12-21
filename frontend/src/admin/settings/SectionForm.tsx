@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowUpRight } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useForm, type DefaultValues, type Resolver, type UseFormReturn } from 'react-hook-form'
 import { Button } from '../../components/ui/Button'
 import { api } from '../../lib/api'
@@ -31,11 +31,18 @@ export function SectionForm<K extends SectionKey>({ name, title, description, si
     resolver: zodResolver(schemas[name] as never) as unknown as Resolver<AdminSettings[K]>,
     defaultValues: value as DefaultValues<AdminSettings[K]>,
   })
-  const { isDirty, isSubmitting } = form.formState
+  const { isDirty, isSubmitting, submitCount } = form.formState
+  const element = useRef<HTMLFormElement>(null)
   const [problem, setProblem] = useState('')
   const [saved, setSaved] = useState(false)
 
   useEffect(() => onDirty(name, isDirty), [name, isDirty, onDirty])
+  // After each attempt to save. The library only finds fields it registered, which leaves out the simple lists.
+  useEffect(() => {
+    const wrong = element.current?.querySelector<HTMLElement>('[aria-invalid=true]')
+    wrong?.focus({ preventScroll: true })
+    wrong?.scrollIntoView({ block: 'center' })
+  }, [submitCount])
 
   const submit = form.handleSubmit(
     async (values) => {
@@ -57,7 +64,7 @@ export function SectionForm<K extends SectionKey>({ name, title, description, si
   )
 
   return (
-    <form onSubmit={submit} noValidate>
+    <form ref={element} onSubmit={submit} noValidate>
       <Panel>
         <div className="mb-7 flex flex-wrap items-start justify-between gap-x-6 gap-y-1">
           <div>

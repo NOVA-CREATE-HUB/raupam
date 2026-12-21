@@ -29,7 +29,7 @@ function Wall() {
         alt="Two people clasp hands in front of a map of Africa, inside a heart of woven cloth."
         width={960}
         height={756}
-        className="mx-auto h-auto max-h-[56vh] w-auto max-w-[84%] object-contain object-bottom"
+        className="mx-auto h-auto max-h-[52vh] w-auto max-w-[84%] object-contain object-bottom"
         initial={unrolled ? false : { opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 1.2, ease: 'easeOut' }}

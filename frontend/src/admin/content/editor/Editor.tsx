@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react'
-import { useEffect, useEffectEvent, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Controller, useForm, type FieldErrors, type FieldPath, type Resolver } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '../../../components/ui/Button'
@@ -257,7 +257,8 @@ export function Editor({ type, loaded, onCreated }: Props) {
   })
 
   return (
-    <div data-editor className="@container" style={{ '--editor-bar': '8.5rem' } as CSSProperties}>
+    // --editor-bar: where the sticky toolbars below the action bar begin. The bar has two rows on phones.
+    <div data-editor className="@container [--editor-bar:9.5rem] sm:[--editor-bar:8rem]">
       <h1 className="sr-only">
         {item ? (editable ? 'Edit' : 'View') : 'New'} {name}
         {item && `: ${item.title}`}
@@ -268,12 +269,12 @@ export function Editor({ type, loaded, onCreated }: Props) {
         Content
       </Link>
 
-      <div className="sticky top-16 z-20 -mx-4 mb-5 flex min-h-16 flex-wrap items-center gap-x-4 bg-bg px-4 py-2 md:-mx-8 md:px-8">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-muted max-sm:w-full max-sm:pb-2">
+      <div className="sticky top-16 z-20 -mx-4 mb-5 flex h-22 flex-col justify-center gap-x-4 gap-y-2 bg-bg px-4 sm:h-16 sm:flex-row sm:items-center md:-mx-8 md:px-8">
+        <div className="flex min-w-0 items-center gap-x-3 text-sm whitespace-nowrap text-muted sm:flex-1">
           <StatusBadge status={status ?? 'draft'} />
           <SaveState item={item} dirty={dirty} busy={Boolean(busy)} editable={editable} />
         </div>
-        <div className="flex items-center gap-2 max-sm:w-full sm:ml-auto">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             aria-pressed={preview}
@@ -285,12 +286,12 @@ export function Editor({ type, loaded, onCreated }: Props) {
             <span className="max-sm:sr-only">Preview</span>
           </button>
           {editable && quiet && (
-            <Button variant="outline" className="px-4" busy={busy === 'save'} disabled={Boolean(busy)} onClick={() => save()}>
+            <Button variant="outline" className="whitespace-nowrap max-sm:px-3!" busy={busy === 'save'} disabled={Boolean(busy)} onClick={() => save()}>
               {quiet}
             </Button>
           )}
           {editable && (
-            <Button className="px-5" busy={Boolean(busy) && busy === (primary.change.status ?? 'save')} disabled={Boolean(busy)} onClick={() => save(primary.change)}>
+            <Button className="whitespace-nowrap max-sm:px-3!" busy={Boolean(busy) && busy === (primary.change.status ?? 'save')} disabled={Boolean(busy)} onClick={() => save(primary.change)}>
               {primary.label}
             </Button>
           )}
@@ -445,7 +446,7 @@ function SaveState({ item, dirty, busy, editable }: { item: ContentItem | undefi
   const saved = item && `Saved ${timeAgo(item.updated_at).toLowerCase()}`
   const text = busy ? 'Saving' : !item ? 'Not saved yet' : dirty ? `Unsaved changes. ${saved}` : saved
   return (
-    <span role="status" title={item && formatDateTime(item.updated_at)}>
+    <span role="status" className="truncate" title={item && formatDateTime(item.updated_at)}>
       {editable ? text : `Last ${saved!.toLowerCase()}`}
     </span>
   )

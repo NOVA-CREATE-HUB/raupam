@@ -187,7 +187,7 @@ function AddressForm({ initial, kinds, onUse }: { initial: string; kinds: Kind[]
           }}
         />
       </div>
-      <Button type="submit" variant="outline" className="mt-7" disabled={!address.trim()}>
+      <Button type="submit" variant="outline" className="sm:mt-7" disabled={!address.trim()}>
         Use this address
       </Button>
     </form>

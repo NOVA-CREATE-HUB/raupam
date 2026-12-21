@@ -162,6 +162,20 @@ async function ensureTerms(store: Store) {
   return ids
 }
 
+/** The supplied artwork, so the media library is useful from the start. The files ship with the site. */
+const artwork: [name: string, title: string, alt: string, folder: string, width: number, height: number, size: number][] = [
+  ['mural-1600', 'The mural', 'Two silhouetted figures clasp hands inside a kente heart, above the words African Union, Unity in Love.', 'Mural', 1600, 1097, 187_600],
+  ['sketch-1600', 'The mural as a chalk sketch', 'A charcoal and chalk drawing of the mural on pale brick.', 'Mural', 1600, 1097, 245_400],
+  ['emblem-960', 'Emblem', 'Two figures clasping hands inside a heart of woven kente, with Africa behind their hands.', 'Brand', 960, 756, 108_400],
+  ['detail-hands', 'Hands', 'Two hands clasped over a gold map of Africa.', 'Details', 840, 420, 82_700],
+  ['detail-cloth', 'Cloth', 'Bands of yellow and green kente crossing over each other.', 'Details', 780, 390, 87_800],
+  ['detail-continent', 'Continent', 'A gold map of Africa behind clasped hands.', 'Details', 500, 500, 58_700],
+  ['detail-figure-left', 'Left-hand figure', 'The left-hand figure in profile, edged in orange.', 'Details', 600, 840, 80_300],
+  ['detail-figure-right', 'Right-hand figure', 'The right-hand figure in profile, edged in green.', 'Details', 600, 840, 78_400],
+  ['detail-weave', 'Foot of the heart', 'Kente strips interlocking at the foot of the heart.', 'Details', 555, 370, 44_200],
+  ['detail-wall', 'Paint and brick', 'The corner of the mural, with the word Love, meeting red brick.', 'Details', 420, 315, 25_900],
+]
+
 /** Adds the sample entries to an empty database. Existing content is never touched. */
 export async function seed(store: Store): Promise<number> {
   if ((await store.count('content_items')) > 0) return 0
@@ -172,6 +186,12 @@ export async function seed(store: Store): Promise<number> {
     const { id: content_id } = await store.insert('content_items', { ...item, status, published_at })
     if (category) await store.insert('content_categories', { content_id, category_id: ids.categories.get(category)! })
     for (const tag of tags) await store.insert('content_tags', { content_id, tag_id: ids.tags.get(tag)! })
+  }
+  for (const [name, title, alt, folder, width, height, size] of artwork) {
+    await store.insert('media', {
+      path: `supplied/${name}.webp`, url: art(name), kind: 'image', mime: 'image/webp',
+      title, alt, folder, width, height, size, credit: 'Supplied for the project',
+    })
   }
   return items.length
 }

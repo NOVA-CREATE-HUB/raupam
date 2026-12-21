@@ -1,4 +1,4 @@
-import { Eye, EyeOff, TriangleAlert } from 'lucide-react'
+import { ChevronDown, Eye, EyeOff, TriangleAlert } from 'lucide-react'
 import { useId, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 
 interface Common {
@@ -88,9 +88,12 @@ export function Select({ label, hint, error, className = '', children, ...rest }
   const common = { label, hint, error }
   return (
     <Wrapper id={id} {...common}>
-      <select id={id} aria-invalid={Boolean(error)} aria-describedby={describedBy(id, common)} className={`${control} ${className}`} {...rest}>
-        {children}
-      </select>
+      <div className="relative">
+        <select id={id} aria-invalid={Boolean(error)} aria-describedby={describedBy(id, common)} className={`${control} appearance-none pr-11 ${className}`} {...rest}>
+          {children}
+        </select>
+        <ChevronDown size={17} strokeWidth={1.75} aria-hidden="true" className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-muted" />
+      </div>
     </Wrapper>
   )
 }

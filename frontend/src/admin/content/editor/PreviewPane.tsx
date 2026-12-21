@@ -20,7 +20,7 @@ export function PreviewPane({ control, saved }: { control: Control<Values>; save
   const { dark } = useTheme()
   const frame = useRef<HTMLIFrameElement>(null)
   const box = useRef<HTMLDivElement>(null)
-  const [device, setDevice] = useState<(typeof DEVICES)[number]>(DEVICES[1])
+  const [device, setDevice] = useState<(typeof DEVICES)[number]>(() => DEVICES[window.innerWidth < 768 ? 0 : 1])
   const [size, setSize] = useState({ width: 0, height: 0 })
 
   const post = useCallback(() => {
@@ -64,8 +64,8 @@ export function PreviewPane({ control, saved }: { control: Control<Values>; save
           </button>
         ))}
         {saved && (
-          <a href={`/preview/${saved.id}`} target="_blank" rel="noopener" className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm text-muted hover:text-ink focus-visible:-outline-offset-2">
-            Last saved version
+          <a href={`/preview/${saved.id}`} target="_blank" rel="noopener" className="ml-auto inline-flex min-h-11 whitespace-nowrap items-center gap-1.5 rounded-md px-3 text-sm text-muted hover:text-ink focus-visible:-outline-offset-2">
+            Saved version
             <ArrowUpRight size={16} aria-hidden />
             <span className="sr-only">(opens in a new tab)</span>
           </a>

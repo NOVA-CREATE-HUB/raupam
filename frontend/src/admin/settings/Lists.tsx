@@ -74,7 +74,7 @@ export function TextList({ label, addLabel, values, onChange, errors, max, order
   return (
     <div className="flex flex-col gap-3">
       {values.map((value, i) => (
-        <div key={i} className="flex items-end gap-1">
+        <div key={i} className="flex items-start gap-1">
           <div className="min-w-0 flex-1">
             <Input
               label={`${label} ${i + 1}`}
@@ -84,13 +84,15 @@ export function TextList({ label, addLabel, values, onChange, errors, max, order
               {...input}
             />
           </div>
-          {ordered ? (
-            <RowTools name={value || `${label.toLowerCase()} ${i + 1}`} index={i} count={values.length} onMove={move} onRemove={() => remove(i)} />
-          ) : (
-            <button type="button" className={tool} onClick={() => remove(i)} aria-label={`Remove ${value || `${label.toLowerCase()} ${i + 1}`}`}>
-              <X size={17} />
-            </button>
-          )}
+          <div className="mt-7.5">
+            {ordered ? (
+              <RowTools name={value || `${label.toLowerCase()} ${i + 1}`} index={i} count={values.length} onMove={move} onRemove={() => remove(i)} />
+            ) : (
+              <button type="button" className={tool} onClick={() => remove(i)} aria-label={`Remove ${value || `${label.toLowerCase()} ${i + 1}`}`}>
+                <X size={17} />
+              </button>
+            )}
+          </div>
         </div>
       ))}
       {problem && <p className="border-l border-accent pl-3 text-sm font-medium">{problem}</p>}

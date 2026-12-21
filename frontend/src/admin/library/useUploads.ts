@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api } from '../../lib/api'
+import { api, ApiError } from '../../lib/api'
 import type { Media } from '../../lib/types'
 import { problemWith, type Kind } from './files'
 
@@ -43,7 +43,7 @@ export function useUploads(options: Options) {
       change(id, { state: 'done' })
       latest.current.onUploaded(media, together)
     } catch (error) {
-      change(id, { state: 'failed', problem: (error as Error).message, canRetry: true })
+      change(id, { state: 'failed', problem: (error as Error).message, canRetry: !(error instanceof ApiError && error.status === 400) })
     }
   }, [])
 

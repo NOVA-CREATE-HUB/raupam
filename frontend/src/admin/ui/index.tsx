@@ -1,4 +1,4 @@
-import { Archive, Check, ChevronLeft, ChevronRight, CircleDashed, Clock, PenLine, Search, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { Archive, Check, ChevronDown, ChevronLeft, ChevronRight, CircleDashed, Clock, PenLine, Search, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
@@ -115,11 +115,12 @@ export function SearchInput({ value, onChange, label }: { value: string; onChang
 
 export function FilterSelect({ value, onChange, label, children }: { value: string; onChange: (value: string) => void; label: string; children: ReactNode }) {
   return (
-    <label className="block">
+    <label className="relative block">
       <span className="sr-only">{label}</span>
-      <select value={value} onChange={(event) => onChange(event.target.value)} className="min-h-11 rounded-md bg-surface px-3 text-base shadow-soft md:text-sm">
+      <select value={value} onChange={(event) => onChange(event.target.value)} className="min-h-11 w-full appearance-none rounded-md bg-surface pr-9 pl-3 text-base shadow-soft md:text-sm">
         {children}
       </select>
+      <ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted" />
     </label>
   )
 }

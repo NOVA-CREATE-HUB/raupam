@@ -67,7 +67,7 @@ function VisualEditor({ label, value, onChange, disabled = false, error, placeho
         role: 'textbox',
         'aria-multiline': 'true',
         'aria-label': label,
-        class: `prose-raupam focus:outline-none ${compact ? 'min-h-24 px-4 py-3 text-base' : 'min-h-96 py-6 text-lg'}`,
+        class: `prose-raupam focus:outline-none ${compact ? 'min-h-24 px-4 py-3 text-base' : 'min-h-96 max-w-[72ch] py-6 text-lg'}`,
       },
     },
     onUpdate: ({ editor }) => {

@@ -8,7 +8,7 @@ import type { Page, Profile, Role } from '../../lib/types'
 import { useApi } from '../../lib/useApi'
 import { useStaff } from '../session'
 import { ROLE_NAMES } from '../shell/navigation'
-import { ConfirmDialog, ErrorState, PageHeader, Panel, Skeleton } from '../ui'
+import { ConfirmDialog, ErrorState, FilterSelect, PageHeader, Panel, Skeleton } from '../ui'
 import { AddPerson } from './AddPerson'
 import { ROLES } from './roles'
 
@@ -83,18 +83,15 @@ export default function TeamPage() {
                     </p>
                   ) : (
                     <div className="flex items-center gap-2">
-                      <select
-                        aria-label={`Role of ${nameOf(person)}`}
-                        value={person.role}
-                        onChange={(event) => setChanging({ person, role: event.target.value as Role })}
-                        className="min-h-11 rounded-md border border-muted/60 bg-surface px-3 text-base md:text-sm"
-                      >
-                        {ROLES.map(({ role }) => (
-                          <option key={role} value={role}>
-                            {ROLE_NAMES[role]}
-                          </option>
-                        ))}
-                      </select>
+                      <div className="[&_select]:border [&_select]:border-muted/60 [&_select]:shadow-none">
+                        <FilterSelect label={`Role of ${nameOf(person)}`} value={person.role} onChange={(role) => setChanging({ person, role: role as Role })}>
+                          {ROLES.map(({ role }) => (
+                            <option key={role} value={role}>
+                              {ROLE_NAMES[role]}
+                            </option>
+                          ))}
+                        </FilterSelect>
+                      </div>
                       <button type="button" onClick={() => setRemoving(person)} aria-label={`Remove ${nameOf(person)}`} className="grid size-11 place-items-center rounded-md text-muted hover:bg-line hover:text-ink">
                         <Trash2 size={17} />
                       </button>
