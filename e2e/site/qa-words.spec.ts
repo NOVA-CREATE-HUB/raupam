@@ -22,7 +22,7 @@ const marked = Object.fromEntries(
 
 type Item = Record<string, unknown> & { type: string; details: Record<string, unknown> }
 
-test('every sentence of the site wording shows somewhere on the site', async ({ openAs, browser }) => {
+test('every sentence of the site wording shows somewhere on the site', async ({ openAs }) => {
   test.setTimeout(150_000)
   const seen = new Set<string>()
 
