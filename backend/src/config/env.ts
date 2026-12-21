@@ -29,6 +29,15 @@ export const clientOrigins = env.CLIENT_URL.split(',').map((url) => url.trim().r
 if (isProduction && !usesSupabase) {
   throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required in production.')
 }
+if (isProduction && !process.env.TRUST_PROXY?.trim()) {
+  throw new Error(
+    'TRUST_PROXY is required in production: how many proxies stand in front of this server. Use 0 only when visitors reach it directly. See docs/DEPLOYMENT.md.',
+  )
+}
+// Emails, the sitemap and the canonical address of each page are all built from it.
+if (isProduction && !process.env.CLIENT_URL?.trim()) {
+  throw new Error('CLIENT_URL is required in production: the full address of the site, such as https://example.org.')
+}
 if (isProduction && env.RATE_LIMIT === 'off') {
   throw new Error('RATE_LIMIT=off is only for automated tests.')
 }

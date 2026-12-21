@@ -2,18 +2,22 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import express, { Router, type Request } from 'express'
+import { clientOrigins, isProduction } from './config/env.js'
+import { createPageLimit } from './middleware/rateLimit.js'
 import { readSettings } from './services/settings.js'
+import type { WordKey } from './shared/words.js'
 import { listAll, type ContentItem, type Section, type Store } from './store/types.js'
 
 const DIST = fileURLToPath(new URL('../../frontend/dist', import.meta.url))
 const SOCIAL_CARD = '/images/derived/social-card.jpg'
 
-const SECTIONS: Record<string, string> = {
-  '/story': 'Story',
-  '/initiatives': 'Initiatives',
-  '/updates': 'Updates',
-  '/gallery': 'Gallery',
-  '/join': 'Join and contact',
+/** The wording that names each page, and describes it to search engines. */
+const SECTIONS: Record<string, { title: WordKey; description?: WordKey }> = {
+  '/story': { title: 'story.title' },
+  '/initiatives': { title: 'initiatives.title', description: 'initiatives.description' },
+  '/updates': { title: 'updates.title', description: 'updates.description' },
+  '/gallery': { title: 'gallery.title', description: 'gallery.description' },
+  '/join': { title: 'join.title', description: 'join.description' },
 }
 
 /** Pages that work but should not turn up in a search engine. */
@@ -29,8 +33,10 @@ export const pathOf = ({ type, slug }: Pick<ContentItem, 'type' | 'slug'>) => {
 const escape = (value: string) => value.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
 
 /** The start of a Markdown text as plain words, cut at the end of a word. */
-function excerpt(markdown: string): string {
+export function excerpt(markdown: string): string {
+  // Only the start is shown, and the patterns take far too long on a long run of brackets or spaces.
   const plain = markdown
+    .slice(0, 2000)
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/^\s*(#+|>|[-*]|\d+\.)\s+/gm, '')
@@ -56,7 +62,7 @@ export interface PageMeta {
 
 /** Works out the title, description and sharing image for an address, using what the CMS holds. */
 export async function describePage(store: Store, path: string): Promise<PageMeta> {
-  const { seo, brand } = await readSettings(store)
+  const { seo, brand, words, story } = await readSettings(store)
   const base: PageMeta = {
     status: 200,
     hidden: isPrivate(path),
@@ -73,8 +79,8 @@ export async function describePage(store: Store, path: string): Promise<PageMeta
     const custom = seo.pages.find((page) => page.path === path)
     return {
       ...base,
-      title: custom?.title || `${section} | ${brand.name}`,
-      description: custom?.description || base.description,
+      title: custom?.title || `${words[section.title]} | ${brand.name}`,
+      description: custom?.description || (section.description ? words[section.description] : story.heading) || base.description,
     }
   }
 
@@ -119,13 +125,15 @@ export function renderPage(template: string, meta: PageMeta, origin: string, pat
 /** Serves the built frontend, so one server can host the whole project. */
 export function createSite(store: Store): Router {
   const router = Router()
-  const originOf = (req: Request) => `${req.protocol}://${req.get('host')}`
+  // The Host header is whatever the visitor sent, so search engines are only given the real address.
+  const originOf = (req: Request) => (isProduction ? clientOrigins[0]! : `${req.protocol}://${req.get('host')}`)
+  const limit = createPageLimit()
 
   router.get('/robots.txt', (req, res) => {
     res.type('text').send(`User-agent: *\nDisallow: /admin\nDisallow: /preview\nDisallow: /unsubscribe\nSitemap: ${originOf(req)}/sitemap.xml\n`)
   })
 
-  router.get('/sitemap.xml', async (req, res) => {
+  router.get('/sitemap.xml', limit, async (req, res) => {
     const items = await listAll(store, 'content_items', { where: { status: 'published' }, order: [{ column: 'id', ascending: true }] })
     const entries = [
       ...['/', ...Object.keys(SECTIONS)].map((path) => ({ path, changed: '' })),
@@ -140,7 +148,7 @@ export function createSite(store: Store): Router {
 
   router.use('/assets', express.static(join(DIST, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }))
   router.use(express.static(DIST, { index: false, maxAge: '1d' }))
-  router.get('/{*path}', async (req, res) => {
+  router.get('/{*path}', limit, async (req, res) => {
     const path = req.path.replace(/(.)\/$/, '$1')
     const meta = await describePage(store, path)
     res

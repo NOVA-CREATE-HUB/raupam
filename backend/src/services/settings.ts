@@ -1,23 +1,51 @@
+import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
 import { env } from '../config/env.js'
+import { HttpError } from '../middleware/error.js'
 import { DuplicateError, type Profile, type SiteSetting, type Store } from '../store/types.js'
+import { MESSAGES, wordProblem, WORDS, type MessageKey, type Word, type WordKey } from '../shared/words.js'
 import { isGhanaian, normalisePhone } from './phone.js'
 
 const text = (max: number) => z.string().trim().max(max)
 const required = (max: number) => text(max).min(1)
+
+/** "https://" alone passes a look at its first letters, but breaks every page that shows it. */
+const parses = (v: string) => !v.startsWith('https:') || URL.canParse(v)
 
 /** Only these forms are allowed, which rules out javascript: links. */
 export const link = z
   .string()
   .trim()
   .max(500)
-  .refine((v) => /^(\/(?!\/)|#|https:\/\/|mailto:|tel:)/.test(v), 'Use a page such as /join, or a full https:// address')
+  .refine((v) => /^(\/(?!\/)|#|https:\/\/|mailto:|tel:)/.test(v) && parses(v), 'Use a page such as /join, or a full https:// address')
 
 export const assetUrl = z
   .string()
   .trim()
   .max(1000)
-  .refine((v) => v === '' || /^(\/(?!\/)|https:\/\/)/.test(v), 'Choose from the library or use a full https:// address')
+  .refine((v) => v === '' || (/^(\/(?!\/)|https:\/\/)/.test(v)) && parses(v), 'Choose from the library or use a full https:// address')
+
+/** Any part of a catalogue may be sent. Wording that is the same as the original is not stored. */
+const wording = <K extends string>(catalogue: Record<K, Word>) =>
+  z.record(z.string(), z.string().trim().max(2000)).transform((given, ctx) => {
+    const kept: Partial<Record<K, string>> = {}
+    for (const [key, value] of Object.entries(given)) {
+      if (!Object.hasOwn(catalogue, key)) continue
+      const word = catalogue[key as K]
+      const message = wordProblem(word, value)
+      if (message) ctx.addIssue({ code: 'custom', path: [key], message })
+      else if (value !== word.value) kept[key as K] = value
+    }
+    return kept
+  })
+
+const originals = <K extends string>(catalogue: Record<K, Word>) =>
+  Object.fromEntries(Object.entries<Word>(catalogue).map(([key, { value }]) => [key, value])) as Record<K, string>
+
+const HOME_PARTS = ['emblem', 'divided', 'story', 'initiatives', 'updates', 'gallery', 'join'] as const
+type HomePart = (typeof HOME_PARTS)[number]
+
+const colour = z.string().trim().toLowerCase().regex(/^#[0-9a-f]{6}$/, 'Use a colour such as #ab421c')
 
 /** Public sections. Anyone can read these. */
 const publicSchemas = {
@@ -48,7 +76,62 @@ const publicSchemas = {
     updates: z.boolean(),
     gallery: z.boolean(),
     join: z.boolean(),
+    divided: z.boolean(),
+    /** Top to bottom under the opening. Parts left out go last, so an older list still shows everything. */
+    order: z
+      .array(z.enum(HOME_PARTS))
+      .max(HOME_PARTS.length)
+      .transform((order): HomePart[] => [...new Set([...order, ...HOME_PARTS])]),
   }),
+  /** Switched off, each effect leaves its words and pictures in place, without the movement. */
+  features: z.object({
+    compare: z.boolean(),
+    exploded: z.boolean(),
+    gravity: z.boolean(),
+    split_flap: z.boolean(),
+    liquid: z.boolean(),
+    magnetic: z.boolean(),
+    particles: z.boolean(),
+    spotlight: z.boolean(),
+    reveal: z.boolean(),
+    join_form: z.boolean(),
+    newsletter: z.boolean(),
+    theme_switch: z.boolean(),
+  }),
+  theme: z.object({
+    display_font: z.enum(['cormorant', 'playfair', 'lora', 'jakarta']),
+    body_font: z.enum(['jakarta', 'inter', 'source']),
+    ground: colour,
+    surface: colour,
+    ink: colour,
+    muted: colour,
+    line: colour,
+    accent: colour,
+    dark_ground: colour,
+    dark_surface: colour,
+    dark_ink: colour,
+    dark_muted: colour,
+    dark_line: colour,
+    dark_accent: colour,
+    gold: colour,
+    sun: colour,
+    leaf: colour,
+  }),
+  /** Blank means "use the artwork supplied with the site". */
+  pictures: z.object({
+    sketch_url: assetUrl,
+    portrait_url: assetUrl,
+    portrait_alt: text(300),
+    story_left_url: assetUrl,
+    story_left_alt: text(300),
+    story_right_url: assetUrl,
+    story_right_alt: text(300),
+    story_hands_url: assetUrl,
+    story_hands_alt: text(300),
+    lamp_url: assetUrl,
+    lamp_alt: text(300),
+  }),
+  words: wording<WordKey>(WORDS),
   story: z.object({
     heading: required(160),
     body: text(8000),
@@ -108,16 +191,37 @@ const notificationSchema = z.object({
   email_subscribers_on_publish: z.boolean(),
 })
 
-export const settingSchemas = { ...publicSchemas, notifications: notificationSchema }
+export const settingSchemas = { ...publicSchemas, notifications: notificationSchema, messages: wording<MessageKey>(MESSAGES) }
 
 type PublicKey = keyof typeof publicSchemas
 export type SettingKey = keyof typeof settingSchemas
-export type Settings = { [K in PublicKey]: z.infer<(typeof publicSchemas)[K]> }
+export type Settings = { [K in Exclude<PublicKey, 'words'>]: z.infer<(typeof publicSchemas)[K]> } & { words: Record<WordKey, string> }
 export type NotificationSettings = z.infer<typeof notificationSchema>
-export type AdminSettings = Settings & { notifications: NotificationSettings }
+export type Messages = Record<MessageKey, string>
+export type AdminSettings = Settings & { notifications: NotificationSettings; messages: Messages }
 
 const isPublicKey = (key: string): key is PublicKey => Object.hasOwn(publicSchemas, key)
 export const isSettingKey = (key: string): key is SettingKey => Object.hasOwn(settingSchemas, key)
+
+/** What the CMS calls each section. Shown in the activity list and in messages. */
+export const SETTING_TITLES: Record<SettingKey, string> = {
+  brand: 'Brand',
+  hero: 'Home opening',
+  sections: 'Home sections',
+  words: 'Site wording',
+  theme: 'Colours and fonts',
+  features: 'Effects and features',
+  pictures: 'Pictures',
+  messages: 'Automatic messages',
+  story: 'Story and leadership',
+  navigation: 'Navigation',
+  join: 'Join form',
+  contact: 'Contact details',
+  social: 'Social links',
+  seo: 'Search and sharing',
+  notice: 'Sample notice',
+  notifications: 'Notifications',
+}
 
 /**
  * Used until an administrator saves something else. The wording only describes the supplied
@@ -146,7 +250,55 @@ export const defaultSettings: Settings = {
     secondary_label: 'Read the story',
     secondary_href: '/story',
   },
-  sections: { emblem: true, story: true, initiatives: true, updates: true, gallery: true, join: true },
+  sections: { emblem: true, divided: true, story: true, initiatives: true, updates: true, gallery: true, join: true, order: [...HOME_PARTS] },
+  features: {
+    compare: true,
+    exploded: true,
+    gravity: true,
+    split_flap: true,
+    liquid: true,
+    magnetic: true,
+    particles: true,
+    spotlight: true,
+    reveal: true,
+    join_form: true,
+    newsletter: true,
+    theme_switch: true,
+  },
+  // Measured from the supplied logo. Only the linen ground and the tints are added.
+  theme: {
+    display_font: 'cormorant',
+    body_font: 'jakarta',
+    ground: '#f4efe6',
+    surface: '#faf7f2',
+    ink: '#2c0605',
+    muted: '#6b4a42',
+    line: '#e2d5c5',
+    accent: '#ab421c',
+    dark_ground: '#1a0403',
+    dark_surface: '#3a0d0a',
+    dark_ink: '#f4efe6',
+    dark_muted: '#c4aa9e',
+    dark_line: '#4a211a',
+    dark_accent: '#e37c03',
+    gold: '#e1b44b',
+    sun: '#fbab05',
+    leaf: '#2b6332',
+  },
+  pictures: {
+    sketch_url: '',
+    portrait_url: '',
+    portrait_alt: 'Two figures clasp hands inside a heart of woven cloth, drawn in points of colour.',
+    story_left_url: '',
+    story_left_alt: 'Detail of the mural: the left-hand figure in profile, edged in orange.',
+    story_right_url: '',
+    story_right_alt: 'Detail of the mural: the right-hand figure in profile, edged in green.',
+    story_hands_url: '',
+    story_hands_alt: 'Detail of the mural: two hands clasped over a gold map of Africa.',
+    lamp_url: '',
+    lamp_alt: 'The whole mural: two figures clasp hands over a map of Africa, inside a heart of woven cloth, above the words African Union, Unity in Love.',
+  },
+  words: originals<WordKey>(WORDS),
   story: {
     heading: 'A union starts between two people.',
     body: `Look at the emblem before you read a word. Nobody in it stands alone. Two figures face each other at the same height, fingers locked, with a hand at each back.
@@ -216,21 +368,38 @@ export async function readSettings(store: Store): Promise<Settings> {
   return merge(defaultSettings, (await store.list('site_settings')).rows)
 }
 
+const adminSettings = (rows: SiteSetting[]): AdminSettings =>
+  merge({ ...defaultSettings, notifications: defaultNotifications, messages: originals<MessageKey>(MESSAGES) }, rows)
+
 export async function readAdminSettings(store: Store): Promise<AdminSettings> {
-  return merge({ ...defaultSettings, notifications: defaultNotifications }, (await store.list('site_settings')).rows)
+  return adminSettings((await store.list('site_settings')).rows)
 }
 
-/** Replaces a section. Row level security relies on is_public, so it is set on every write. */
-export async function writeSetting(store: Store, key: SettingKey, value: Record<string, unknown>, actor: Profile): Promise<SiteSetting> {
+const stale = () =>
+  new HttpError(409, 'Someone else changed this section while you had it open. Nothing was saved. Reload it to see their changes, then make yours again.')
+
+/**
+ * Replaces a section. Row level security relies on is_public, so it is set on every write. With
+ * `previous`, the section as the person last saw it, it only saves if nobody has changed it since.
+ */
+export async function writeSetting(store: Store, key: SettingKey, value: Record<string, unknown>, actor: Profile, previous?: unknown): Promise<SiteSetting> {
   const row = { value, is_public: isPublicKey(key), updated_by: actor.user_id }
-  const save = () => store.update('site_settings', { key }, row)
-  const saved = await save()
-  if (saved) return saved
+  const isChecked = previous !== undefined
+  const { rows } = await store.list('site_settings', { where: { key }, limit: 1 })
+  if (isChecked && !isDeepStrictEqual(previous, adminSettings(rows)[key])) throw stale()
+
+  if (rows[0]) {
+    // Matching on the time refuses the second of two people who save at the same moment.
+    const saved = await store.update('site_settings', { key, ...(isChecked && { updated_at: rows[0].updated_at }) }, row)
+    if (saved) return saved
+    if (isChecked) throw stale()
+  }
   try {
     return await store.insert('site_settings', { key, ...row })
   } catch (error) {
+    if (!(error instanceof DuplicateError)) throw error
     // Somebody else saved this section for the first time a moment ago.
-    if (error instanceof DuplicateError) return (await save())!
-    throw error
+    if (isChecked) throw stale()
+    return (await store.update('site_settings', { key }, row))!
   }
 }

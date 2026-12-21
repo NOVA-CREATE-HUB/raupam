@@ -10,7 +10,7 @@ import {
   type Store,
 } from '../store/types.js'
 import { recordActivity } from './activity.js'
-import type { Comms } from './comms.js'
+import { EMAIL_KEY_LIFE_MS, type Comms } from './comms.js'
 import { slugify } from './slug.js'
 
 export interface Term {
@@ -50,22 +50,74 @@ const sameTime = (a: string | null, b: string | null) => (a && b ? Date.parse(a)
 
 const without = (ids: Set<string>, excluded: Set<string>) => [...ids].filter((id) => !excluded.has(id))
 
+const DESCRIBE = 'Describe the image for people who cannot see it'
+
+/** What the editor calls each kind of section. */
+const SECTION_NAMES: Record<Section['kind'], string> = {
+  hero: 'Opening',
+  text_image: 'Text and image',
+  features: 'Points',
+  testimonials: 'Quotes',
+  cta: 'Invitation',
+  gallery: 'Pictures',
+}
+
+/**
+ * What a section still needs, keyed by its field. Null when it cannot be read: the API only stores
+ * whole sections, but a row changed by hand in the database may hold anything.
+ */
+function sectionProblems(section: Section): Record<string, string> | null {
+  const name = SECTION_NAMES[section?.kind]
+  if (!name) return null
+  const fields: Record<string, string> = {}
+  const flag = (field: string, problem: string) => {
+    fields[field] = `${name}: ${problem}`
+  }
+  const empty = () => flag('heading', 'there is nothing in this section yet. Fill it in, or remove it.')
+
+  try {
+    switch (section.kind) {
+      case 'hero':
+      case 'text_image':
+        if (section.image_url && !section.image_alt) flag('image_alt', DESCRIBE.toLowerCase())
+        if (!section.heading && !section.body && !section.image_url) empty()
+        break
+      case 'cta':
+        if (Boolean(section.label) !== Boolean(section.href)) flag(section.label ? 'href' : 'label', 'a button needs both a label and an address')
+        else if (!section.heading && !section.body && !section.label) empty()
+        break
+      case 'features':
+        if (section.items.length === 0) empty()
+        section.items.forEach(({ title, body }, n) => {
+          if (!title && !body) flag(`items.${n}.title`, 'write this point, or remove it')
+        })
+        break
+      case 'testimonials':
+        if (section.items.length === 0) empty()
+        section.items.forEach(({ quote }, n) => {
+          if (!quote) flag(`items.${n}.quote`, 'write this quote, or remove it')
+        })
+        break
+      case 'gallery':
+        if (section.images.length === 0) empty()
+        section.images.forEach(({ url, alt }, n) => {
+          if (!url) flag(`images.${n}.url`, 'choose an image, or remove this one')
+          else if (!alt) flag(`images.${n}.alt`, DESCRIBE.toLowerCase())
+        })
+    }
+    return fields
+  } catch {
+    return null
+  }
+}
+
 /** What must be fixed before the public can see an item. */
 function publishingProblems({ image_url, image_alt, sections }: Pick<ContentItem, 'image_url' | 'image_alt' | 'sections'>) {
   const fields: Record<string, string> = {}
-  const describe = 'Describe the image for people who cannot see it'
-  if (image_url && !image_alt) fields.image_alt = describe
-  sections.forEach((section: Section, i) => {
-    const at = `sections.${i}`
-    if ('image_url' in section && section.image_url && !section.image_alt) fields[`${at}.image_alt`] = describe
-    if (section.kind === 'gallery') {
-      section.images.forEach((image, n) => {
-        if (!image.alt) fields[`${at}.images.${n}.alt`] = describe
-      })
-    }
-    if (section.kind === 'cta' && Boolean(section.label) !== Boolean(section.href)) {
-      fields[section.label ? `${at}.href` : `${at}.label`] = 'A button needs both a label and an address'
-    }
+  if (image_url && !image_alt) fields.image_alt = DESCRIBE
+  sections.forEach((section, i) => {
+    const problems = sectionProblems(section) ?? { heading: 'This section cannot be read. Remove it and add it again.' }
+    for (const [field, problem] of Object.entries(problems)) fields[`sections.${i}.${field}`] = problem
   })
   return fields
 }
@@ -243,18 +295,23 @@ export function createContentService(store: Store, comms: Comms) {
     }
   }
 
+  /** Two people may add the same category or tag at once. Either way it is there. */
+  const unlessLinked = (error: unknown) => {
+    if (!(error instanceof DuplicateError)) throw error
+  }
+
   /** Makes the stored links equal to `wanted`. */
   async function saveLinks(content_id: string, { category_ids, tag_ids }: ContentInput) {
     if (category_ids) {
       const current = new Set((await categoryLinks([content_id])).map((link) => link.category_id))
       const wanted = new Set(category_ids)
-      for (const category_id of without(wanted, current)) await store.insert('content_categories', { content_id, category_id })
+      for (const category_id of without(wanted, current)) await store.insert('content_categories', { content_id, category_id }).catch(unlessLinked)
       for (const category_id of without(current, wanted)) await store.remove('content_categories', { content_id, category_id })
     }
     if (tag_ids) {
       const current = new Set((await tagLinks([content_id])).map((link) => link.tag_id))
       const wanted = new Set(tag_ids)
-      for (const tag_id of without(wanted, current)) await store.insert('content_tags', { content_id, tag_id })
+      for (const tag_id of without(wanted, current)) await store.insert('content_tags', { content_id, tag_id }).catch(unlessLinked)
       for (const tag_id of without(current, wanted)) await store.remove('content_tags', { content_id, tag_id })
     }
   }
@@ -329,17 +386,20 @@ export function createContentService(store: Store, comms: Comms) {
     await recordActivity(store, actor, { action: 'deleted', entity_type: 'content', entity_id: id, summary: removed.title })
   }
 
-  /** Checks every item first, so a bulk publish either starts clean or changes nothing. */
+  /**
+   * Checks every item first, so a bulk publish either starts clean or changes nothing. An item with
+   * a section that cannot be read is left out, and says why when it is published on its own.
+   */
   async function bulk(ids: string[], action: 'publish' | 'draft' | 'archive' | 'delete', actor: Profile): Promise<number> {
     const status = ({ publish: 'published', draft: 'draft', archive: 'archived', delete: null } as const)[action]
     const { rows } = await store.list('content_items', { where: { id: ids } })
-    const targets = rows.filter((row) => row.status !== status)
+    const targets = rows.filter((row) => row.status !== status && (status !== 'published' || row.sections.every(sectionProblems)))
     if (status === 'published') {
       const blocked = targets.filter((row) => Object.keys(publishingProblems(row)).length)
       if (blocked.length) {
         const names = blocked.slice(0, 3).map((row) => `“${row.title}”`).join(', ')
         const more = blocked.length > 3 ? ` and ${blocked.length - 3} more` : ''
-        throw new HttpError(400, `Nothing was published. Finish the image descriptions and buttons in ${names}${more} first.`)
+        throw new HttpError(400, `Nothing was published. Some pictures, buttons or sections are not finished in ${names}${more}. Open each one to see what is missing.`)
       }
     }
     let changed = 0
@@ -378,7 +438,20 @@ export function createContentService(store: Store, comms: Comms) {
     return published
   }
 
-  return { list, find, create, update, remove, bulk, publishDue }
+  /** Carries on with recent announcements that an outage or a restart cut short. */
+  async function resumeAnnouncements(): Promise<void> {
+    const { rows } = await store.list('content_items', {
+      where: { status: 'published' },
+      order: [{ column: 'published_at', ascending: false }, { column: 'id', ascending: true }],
+      limit: 100,
+    })
+    for (const item of rows) {
+      if (!item.published_at || Date.now() - Date.parse(item.published_at) > EMAIL_KEY_LIFE_MS) break
+      await comms.resumeAnnouncement(item)
+    }
+  }
+
+  return { list, find, create, update, remove, bulk, publishDue, resumeAnnouncements }
 }
 
 export type ContentService = ReturnType<typeof createContentService>

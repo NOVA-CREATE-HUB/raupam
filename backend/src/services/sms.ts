@@ -1,4 +1,4 @@
-import { env } from '../config/env.js'
+import { env, isProduction } from '../config/env.js'
 import type { Delivery } from './email.js'
 
 const ENDPOINT = 'https://sms.arkesel.com/api/v2/sms/send'
@@ -24,7 +24,7 @@ export function createSmsSender(): SendSms {
 
   if (!env.ARKESEL_API_KEY) {
     return async (recipients, message) => {
-      console.log(`\n[sms simulated] to: ${recipients.join(', ')}\n${message}\n`)
+      console.log(isProduction ? '[sms simulated] SMS is not set up, so nothing was sent.' : `\n[sms simulated] to: ${recipients.join(', ')}\n${message}\n`)
       return same(recipients, { status: 'simulated', response: { reason: 'ARKESEL_API_KEY is not set' } })
     }
   }

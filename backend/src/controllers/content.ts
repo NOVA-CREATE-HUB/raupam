@@ -33,7 +33,7 @@ const section = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('gallery'),
     heading,
-    images: z.array(z.object({ url: assetUrl.refine((url) => url !== '', 'Choose an image'), alt: text(300) })).max(24),
+    images: z.array(z.object({ url: assetUrl, alt: text(300) })).max(24),
   }),
 ])
 

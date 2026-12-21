@@ -3,7 +3,7 @@ import { z } from 'zod'
 import type { Context } from '../context.js'
 import { HttpError } from '../middleware/error.js'
 import { recordActivity } from '../services/activity.js'
-import { toCsv } from '../services/csv.js'
+import { gmt, toCsv } from '../services/csv.js'
 import { DuplicateError, listAll, type Subscriber } from '../store/types.js'
 import { emailAddress, honeypot, paging, search } from './schemas.js'
 
@@ -73,7 +73,13 @@ export function subscribersController({ store, comms }: Context) {
     const rows = await listAll(store, 'subscribers', {
       order: [{ column: 'created_at', ascending: true }, { column: 'id', ascending: true }],
     })
-    const csv = toCsv(rows, ['email', 'status', 'consented_at', 'unsubscribed_at', 'created_at'])
+    const csv = toCsv(rows, [
+      ['Email', (row) => row.email],
+      ['Status', (row) => (row.status === 'subscribed' ? 'Subscribed' : 'Unsubscribed')],
+      ['First signed up (GMT)', (row) => gmt(row.created_at)],
+      ['Last agreed to emails (GMT)', (row) => gmt(row.consented_at)],
+      ['Unsubscribed (GMT)', (row) => gmt(row.unsubscribed_at)],
+    ])
     await recordActivity(store, req.staff!, { action: 'exported', entity_type: 'subscriber', summary: `${rows.length} subscribers` })
     const day = new Date().toISOString().slice(0, 10)
     res.attachment(`raupam-subscribers-${day}.csv`).set('Cache-Control', 'no-store').type('text/csv').send(csv)

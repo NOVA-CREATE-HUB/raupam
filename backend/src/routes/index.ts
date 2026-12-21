@@ -1,15 +1,22 @@
-import { Router } from 'express'
+import { Router, type RequestHandler } from 'express'
 import multer from 'multer'
 import type { Context } from '../context.js'
 import { contentController } from '../controllers/content.js'
 import { mediaController } from '../controllers/media.js'
 import { taxonomyController } from '../controllers/taxonomy.js'
 import { createAuthMiddleware } from '../middleware/auth.js'
-import { notFound } from '../middleware/error.js'
+import { HttpError, notFound } from '../middleware/error.js'
 import { createLimits } from '../middleware/rateLimit.js'
 import { createPeopleRoutes } from './people.js'
 
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024, files: 1 } })
+const parseUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024, files: 1 } }).single('file')
+
+/** The file stays in memory, so an error that is not one of multer's own means the form was malformed. */
+const upload: RequestHandler = (req, res, next) =>
+  parseUpload(req, res, (error) => {
+    const isMalformed = error && !(error instanceof multer.MulterError)
+    next(isMalformed ? new HttpError(400, 'The upload could not be read. Please try again.') : error)
+  })
 
 export function createRouter(context: Context): Router {
   const router = Router()
@@ -42,7 +49,7 @@ export function createRouter(context: Context): Router {
 
   const media = mediaController(context)
   router.get('/media', guard.staff, media.list)
-  router.post('/media', guard.staff, upload.single('file'), media.upload)
+  router.post('/media', guard.staff, upload, media.upload)
   router.put('/media/:id', guard.admin, media.update)
   router.delete('/media/:id', guard.admin, media.remove)
 

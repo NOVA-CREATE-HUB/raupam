@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import sharp from 'sharp'
 import { listAll, type Media, type Store } from '../store/types.js'
+import { isSettingKey, SETTING_TITLES } from './settings.js'
 
 const MAX_WIDTH = 2400
+const MAX_HEIGHT = 16_383 // The WebP format holds nothing taller.
 
 export type PreparedFile = Pick<Media, 'path' | 'kind' | 'mime' | 'size' | 'width' | 'height'> & { data: Buffer }
 
@@ -32,7 +34,7 @@ export async function prepareFile(input: Buffer): Promise<PreparedFile | null> {
   try {
     const { data, info } = await sharp(input, { limitInputPixels: 60_000_000 })
       .rotate()
-      .resize({ width: MAX_WIDTH, withoutEnlargement: true })
+      .resize({ width: MAX_WIDTH, height: MAX_HEIGHT, fit: 'inside', withoutEnlargement: true })
       .webp({ quality: 82 })
       .toBuffer({ resolveWithObject: true })
     return { ...file, data, size: info.size, width: info.width, height: info.height }
@@ -53,6 +55,6 @@ export async function findUses(store: Store, { path }: Media): Promise<string[]>
   ])
   return [
     ...items.filter(mentions).map((item) => `“${item.title}”`),
-    ...settings.filter((row) => mentions(row.value)).map((row) => `the ${row.key} settings`),
+    ...settings.filter((row) => mentions(row.value)).map((row) => `the ${isSettingKey(row.key) ? SETTING_TITLES[row.key] : row.key} settings`),
   ]
 }

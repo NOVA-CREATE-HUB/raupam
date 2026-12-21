@@ -3,7 +3,7 @@ import { z } from 'zod'
 import type { Context } from '../context.js'
 import { HttpError } from '../middleware/error.js'
 import { recordActivity } from '../services/activity.js'
-import { toCsv } from '../services/csv.js'
+import { gmt, toCsv, yesNo } from '../services/csv.js'
 import { readSettings } from '../services/settings.js'
 import { listAll, type Submission, type SubmissionStatus } from '../store/types.js'
 import { emailAddress, honeypot, paging, phoneNumber, search } from './schemas.js'
@@ -27,6 +27,9 @@ const listSchema = z.object({
   q: search,
   ...paging,
 })
+
+/** The words the CMS uses. */
+const STATUS_LABELS: Record<SubmissionStatus, string> = { new: 'Unread', reviewed: 'Read', contacted: 'Contacted', archived: 'Archived' }
 
 const PAST_TENSE: Record<SubmissionStatus, string> = {
   new: 'marked unread',
@@ -91,7 +94,16 @@ export function submissionsController({ store, comms }: Context) {
       order: [{ column: 'created_at', ascending: true }, { column: 'id', ascending: true }],
     })
     const csv = toCsv(rows, [
-      'created_at', 'full_name', 'email', 'phone', 'category', 'message', 'status', 'sms_consent', 'email_sent', 'sms_sent',
+      ['Received (GMT)', (row) => gmt(row.created_at)],
+      ['Name', (row) => row.full_name],
+      ['Email', (row) => row.email],
+      ['Phone', (row) => row.phone],
+      ['About', (row) => row.category],
+      ['Message', (row) => row.message],
+      ['Status', (row) => STATUS_LABELS[row.status]],
+      ['Agreed to texts', (row) => yesNo(row.sms_consent)],
+      ['Thank-you email sent', (row) => yesNo(row.email_sent)],
+      ['Thank-you text sent', (row) => yesNo(row.sms_sent)],
     ])
     await recordActivity(store, req.staff!, { action: 'exported', entity_type: 'submission', summary: `${rows.length} messages` })
     const day = new Date().toISOString().slice(0, 10)

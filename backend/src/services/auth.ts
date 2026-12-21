@@ -1,7 +1,8 @@
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import type { PGlite } from '@electric-sql/pglite'
-import type { SupabaseClient } from '@supabase/supabase-js'
+import { isAuthSessionMissingError, type SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
+import { HttpError } from '../middleware/error.js'
 import { DuplicateError } from '../store/types.js'
 
 export interface AuthUser {
@@ -13,7 +14,11 @@ export interface AuthProvider {
   /** Returns the user a bearer token belongs to, or null when it is invalid or expired. */
   verify(token: string): Promise<AuthUser | null>
   createUser(email: string, password: string): Promise<AuthUser>
+  /** Deleting somebody who is already gone counts as done. Their CMS profile goes with them. */
   deleteUser(id: string): Promise<void>
+  findUser(email: string): Promise<AuthUser | null>
+  /** Also ends every session the account had. */
+  setPassword(id: string, password: string): Promise<void>
   /** Only the local provider has these; with Supabase the browser talks to it directly. */
   local?: {
     /** Returns a session token, or null when the details do not match. */
@@ -25,21 +30,54 @@ export interface AuthProvider {
   }
 }
 
+const USERS_PER_PAGE = 1000
+
+/** Turns what Supabase Auth says about a new account or password into something the form can show. */
+function refusal({ code, message }: { code?: string; message: string }): Error {
+  if (code === 'email_exists' || code === 'user_already_exists') return new DuplicateError(message)
+  if (code === 'weak_password') {
+    const problem = 'That password is too easy to guess. Try a longer one.'
+    return new HttpError(400, problem, { password: problem })
+  }
+  if (code === 'email_address_invalid') {
+    const problem = 'That email address cannot be used.'
+    return new HttpError(400, problem, { email: problem })
+  }
+  return new Error(message)
+}
+
 export function createSupabaseAuth(client: SupabaseClient): AuthProvider {
   return {
     async verify(token) {
       const { data, error } = await client.auth.getUser(token)
-      return error || !data.user?.email ? null : { id: data.user.id, email: data.user.email }
+      if (!error) return data.user.email ? { id: data.user.id, email: data.user.email } : null
+      if (error.status === 401 || error.status === 403 || isAuthSessionMissingError(error)) return null
+      // An outage says nothing about the token. A 401 here would sign the whole team out.
+      console.error('Supabase could not check who is signed in:', error.message)
+      throw new HttpError(503, 'We cannot check who is signed in at the moment. Please try again shortly.')
     },
     async createUser(email, password) {
       const { data, error } = await client.auth.admin.createUser({ email, password, email_confirm: true })
-      if (error?.code === 'email_exists') throw new DuplicateError(error.message)
-      if (error) throw new Error(error.message)
+      if (error) throw refusal(error)
       return { id: data.user.id, email }
     },
     async deleteUser(id) {
       const { error } = await client.auth.admin.deleteUser(id)
-      if (error) throw new Error(error.message)
+      if (error && error.code !== 'user_not_found') throw new Error(error.message)
+    },
+    async findUser(email) {
+      // Supabase has no search by address.
+      for (let page = 1; ; page++) {
+        const { data, error } = await client.auth.admin.listUsers({ page, perPage: USERS_PER_PAGE })
+        if (error) throw new Error(error.message)
+        const user = data.users.find((candidate) => candidate.email?.toLowerCase() === email)
+        if (user) return { id: user.id, email }
+        if (data.users.length < USERS_PER_PAGE) return null
+      }
+    },
+    async setPassword(id, password) {
+      const { error } = await client.auth.admin.updateUserById(id, { password, email_confirm: true })
+      if (error) throw refusal(error)
     },
   }
 }
@@ -112,6 +150,13 @@ export function createLocalAuth(db: PGlite, secret: string): AuthProvider {
     },
     async deleteUser(id) {
       await db.query('delete from auth.users where id = $1', [id])
+    },
+    async findUser(email) {
+      const account = await findAccount('email', email)
+      return account ? { id: account.id, email: account.email } : null
+    },
+    async setPassword(id, password) {
+      await db.query('update auth.users set encrypted_password = $1 where id = $2', [hash(password), id])
     },
     local: {
       async signIn(email, password) {

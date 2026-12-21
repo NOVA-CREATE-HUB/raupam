@@ -49,8 +49,8 @@ test('roles', async () => {
     ['GET', '/comms/logs', undefined, 401, 403, 200, 200],
     ['GET', '/stats?days=7', undefined, 401, 200, 200, 200],
     ['GET', '/activity', undefined, 401, 200, 200, 200],
-    ['GET', '/admin/settings', undefined, 401, 403, 403, 200],
-    ['PUT', '/site-settings', { key: 'nope' }, 401, 403, 403, 400],
+    ['GET', '/admin/settings', undefined, 401, 403, 200, 200],
+    ['PUT', '/site-settings', { key: 'nope' }, 401, 403, 400, 400],
     ['GET', '/team', undefined, 401, 403, 200, 200],
     ['POST', '/team', {}, 401, 403, 403, 400],
     ['PATCH', `/team/${id}`, { role: 'admin' }, 401, 403, 403, 404],
@@ -95,6 +95,13 @@ test('submissions', async () => {
   assert.equal((await h.api('GET', '/submissions', undefined, 'admin')).body.count, 1)
   assert.equal((await h.api('GET', '/submissions?status=archived', undefined, 'admin')).body.count, 1)
   const csv = (await h.api('GET', '/submissions/export.csv', undefined, 'admin')).body
+  const [headings, first] = csv.split('\r\n')
+  assert.equal(
+    headings,
+    '"Received (GMT)","Name","Email","Phone","About","Message","Status","Agreed to texts","Thank-you email sent","Thank-you text sent"',
+  )
+  assert.match(first, /^"\d{4}-\d\d-\d\d \d\d:\d\d","Ama Mensah",.*"Archived","Yes","No","No"$/)
+  assert.match(csv, /"Unread"/)
   assert.match(csv, /"'=HYPERLINK\(""http/)
   assert.match(csv, /"'-2\+3 ""quoted"", line"/)
   assert.match(csv, /"\+233241234567"/)
@@ -127,6 +134,33 @@ test('submissions', async () => {
   assert.equal((await h.api('GET', '/comms/logs?channel=sms', undefined, 'admin')).body.count, 1)
 })
 
+test('one thank-you per person every ten minutes, however the form is used', async () => {
+  const thanks = (recipient: string) => h.store.count('communication_logs', { where: { recipient, event: 'submission.confirmation' } })
+  const submit = (n: number) => h.api('POST', '/submissions', form({ email: 'victim@v.test', phone: '0245550000', message: `Message ${n}` }))
+  // A pause after each count, as over a network, so that all five find nothing recent.
+  const { count } = h.store
+  h.store.count = async (...query) => {
+    const total = await count(...query)
+    await settle(20)
+    return total
+  }
+  await Promise.all([1, 2, 3, 4, 5].map(submit))
+  await settle(600)
+  h.store.count = count
+  for (const n of [6, 7]) await submit(n)
+  await settle(400)
+  assert.equal(await thanks('victim@v.test'), 1)
+  assert.equal(await thanks('+233245550000'), 1)
+  // Every message is still kept, and the team still hears about each one.
+  assert.equal(await h.store.count('submissions', { where: { email: 'victim@v.test' } }), 7)
+  await h.db.query(`update communication_logs set created_at = now() - interval '11 minutes', idempotency_key = 'old' || id where recipient in ('victim@v.test', '+233245550000')`)
+  await submit(8)
+  await settle(400)
+  assert.equal(await thanks('victim@v.test'), 2)
+  assert.equal(await thanks('+233245550000'), 2)
+  await h.db.query(`delete from submissions where email = 'victim@v.test'`)
+})
+
 test('subscribers', async () => {
   assert.equal((await h.api('POST', '/newsletter', { email: 's@v.test', website: '' })).status, 400)
   const answers = []
@@ -141,7 +175,9 @@ test('subscribers', async () => {
   const list = await h.api('GET', '/subscribers?q=S@V', undefined, 'admin')
   assert.equal(list.body.count, 1)
   assert.doesNotMatch(JSON.stringify(list.body), /token/)
-  assert.doesNotMatch((await h.api('GET', '/subscribers/export.csv', undefined, 'admin')).body, /token/)
+  const [headings, first] = (await h.api('GET', '/subscribers/export.csv', undefined, 'admin')).body.split('\r\n')
+  assert.equal(headings, '"Email","Status","First signed up (GMT)","Last agreed to emails (GMT)","Unsubscribed (GMT)"')
+  assert.match(first, /^"s@v\.test","Subscribed","[\d :-]{16}","[\d :-]{16}",""$/)
   const token = (await h.store.list('subscribers', { where: { email: 's@v.test' } })).rows[0]!.unsubscribe_token
   assert.ok(printed.some((p) => p.includes(`https://site.test/unsubscribe?token=${token}`)))
   assert.equal((await h.api('POST', '/newsletter/unsubscribe', { token: randomUUID() })).status, 404)
@@ -160,10 +196,21 @@ test('subscribers', async () => {
   await h.api('POST', '/submissions', form({ email: 's@v.test' }))
   assert.equal((await send(['s@v.test'], randomUUID())).body.simulated, 1)
   assert.match((await send(['bad', 'z@v.test'])).body.fields.recipients, /bad/)
-  // resubscribe
-  await h.api('POST', '/newsletter', { email: 's@v.test', consent: true, website: '' })
-  await settle()
-  assert.equal(await h.store.count('communication_logs', { where: { event: 'subscriber.welcome' } }), 2)
+  // Coming back works, but typing in the address of somebody who left sends at most one email a day.
+  const welcomes = () => h.store.count('communication_logs', { where: { event: 'subscriber.welcome' } })
+  const comeBack = async () => {
+    await h.store.update('subscribers', { email: 's@v.test' }, { status: 'unsubscribed' })
+    await h.api('POST', '/newsletter', { email: 's@v.test', consent: true, website: '' })
+    await settle()
+  }
+  await comeBack()
+  await comeBack()
+  assert.equal(await welcomes(), 1)
+  const { now } = Date
+  Date.now = () => now() + 24 * 3_600_000
+  await comeBack().finally(() => (Date.now = now))
+  assert.equal(await welcomes(), 2)
+  await h.store.update('subscribers', { email: 's@v.test' }, { unsubscribed_at: null })
   const row = (await h.api('GET', '/subscribers?status=subscribed', undefined, 'admin')).body.items[0]
   assert.equal(row.unsubscribed_at, null)
   const p = await h.api('PATCH', `/subscribers/${row.id}`, { status: 'unsubscribed' }, 'admin')
@@ -369,4 +416,62 @@ test('team', async () => {
   const left = await h.store.count('profiles', { where: { role: 'super_admin' } })
   assert.ok(left >= 1, JSON.stringify(r.map((x) => x.status)))
   printed.push(`race: ${r.map((x) => x.status)} left ${left}`)
+})
+
+test('site wording, colours and switches', async () => {
+  const put = (key: string, value: unknown, who = 'admin') => h.api('PUT', '/site-settings', { key, value }, who as never)
+  const pub = (await h.api('GET', '/site-settings')).body
+  assert.equal(pub.messages, undefined)
+
+  // Only what differs from the original is stored, and unknown names are dropped.
+  const saved = await put('words', { ...pub.words, 'join.button': 'Send it', nonsense: 'x' })
+  assert.equal(saved.status, 200)
+  const row = (await h.store.list('site_settings')).rows.find((r: any) => r.key === 'words')!
+  assert.deepEqual(row.value, { 'join.button': 'Send it' })
+  const after = (await h.api('GET', '/site-settings')).body
+  assert.equal(after.words['join.button'], 'Send it')
+  assert.equal(after.words['join.again'], pub.words['join.again'])
+
+  const bad = await put('words', { 'join.button': ' ', 'join.thanks': 'Hello {nam}' })
+  assert.equal(bad.status, 400)
+  assert.deepEqual(Object.keys(bad.body.fields).sort(), ['join.button', 'join.thanks'])
+
+  assert.equal((await put('theme', { ...pub.theme, accent: 'red;}' })).status, 400)
+  assert.equal((await put('theme', { ...pub.theme, accent: '#123456' })).body.theme.accent, '#123456')
+  assert.deepEqual((await put('sections', { ...pub.sections, order: ['join', 'story'] })).body.sections.order.slice(0, 3), ['join', 'story', 'emblem'])
+  assert.equal((await put('features', { ...pub.features, gravity: false }, 'editor')).status, 403)
+  assert.equal((await put('hero', { ...pub.hero, image_url: 'https://' })).status, 400)
+
+  const messages = await put('messages', { 'confirm.sms': 'Hi {name}', 'confirm.subject': 'We have it' })
+  assert.equal(messages.body.messages['confirm.subject'], 'We have it')
+  assert.equal((await h.api('GET', '/site-settings')).body.messages, undefined)
+})
+
+test('settings: two people with the same section open', async () => {
+  const load = async () => (await h.api('GET', '/admin/settings', undefined, 'admin')).body
+  const put = (key: string, value: unknown, previous?: unknown) =>
+    h.api('PUT', '/site-settings', { key, value, ...(previous !== undefined && { previous }) }, 'admin')
+  // 'contact' has never been saved, so this also covers a section that still shows its defaults.
+  for (const key of ['contact', 'notice', 'words']) {
+    const loaded = (await load())[key]
+    const field = { contact: 'address', notice: 'text', words: 'join.button' }[key]!
+    const reordered = Object.fromEntries(Object.entries(loaded).reverse())
+    assert.equal((await put(key, { ...loaded, [field]: 'First' }, reordered)).status, 200, key)
+    const late = await put(key, { ...loaded, [field]: 'Second' }, loaded)
+    assert.equal(late.status, 409)
+    assert.match(late.body.error, /Someone else changed this section/)
+    assert.equal((await load())[key][field], 'First')
+    assert.equal((await put(key, { ...loaded, [field]: 'Third' }, (await load())[key])).status, 200)
+    assert.equal((await put(key, { ...loaded, [field]: 'Fourth' })).body[key][field], 'Fourth')
+  }
+  assert.equal((await put('contact', (await load()).contact, null)).status, 409)
+  // At the same moment, on a section with a row and on one without.
+  for (const key of ['contact', 'social']) {
+    const loaded = (await load())[key]
+    const change = (n: number) => (key === 'contact' ? { ...loaded, phone: `${n}` } : { links: [{ label: `${n}`, url: 'https://a.test' }] })
+    const answers = await Promise.all([1, 2, 3].map((n) => put(key, change(n), loaded)))
+    assert.deepEqual(answers.map((a) => a.status).sort(), [200, 409, 409], key)
+  }
+  const { items } = (await h.api('GET', '/activity?limit=1', undefined, 'editor')).body
+  assert.equal(items[0].summary, 'Site settings: Social links')
 })

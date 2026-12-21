@@ -23,8 +23,8 @@ export function createPeopleRoutes(context: Context, guard: AuthMiddleware, limi
 
   const settings = settingsController(context)
   router.get('/site-settings', settings.read)
-  router.put('/site-settings', guard.superAdmin, settings.write)
-  router.get('/admin/settings', guard.superAdmin, settings.readAll)
+  router.put('/site-settings', guard.admin, settings.write)
+  router.get('/admin/settings', guard.admin, settings.readAll)
 
   const submissions = submissionsController(context)
   router.get('/cloth', submissions.cloth)

@@ -219,6 +219,75 @@ describe('workflow', () => {
     assert.deepEqual((await bulk('delete')).body, { changed: 2 })
   })
 
+  it('lets two people add the same category at once', async () => {
+    const { id } = (await call('admin', 'GET', '/categories')).body.items[0]
+    const tag = (await call('admin', 'GET', '/tags')).body.items[0].id
+    // A pause before each insert, as over a network, so that they all see the item without its links.
+    const { insert } = context.store
+    context.store.insert = async (...row) => {
+      await new Promise((resolve) => setTimeout(resolve, 30))
+      return insert(...row)
+    }
+    for (let i = 0; i < 5; i++) {
+      const item = await add('admin', { title: `Together ${i}` })
+      const save = (n: number) => call('admin', 'PUT', `/content/${item.id}`, { title: `Together ${i}-${n}`, category_ids: [id], tag_ids: [tag] })
+      const replies = await Promise.all([1, 2, 3].map(save))
+      assert.deepEqual(replies.map((reply) => reply.status), [200, 200, 200])
+      assert.equal((await call('admin', 'GET', `/admin/content/${item.id}`)).body.categories.length, 1)
+      await call('admin', 'DELETE', `/content/${item.id}`)
+    }
+    context.store.insert = insert
+  })
+
+  it('saves unfinished sections in a draft, and names them when it is published', async () => {
+    const image = { image_url: '', image_alt: '' }
+    const sections = [
+      { kind: 'gallery', heading: '', images: [{ url: '', alt: '' }] },
+      { kind: 'hero', heading: '', body: '', ...image },
+      { kind: 'text_image', heading: '', body: '', ...image, image_side: 'left' },
+      { kind: 'features', heading: 'Why', items: [{ title: '', body: '' }] },
+      { kind: 'testimonials', heading: '', items: [{ quote: '', name: 'Ama', role: '' }] },
+      { kind: 'cta', heading: '', body: '', label: '', href: '' },
+      { kind: 'gallery', heading: 'Set', images: [] },
+      { kind: 'cta', heading: 'Join', body: '', label: '', href: '' },
+    ]
+    const page = await add('editor', { type: 'page', title: 'Unfinished', sections })
+    assert.equal((await call('editor', 'PUT', `/content/${page.id}`, { status: 'pending' })).status, 200)
+    const reply = await call('admin', 'PUT', `/content/${page.id}`, { status: 'published' })
+    assert.equal(reply.status, 400)
+    const empty = 'there is nothing in this section yet. Fill it in, or remove it.'
+    assert.deepEqual(reply.body.fields, {
+      'sections.0.images.0.url': 'Pictures: choose an image, or remove this one',
+      'sections.1.heading': `Opening: ${empty}`,
+      'sections.2.heading': `Text and image: ${empty}`,
+      'sections.3.items.0.title': 'Points: write this point, or remove it',
+      'sections.4.items.0.quote': 'Quotes: write this quote, or remove it',
+      'sections.5.heading': `Invitation: ${empty}`,
+      'sections.6.heading': `Pictures: ${empty}`,
+    })
+    const bulk = await call('admin', 'POST', '/admin/content/bulk', { ids: [page.id], action: 'publish' })
+    assert.equal(bulk.status, 400)
+    assert.match(bulk.body.error, /Unfinished/)
+    assert.equal((await call('admin', 'PUT', `/content/${page.id}`, { status: 'published', sections: [sections[7]] })).status, 200)
+  })
+
+  it('publishes the others when one row cannot be read', async () => {
+    const broken = await Promise.all(
+      [[null], ['x'], [{ kind: 'features' }], [{ kind: 'gallery', images: [null] }]].map((sections, i) =>
+        context.store.insert('content_items', { type: 'page', slug: `broken-${i}`, title: 'Broken', sections: sections as never }),
+      ),
+    )
+    const fine = await add('admin', { title: 'Fine' })
+    const reply = await call('admin', 'POST', '/admin/content/bulk', { ids: [...broken.map((row) => row.id), fine.id], action: 'publish' })
+    assert.deepEqual(reply, { status: 200, body: { changed: 1 } })
+    for (const { id } of broken) {
+      const alone = await call('admin', 'PUT', `/content/${id}`, { status: 'published' })
+      assert.equal(alone.status, 400)
+      assert.match(alone.body.fields['sections.0.heading'], /cannot be read/)
+      assert.equal((await call('admin', 'PUT', `/content/${id}`, { status: 'archived' })).status, 200)
+    }
+  })
+
   it('records who did what', async () => {
     const { rows } = await context.store.list('activity_logs', { where: { summary: 'From an editor' }, order: [{ column: 'created_at', ascending: true }] })
     assert.deepEqual(rows.map((row) => row.action), ['created', 'submitted', 'published'])
@@ -235,6 +304,14 @@ describe('input checks', () => {
   it('rejects unsafe addresses, oversize text and unknown shapes', async () => {
     await reject({ image_url: 'javascript:alert(1)' }, 'image_url')
     await reject({ media_url: '//evil.example/x' }, 'media_url')
+    // These start well, but no browser can open them.
+    for (const address of ['https://', 'https://exa mple.com/x.png']) {
+      await reject({ image_url: address }, 'image_url')
+      await reject({ media_url: address }, 'media_url')
+      await reject({ sections: [{ kind: 'hero', heading: '', body: '', image_url: address, image_alt: '' }] }, 'sections.0.image_url')
+      await reject({ sections: [{ kind: 'gallery', heading: '', images: [{ url: address, alt: '' }] }] }, 'sections.0.images.0.url')
+      await reject({ sections: [{ kind: 'cta', heading: '', body: '', label: 'Go', href: address }] }, 'sections.0.href')
+    }
     await reject({ title: 'x'.repeat(201) }, 'title')
     await reject({ body: 'x'.repeat(50_001) }, 'body')
     await reject({ slug: '../etc' }, 'slug')
@@ -350,6 +427,28 @@ describe('media', () => {
     assert.deepEqual(readdirSync(uploads), [])
   })
 
+  it('makes very tall screenshots fit instead of refusing them', async () => {
+    const tall = await sharp({ create: { width: 800, height: 17_000, channels: 3, background: '#B85D3B' } }).png().toBuffer()
+    const { status, body } = await upload('editor', tall, 'tall.png')
+    assert.equal(status, 201)
+    assert.deepEqual([body.width, body.height], [771, 16_383])
+    await call('admin', 'DELETE', `/media/${body.id}`)
+  })
+
+  it('answers a broken upload with a 400', async () => {
+    const forms: [string, string][] = [
+      ['multipart/form-data', 'garbage'],
+      ['multipart/form-data; boundary=x', '--x\r\nContent-Disposition: form-data; name="file"; filename="a"\r\n\r\nabc'],
+      ['multipart/form-data; boundary=x', '--x\r\nnonsense\r\n\r\nabc\r\n--x--'],
+    ]
+    for (const [type, body] of forms) {
+      const headers = { authorization: `Bearer ${tokens.editor}`, 'content-type': type }
+      const reply = await fetch(`${origin}/api/media`, { method: 'POST', headers, body })
+      assert.equal(reply.status, 400, body)
+      assert.ok(((await reply.json()) as { error: string }).error)
+    }
+  })
+
   it('will not delete a file that is shown somewhere', async () => {
     const { id, url } = (await upload('admin', await png(), 'used.png')).body
     const blocked = async (where: RegExp) => {
@@ -366,8 +465,11 @@ describe('media', () => {
     await blocked(/Holder/)
     await call('admin', 'PUT', `/content/${item.id}`, { sections: [] })
     await context.store.insert('site_settings', { key: 'brand', value: { favicon_url: url } })
-    await blocked(/brand settings/)
+    await blocked(/the Brand settings/)
     await context.store.remove('site_settings', { key: 'brand' })
+    await context.store.insert('site_settings', { key: 'pictures', value: { lamp_url: url } })
+    await blocked(/the Pictures settings/)
+    await context.store.remove('site_settings', { key: 'pictures' })
     assert.equal((await call('admin', 'DELETE', `/media/${id}`)).status, 204)
   })
 })

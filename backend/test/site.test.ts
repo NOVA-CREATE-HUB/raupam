@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { before, describe, it } from 'node:test'
-import { describePage, renderPage } from '../src/site.js'
+import { describePage, excerpt, renderPage } from '../src/site.js'
 import { createLocalStore, openLocalDatabase } from '../src/store/local.js'
 import { seed } from '../src/store/seed.js'
 import type { Store } from '../src/store/types.js'
@@ -31,6 +31,14 @@ describe('page details', () => {
     const meta = await describePage(store, '/built')
     assert.equal(meta.description, 'Some bold words and a link.')
     assert.equal(meta.image, '/images/x.webp')
+  })
+
+  it('shortens hostile text without holding up the server', () => {
+    const started = performance.now()
+    for (const text of ['['.repeat(50_000), '!['.repeat(25_000), `${' '.repeat(49_999)}x`, '[a]('.repeat(12_500)]) excerpt(text)
+    assert.ok(performance.now() - started < 500)
+    assert.equal(excerpt('# Title\n\nSome **bold** words.'), 'Title Some bold words.')
+    assert.match(excerpt('word '.repeat(5000)), /^(word )+word…$/)
   })
 
   it('escapes what the CMS holds, uses its favicon and survives a bad image address', () => {

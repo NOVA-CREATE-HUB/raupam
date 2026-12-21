@@ -70,6 +70,19 @@ test('email: success, pacing, double click, second server, repeat', async () => 
   await Promise.all(servers.map((s) => s.emailMany({ recipients: ['5@v.test'], subject: 's', message: 'm', key: k2, actor })))
   assert.equal(n, 1)
 })
+test('email: a busy server does not bunch them up', async () => {
+  const { createEmailSender } = await import('../src/services/email.js')
+  const send = createEmailSender()
+  setReply(() => Response.json({ id: 'm' }))
+  const all = Promise.all(['a', 'b', 'c'].map((to) => send({ to, subject: 's', text: 't', html: 't', idempotencyKey: randomUUID() })))
+  // Nothing can run while the second one falls due, so it leaves about 200 ms late.
+  await settle(500)
+  const until = Date.now() + 250
+  while (Date.now() < until);
+  await all
+  const gaps = calls.slice(1).map((c, i) => c.at - calls[i]!.at)
+  assert.ok(gaps[0]! >= 700 && gaps[1]! >= 500, String(gaps))
+})
 test('email: failure then retry touches only the failed one', async () => {
   const key = randomUUID()
   setReply((c) =>

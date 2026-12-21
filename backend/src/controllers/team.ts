@@ -3,7 +3,8 @@ import { z } from 'zod'
 import type { Context } from '../context.js'
 import { HttpError } from '../middleware/error.js'
 import { recordActivity } from '../services/activity.js'
-import type { Role } from '../store/types.js'
+import type { AuthUser } from '../services/auth.js'
+import { DuplicateError, type Role } from '../store/types.js'
 import { emailAddress, password } from './schemas.js'
 
 const role = z.enum(['super_admin', 'admin', 'editor'])
@@ -26,9 +27,25 @@ export function teamController({ store, auth }: Context) {
     res.json({ items: rows, count })
   }
 
+  /**
+   * An address can have an account without a CMS profile, for example when adding somebody stopped
+   * half way. It gets the new password, so whoever knew the old one is not let in.
+   */
+  async function openAccount(email: string, password: string): Promise<{ user: AuthUser; isNew: boolean }> {
+    try {
+      return { user: await auth.createUser(email, password), isNew: true }
+    } catch (error) {
+      if (!(error instanceof DuplicateError)) throw error
+      const user = await auth.findUser(email)
+      if (!user || (await find(user.id))) throw error
+      await auth.setPassword(user.id, password)
+      return { user, isNew: false }
+    }
+  }
+
   const create: RequestHandler = async (req, res) => {
     const { password, ...profile } = createSchema.parse(req.body)
-    const user = await auth.createUser(profile.email, password)
+    const { user, isNew } = await openAccount(profile.email, password)
     try {
       const created = await store.insert('profiles', { ...profile, user_id: user.id })
       await recordActivity(store, req.staff!, {
@@ -36,7 +53,7 @@ export function teamController({ store, auth }: Context) {
       })
       res.status(201).json(created)
     } catch (error) {
-      await auth.deleteUser(user.id)
+      if (isNew) await auth.deleteUser(user.id)
       throw error
     }
   }
@@ -79,8 +96,9 @@ export function teamController({ store, auth }: Context) {
     const current = await find(id)
     if (!current) throw gone()
     if (current.role === 'super_admin') await changeRole(id, current.role, 'admin')
-    if (!(await store.remove('profiles', { user_id: id }))) throw gone()
+    // The account goes first: while the profile is there, a removal that failed can be tried again.
     await auth.deleteUser(id)
+    await store.remove('profiles', { user_id: id })
     await recordActivity(store, req.staff!, { action: 'removed', entity_type: 'team', entity_id: id, summary: current.full_name || current.email })
     res.status(204).end()
   }

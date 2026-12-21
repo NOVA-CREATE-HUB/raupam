@@ -1,5 +1,6 @@
 // Builds the people routes on an in-memory database, with chosen provider keys and a stubbed fetch.
 import type { AddressInfo } from 'node:net'
+import type { AuthProvider } from '../../src/services/auth.js'
 export type Call = { url: string; body: any; headers: Headers; at: number }
 export const calls: Call[] = []
 export let reply: (call: Call, signal?: AbortSignal | null) => Promise<Response> | Response = () =>
@@ -16,7 +17,8 @@ globalThis.fetch = (async (input: any, init: any = {}) => {
   return reply(call, init.signal)
 }) as any
 
-export async function start() {
+/** `change` may stand in front of the sign-in provider, to make it fail. */
+export async function start(change = (auth: AuthProvider) => auth) {
   const express = (await import('express')).default
   const { openLocalDatabase, createLocalStore } = await import('../../src/store/local.js')
   const { createLocalAuth } = await import('../../src/services/auth.js')
@@ -28,9 +30,9 @@ export async function start() {
   const db = await openLocalDatabase()
   const store = createLocalStore(db)
   const auth = createLocalAuth(db, 'test-secret')
-  const context = assemble({ store, auth, files: {} as any })
+  const context = assemble({ store, auth: change(auth), files: {} as any })
   const app = express()
-  app.use('/api', express.json(), createPeopleRoutes(context, createAuthMiddleware(store, auth), createLimits()))
+  app.use('/api', express.json(), createPeopleRoutes(context, createAuthMiddleware(store, context.auth), createLimits()))
   app.use(notFound)
   app.use(handleErrors)
   const server = app.listen(0)

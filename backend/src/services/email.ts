@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { setTimeout as wait } from 'node:timers/promises'
 import { Resend } from 'resend'
-import { env } from '../config/env.js'
+import { env, isProduction } from '../config/env.js'
 
 export interface Delivery {
   status: 'sent' | 'failed' | 'simulated'
@@ -9,6 +9,8 @@ export interface Delivery {
   response: Record<string, unknown>
   /** The provider never gave a clear answer, so the message may have gone out. */
   uncertain?: boolean
+  /** The provider answered, and will not take this one message. Others may still go through. */
+  refused?: boolean
 }
 
 export interface Email {
@@ -33,18 +35,22 @@ const UNCLEAR = new Set(['application_error', 'internal_server_error', 'concurre
 export function createEmailSender(): SendEmail {
   if (!env.RESEND_API_KEY || !env.RESEND_FROM_EMAIL) {
     return async ({ to, subject, text }) => {
-      console.log(`\n[email simulated] to: ${to}\nsubject: ${subject}\n${text}\n`)
+      // Logs of a live site are kept and widely read, so they never hold a message or an address.
+      console.log(isProduction ? '[email simulated] Email is not set up, so nothing was sent.' : `\n[email simulated] to: ${to}\nsubject: ${subject}\n${text}\n`)
       return { status: 'simulated', response: { reason: 'RESEND_API_KEY or RESEND_FROM_EMAIL is not set' } }
     }
   }
   const resend = new Resend(env.RESEND_API_KEY)
 
-  let nextTurn = 0
-  /** Spaces out every email this server sends, whichever request asked for it. */
-  async function myTurn() {
-    const at = Math.max(Date.now(), nextTurn)
-    nextTurn = at + GAP_MS
-    await wait(at - Date.now())
+  let nextTurn = Promise.resolve()
+  /**
+   * Spaces out every email this server sends, whichever request asked for it. The gap runs from the
+   * moment the previous one really started, so a busy server cannot bunch them up.
+   */
+  function myTurn(): Promise<void> {
+    const turn = nextTurn
+    nextTurn = turn.then(() => wait(GAP_MS))
+    return turn
   }
 
   return async ({ idempotencyKey, ...email }) => {
@@ -62,6 +68,7 @@ export function createEmailSender(): SendEmail {
         status: 'failed',
         response: { error: signal.aborted ? 'The email service did not answer in time.' : error.message, code: error.name },
         uncertain: UNCLEAR.has(error.name),
+        refused: error.statusCode === 400 || error.statusCode === 422 || error.name === 'invalid_idempotent_request',
       }
     }
   }

@@ -16,11 +16,12 @@ import { readAdminSettings } from './settings.js'
 import type { SendSms } from './sms.js'
 import * as templates from './templates.js'
 
-const SMS_COOLDOWN_MS = 10 * 60 * 1000
+const COOLDOWN_MS = 10 * 60 * 1000
 /** Resend remembers a key for 24 hours. Past that, repeating an unclear send could deliver twice. */
-const EMAIL_KEY_LIFE_MS = 23 * 60 * 60 * 1000
-/** After this many unclear answers in a row the provider is down, so the rest are not attempted. */
+export const EMAIL_KEY_LIFE_MS = 23 * 60 * 60 * 1000
+/** After this many failures in a row the provider is the problem, not the people, so the rest are not attempted. */
 const GIVE_UP_AFTER = 3
+const ANNOUNCEMENT = 'content.announcement'
 
 type Outcome = Delivery['status'] | 'skipped'
 export type Tally = Record<Outcome, number>
@@ -35,6 +36,8 @@ interface Message {
   key: string
   actor?: Profile
 }
+
+type EmailResult = { status: Outcome; refused?: boolean }
 
 interface Broadcast {
   recipients: string[]
@@ -71,15 +74,17 @@ export function createComms(store: Store, email: SendEmail, sms: SendSms) {
     return channel === 'email' && Date.now() - Date.parse(created_at) < EMAIL_KEY_LIFE_MS
   }
 
-  const record = ({ id }: CommunicationLog, { status, response, uncertain }: Delivery) =>
-    store.update('communication_logs', { id }, { status, provider_response: { ...response, ...(uncertain && { uncertain }) } })
+  const record = ({ id }: CommunicationLog, { status, response, uncertain, refused }: Delivery) =>
+    store.update('communication_logs', { id }, {
+      status, provider_response: { ...response, ...(uncertain && { uncertain }), ...(refused && { refused }) },
+    })
 
   async function deliverEmail(
     to: string,
     content: templates.RenderedEmail,
     message: Omit<Message, 'subject'>,
     unsubscribe?: string,
-  ): Promise<{ status: Outcome; uncertain?: boolean }> {
+  ): Promise<EmailResult> {
     const claimed = await claim('email', to, { ...message, subject: content.subject })
     if (!claimed) return { status: 'skipped' }
     const delivery = await email({
@@ -113,17 +118,24 @@ export function createComms(store: Store, email: SendEmail, sms: SendSms) {
   // -------------------------------------------------------- automatic messages
 
   /**
-   * Visitors set these off by using the form, so they are limited to Ghanaian numbers and to one
-   * of each kind per number every ten minutes. Otherwise the form could be used to run up a bill.
+   * Visitors choose who gets these, so each person gets at most one of a kind every ten minutes.
+   * Otherwise the form could be used to flood somebody or to run up a bill. Returns the key to send
+   * with, or null when it is too soon. The key names the ten minutes, so of several requests that
+   * arrive together, and all find nothing recent, only one can claim it.
    */
-  async function automaticSms(phone: string, text: string, message: Message): Promise<boolean> {
-    if (!isGhanaian(phone)) return false
+  async function cooldownKey(channel: Channel, recipient: string, event: string): Promise<string | null> {
     const recent = await store.count('communication_logs', {
-      where: { channel: 'sms', recipient: phone, event: message.event },
-      since: new Date(Date.now() - SMS_COOLDOWN_MS).toISOString(),
+      where: { channel, recipient, event },
+      since: new Date(Date.now() - COOLDOWN_MS).toISOString(),
     })
-    if (recent > 0) return false
-    return (await deliverSms([phone], text, message)).sent > 0
+    return recent > 0 ? null : `${event}:${Math.floor(Date.now() / COOLDOWN_MS)}`
+  }
+
+  /** Limited to Ghanaian numbers, because texts abroad cost far more. */
+  async function automaticSms(phone: string, text: string, message: Omit<Message, 'key'>): Promise<boolean> {
+    if (!isGhanaian(phone)) return false
+    const key = await cooldownKey('sms', phone, message.event)
+    return key !== null && (await deliverSms([phone], text, { ...message, key })).sent > 0
   }
 
   /** Automatic messages run after the visitor has had an answer, so a problem is logged, not thrown. */
@@ -141,53 +153,60 @@ export function createComms(store: Store, email: SendEmail, sms: SendSms) {
     return (await store.list('subscribers', { where: { email: address }, limit: 1 })).rows[0]
   }
 
-  async function emailSubscribers(item: ContentItem, brand: templates.Brand, url: string) {
+  const announcementKey = (item: ContentItem) => `published:${item.id}`
+
+  /** Pages and single pictures are not news, and sample entries should not reach real people. */
+  const isNews = ({ type, is_sample }: ContentItem) => (type === 'story' || type === 'initiative') && !is_sample
+
+  async function emailSubscribers(item: ContentItem, voice: templates.Voice, isWaiting = (_: Subscriber) => true) {
+    const url = templates.siteUrl(pathOf(item))
     const subscribers = await listAll(store, 'subscribers', {
       where: { status: 'subscribed' },
       order: [{ column: 'created_at', ascending: true }, { column: 'id', ascending: true }],
     })
-    await inTurn(subscribers.map((row) => row.email), async (address) => {
+    await inTurn(subscribers.filter(isWaiting).map((row) => row.email), async (address) => {
       // Looked up again because someone may unsubscribe while a long list is being worked through.
       const subscriber = await subscriberFor(address)
       if (subscriber?.status !== 'subscribed') return { status: 'skipped' }
       const link = templates.unsubscribeUrl(subscriber.unsubscribe_token)
-      return deliverEmail(address, templates.announcement(brand, item, url, link), { event: 'content.announcement', key: `published:${item.id}` }, link)
+      return deliverEmail(address, templates.announcement(voice, item, url, link), { event: ANNOUNCEMENT, key: announcementKey(item) }, link)
     })
   }
 
   /** Works through a list one by one, and stops trying once the provider has clearly gone away. */
-  async function inTurn(recipients: string[], send: (recipient: string) => Promise<{ status: Outcome; uncertain?: boolean }>): Promise<Tally> {
+  async function inTurn(recipients: string[], send: (recipient: string) => Promise<EmailResult>): Promise<Tally> {
     const tally = emptyTally()
-    let unclear = 0
+    let failures = 0
     for (const recipient of recipients) {
-      if (unclear >= GIVE_UP_AFTER) {
+      if (failures >= GIVE_UP_AFTER) {
         tally.failed += 1
         continue
       }
-      const { status, uncertain } = await send(recipient)
+      const { status, refused } = await send(recipient)
       tally[status] += 1
-      if (status !== 'skipped') unclear = uncertain ? unclear + 1 : 0
+      if (status !== 'skipped') failures = status === 'failed' && !refused ? failures + 1 : 0
     }
-    if (unclear >= GIVE_UP_AFTER) console.error('The email service is not answering, so the rest of this list was not attempted.')
+    if (failures >= GIVE_UP_AFTER) console.error('The email service is not working, so the rest of this list was not attempted.')
     return tally
   }
 
   return {
     confirmSubmission: quietly(async (submission: Submission) => {
-      const { brand, notifications } = await readAdminSettings(store)
-      const key = `submission:${submission.id}`
+      const voice = await readAdminSettings(store)
+      const { notifications } = voice
 
       const confirm = async () => {
         const event = 'submission.confirmation'
         let email_sent = false
         let sms_sent = false
         if (notifications.confirm_submission_email) {
-          const content = templates.submissionConfirmation(brand, submission)
-          email_sent = (await deliverEmail(submission.email, content, { event, key })).status === 'sent'
+          const content = templates.submissionConfirmation(voice, submission)
+          const key = await cooldownKey('email', submission.email, event)
+          if (key) email_sent = (await deliverEmail(submission.email, content, { event, key })).status === 'sent'
         }
         if (notifications.confirm_submission_sms && submission.sms_consent && submission.phone) {
-          const text = templates.submissionConfirmationSms(brand, submission)
-          sms_sent = await automaticSms(submission.phone, text, { subject: 'Message received', event, key })
+          const text = templates.submissionConfirmationSms(voice, submission)
+          sms_sent = await automaticSms(submission.phone, text, { subject: 'Message received', event })
         }
         if (email_sent || sms_sent) await store.update('submissions', { id: submission.id }, { email_sent, sms_sent })
       }
@@ -195,13 +214,13 @@ export function createComms(store: Store, email: SendEmail, sms: SendSms) {
       const alert = async () => {
         const event = 'submission.alert'
         if (notifications.alert_submission_email) {
-          const content = templates.submissionAlert(brand, submission)
+          const content = templates.submissionAlert(voice, submission)
           for (const address of notifications.admin_emails) await deliverEmail(address, content, { event, key: `alert:${submission.id}` })
         }
         if (notifications.alert_submission_sms) {
-          const text = templates.submissionAlertSms(brand, submission)
+          const text = templates.submissionAlertSms(voice, submission)
           for (const phone of notifications.admin_phones) {
-            await automaticSms(phone, text, { subject: 'New message alert', event, key: `alert:${submission.id}` })
+            await automaticSms(phone, text, { subject: 'New message alert', event })
           }
         }
       }
@@ -209,52 +228,79 @@ export function createComms(store: Store, email: SendEmail, sms: SendSms) {
       await Promise.all([confirm(), alert()])
     }),
 
-    /** Safe to call more than once for the same item: each person hears about it once. */
+    /** Safe to call more than once for the same item: nobody gets the same email twice. */
     contentPublished: quietly(async (item: ContentItem) => {
-      const { brand, notifications } = await readAdminSettings(store)
-      const url = templates.siteUrl(pathOf(item))
-      const event = 'content.published'
-      const key = `publish-alert:${item.id}`
-      if (notifications.alert_publish_email) {
-        for (const address of notifications.admin_emails) await deliverEmail(address, templates.publishAlert(brand, item, url), { event, key })
-      }
-      if (notifications.alert_publish_sms) {
-        for (const phone of notifications.admin_phones) {
-          await automaticSms(phone, templates.publishAlertSms(brand, item, url), { subject: 'Published alert', event, key })
+      const voice = await readAdminSettings(store)
+      const { notifications } = voice
+
+      const alert = async () => {
+        const url = templates.siteUrl(pathOf(item))
+        const event = 'content.published'
+        if (notifications.alert_publish_email) {
+          const content = templates.publishAlert(voice, item, url)
+          for (const address of notifications.admin_emails) await deliverEmail(address, content, { event, key: `publish-alert:${item.id}` })
+        }
+        if (notifications.alert_publish_sms) {
+          const text = templates.publishAlertSms(voice, item, url)
+          for (const phone of notifications.admin_phones) await automaticSms(phone, text, { subject: 'Published alert', event })
         }
       }
-      // Pages and single pictures are not news, and sample entries should not reach real people.
-      const isNews = (item.type === 'story' || item.type === 'initiative') && !item.is_sample
-      if (notifications.email_subscribers_on_publish && isNews) await emailSubscribers(item, brand, url)
+
+      const announce = async () => {
+        if (notifications.email_subscribers_on_publish && isNews(item)) await emailSubscribers(item, voice)
+      }
+
+      // Together, so that slow alerts cannot keep an announcement from starting. See resumeAnnouncement.
+      await Promise.all([alert(), announce()])
+    }),
+
+    /**
+     * Carries on with an announcement that an outage or a restart cut short. One that never started
+     * is left alone: the switch was off at the time, and turning it on should not send old news.
+     * For the same reason it leaves out people who signed up after the item was published.
+     */
+    resumeAnnouncement: quietly(async (item: ContentItem) => {
+      const voice = await readAdminSettings(store)
+      if (!voice.notifications.email_subscribers_on_publish || !isNews(item)) return
+      const logs = await listAll(store, 'communication_logs', {
+        where: { event: ANNOUNCEMENT },
+        search: { columns: ['idempotency_key'], text: `${announcementKey(item)}:` },
+        order: [{ column: 'created_at', ascending: true }, { column: 'id', ascending: true }],
+      })
+      if (logs.length === 0) return
+      const settled = new Set(logs.filter((row) => !mayRetry(row) || row.provider_response.refused).map((row) => row.recipient))
+      const publishedAt = Date.parse(item.published_at!)
+      await emailSubscribers(item, voice, ({ email, consented_at }) => !settled.has(email) && Date.parse(consented_at) <= publishedAt)
     }),
 
     welcomeSubscriber: quietly(async (subscriber: Subscriber) => {
-      const { brand, notifications } = await readAdminSettings(store)
+      const voice = await readAdminSettings(store)
+      const { notifications } = voice
       if (!notifications.welcome_subscriber_email) return
       const link = templates.unsubscribeUrl(subscriber.unsubscribe_token)
-      // The date is part of the key, so somebody who leaves and comes back is welcomed again.
-      const key = `welcome:${subscriber.id}:${Date.parse(subscriber.consented_at)}`
-      await deliverEmail(subscriber.email, templates.subscriberWelcome(brand, link), { event: 'subscriber.welcome', key }, link)
+      // Somebody who leaves and comes back is welcomed again, but once a day at most: anyone can type their address.
+      const key = `welcome:${new Date(Date.now()).toISOString().slice(0, 10)}`
+      await deliverEmail(subscriber.email, templates.subscriberWelcome(voice, link), { event: 'subscriber.welcome', key }, link)
     }),
 
     sendPasswordReset: quietly(async (address: string, token: string, key: string) => {
-      const { brand } = await readAdminSettings(store)
+      const voice = await readAdminSettings(store)
       const url = templates.siteUrl(`/admin/reset?token=${encodeURIComponent(token)}`)
-      await deliverEmail(address, templates.passwordReset(brand, url), { event: 'account.reset', key: `reset:${key}` })
+      await deliverEmail(address, templates.passwordReset(voice, url), { event: 'account.reset', key: `reset:${key}` })
     }),
 
     // ------------------------------------------------------ messages from staff
 
     /** Leaves out people who unsubscribed, except when replying to one person who wrote to us. */
     async emailMany({ recipients, subject, message, key, actor }: Broadcast & { subject: string }): Promise<Tally> {
-      const { brand } = await readAdminSettings(store)
+      const voice = await readAdminSettings(store)
       const isReply = async (address: string) =>
         recipients.length === 1 && (await store.count('submissions', { where: { email: address } })) > 0
       return inTurn(recipients, async (address) => {
         const subscriber = await subscriberFor(address)
         if (subscriber?.status === 'unsubscribed' && !(await isReply(address))) return { status: 'skipped' }
         const link = subscriber?.status === 'subscribed' ? templates.unsubscribeUrl(subscriber.unsubscribe_token) : undefined
-        return deliverEmail(address, templates.staffMessage(brand, subject, message, link), { event: 'manual', key, actor }, link)
+        return deliverEmail(address, templates.staffMessage(voice, subject, message, link), { event: 'manual', key, actor }, link)
       })
     },
 

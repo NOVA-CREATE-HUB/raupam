@@ -1,8 +1,15 @@
 import { clientOrigins } from '../config/env.js'
 import type { ContentItem, Submission } from '../store/types.js'
-import type { Settings } from './settings.js'
+import { fill } from '../shared/words.js'
+import type { Messages, Settings } from './settings.js'
 
-export type Brand = Settings['brand']
+type Brand = Settings['brand']
+
+/** The name an automatic message speaks under, and the wording chosen for it. */
+export interface Voice {
+  brand: Brand
+  messages: Messages
+}
 
 export interface RenderedEmail {
   subject: string
@@ -80,75 +87,73 @@ ${row(
 }
 
 // ----------------------------------------------------------------- emails
+// The wording comes from the CMS: Settings, Automatic messages.
 
-export const submissionConfirmation = (brand: Brand, { full_name, category }: Submission) => {
-  const name = firstName(full_name)
+export const submissionConfirmation = ({ brand, messages }: Voice, { full_name, category }: Submission) =>
+  layout(brand, {
+    subject: messages['confirm.subject'],
+    heading: messages['confirm.heading'],
+    body: fill(messages['confirm.body'], { name: firstName(full_name) || messages['confirm.no_name'], site: brand.name, category }),
+    action: { label: messages['confirm.button'], url: siteUrl('/join') },
+    note: messages['confirm.note'],
+  })
+
+export const submissionAlert = ({ brand, messages }: Voice, { full_name, email, phone, category, message }: Submission) => {
+  const subject = fill(messages['alert.subject'], { category })
   return layout(brand, {
-    subject: 'Your thread is in the cloth',
-    heading: 'Your thread is in the cloth',
-    body: `Dear ${name || 'friend'},\n\nThank you for writing to ${brand.name}. Your message about “${category}” has reached us, and someone will read it.`,
-    action: { label: 'See the cloth', url: siteUrl('/join') },
-    note: 'If you did not send us a message, you can ignore this email.',
+    subject,
+    heading: subject,
+    body: `${full_name}\n${email}\n${phone || 'No phone number'}\n\n${message || '(no message)'}`,
+    action: { label: messages['alert.button'], url: siteUrl('/admin/messages') },
   })
 }
 
-export const submissionAlert = (brand: Brand, { full_name, email, phone, category, message }: Submission) =>
+export const publishAlert = ({ brand, messages }: Voice, { title, summary }: ContentItem, url: string) =>
   layout(brand, {
-    subject: `New message: ${category}`,
-    heading: `New message: ${category}`,
-    body: `${full_name}\n${email}\n${phone || 'No phone number'}\n\n${message || '(no message)'}`,
-    action: { label: 'Open messages', url: siteUrl('/admin/messages') },
-  })
-
-export const publishAlert = (brand: Brand, { title, summary }: ContentItem, url: string) =>
-  layout(brand, {
-    subject: `Published: ${title}`,
+    subject: fill(messages['published.subject'], { title }),
     heading: title,
-    body: ['This is now public on the website.', summary].filter(Boolean).join('\n\n'),
-    action: { label: 'View it on the site', url },
+    body: [messages['published.body'], summary].filter(Boolean).join('\n\n'),
+    action: { label: messages['published.button'], url },
   })
 
-export const announcement = (brand: Brand, item: ContentItem, url: string, unsubscribe: string) =>
+export const announcement = ({ brand, messages }: Voice, item: ContentItem, url: string, unsubscribe: string) =>
   layout(brand, {
     subject: item.title,
     heading: item.title,
     image: item.image_url ? { url: siteUrl(item.image_url), alt: item.image_alt } : undefined,
-    body: item.summary || `There is something new from ${brand.name}.`,
-    action: { label: 'Read more', url },
+    body: item.summary || fill(messages['announce.body'], { site: brand.name }),
+    action: { label: messages['announce.button'], url },
     unsubscribe,
   })
 
-export const subscriberWelcome = (brand: Brand, unsubscribe: string) =>
+export const subscriberWelcome = ({ brand, messages }: Voice, unsubscribe: string) =>
   layout(brand, {
-    subject: `You are on the ${brand.name} list`,
-    heading: 'You are on the list',
-    body: 'Thank you for subscribing. We will write when there is something worth reading.',
-    note: 'If this was not you, use the link below and we will not write again.',
+    subject: fill(messages['welcome.subject'], { site: brand.name }),
+    heading: messages['welcome.heading'],
+    body: fill(messages['welcome.body'], { site: brand.name }),
+    note: messages['welcome.note'],
     unsubscribe,
   })
 
-export const passwordReset = (brand: Brand, url: string) =>
+export const passwordReset = ({ brand, messages }: Voice, url: string) =>
   layout(brand, {
-    subject: `Reset your ${brand.name} password`,
-    heading: 'Choose a new password',
-    body: 'Someone asked to reset the password for this account. The link works once and expires in an hour.',
-    action: { label: 'Choose a new password', url },
-    note: 'If you did not ask for this, ignore this email. Your password stays as it is.',
+    subject: fill(messages['reset.subject'], { site: brand.name }),
+    heading: messages['reset.heading'],
+    body: messages['reset.body'],
+    action: { label: messages['reset.button'], url },
+    note: messages['reset.note'],
   })
 
 /** Whatever a member of staff wrote. */
-export const staffMessage = (brand: Brand, subject: string, message: string, unsubscribe?: string) =>
+export const staffMessage = ({ brand }: Pick<Voice, 'brand'>, subject: string, message: string, unsubscribe?: string) =>
   layout(brand, { subject, body: message, unsubscribe })
 
 // ------------------------------------------------------------ text messages
 
-export const submissionConfirmationSms = (brand: Brand, { full_name }: Submission) => {
-  const name = firstName(full_name)
-  return `Thank you${name && `, ${name}`}. ${brand.name} has your message and your thread is in the cloth. We will be in touch.`
-}
+export const submissionConfirmationSms = ({ brand, messages }: Voice, { full_name }: Submission) =>
+  fill(messages['confirm.sms'], { name: firstName(full_name) || messages['confirm.no_name'], site: brand.name })
 
-export const submissionAlertSms = (brand: Brand, { category }: Submission) =>
-  `${brand.name}: a new message about ${category} is waiting in the CMS.`
+export const submissionAlertSms = ({ brand, messages }: Voice, { category }: Submission) => fill(messages['alert.sms'], { site: brand.name, category })
 
-export const publishAlertSms = (brand: Brand, { title }: ContentItem, url: string) =>
-  `${brand.name}: “${title.length > 80 ? `${title.slice(0, 79)}…` : title}” is now public. ${url}`
+export const publishAlertSms = ({ brand, messages }: Voice, { title }: ContentItem, url: string) =>
+  fill(messages['published.sms'], { site: brand.name, title: title.length > 80 ? `${title.slice(0, 79)}…` : title, url })
