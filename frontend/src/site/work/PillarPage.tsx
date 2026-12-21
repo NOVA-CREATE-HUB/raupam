@@ -108,8 +108,9 @@ export function Pillar({ pillar }: { pillar: ContentItem }) {
   )
 }
 
-/** A short list under a pillar. Its loading shape is a few ruled lines; an error just leaves it empty. */
+/** A short list under a pillar. Its loading shape is a few ruled lines. */
 function Listing({ list, items, none, children }: { list: KindList; items: ContentItem[]; none: string; children: (item: ContentItem) => ReactNode }) {
+  const words = useWords()
   if (list.loading)
     return (
       <Loading>
@@ -122,6 +123,17 @@ function Listing({ list, items, none, children }: { list: KindList; items: Conte
           ))}
         </div>
       </Loading>
+    )
+  if (list.error)
+    return (
+      <div role="alert" className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 border-t pt-8">
+        <p className="text-lg text-muted">
+          {words('home.error')} {list.error.message}
+        </p>
+        <button type="button" onClick={list.reload} className="min-h-11 text-sm font-semibold underline decoration-accent underline-offset-8">
+          {words('home.retry')}
+        </button>
+      </div>
     )
   if (items.length === 0) return <p className="mt-8 border-t pt-8 text-lg text-muted">{none}</p>
   return <ol className="mt-10 border-b">{items.map(children)}</ol>

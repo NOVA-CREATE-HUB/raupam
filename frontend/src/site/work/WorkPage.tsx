@@ -2,6 +2,7 @@ import { useLocation, useSearchParams } from 'react-router-dom'
 import { useWords } from '../../lib/settings'
 import type { ContentItem } from '../../lib/types'
 import { usePageMeta } from '../../lib/usePageMeta'
+import { partOf } from '../../lib/useScroll'
 import { SectionHead } from '../SectionParts'
 import { useKind, usePillars } from './data'
 import { Tabs, TabPanel, type Tab } from './Tabs'
@@ -30,7 +31,7 @@ export default function WorkPage({ at }: { at?: WorkTab }) {
   const rituals = useKind('ritual')
 
   // An address such as /work#seed-sovereignty names an entry, not a tab; open the tab that holds it.
-  const slug = decodeURIComponent(hash.slice(1))
+  const slug = partOf(hash)
   const has = (items: ContentItem[]) => Boolean(slug) && items.some((item) => item.slug === slug)
   const holder: WorkTab | undefined = has(pillars.items)
     ? 'pillars'

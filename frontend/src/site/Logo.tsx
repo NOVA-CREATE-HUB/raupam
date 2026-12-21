@@ -35,7 +35,7 @@ export function Logo({ full = false }: { full?: boolean }) {
       )}
       {full && brand.full_name && (
         <span className="hidden max-w-[12.5rem] border-l pl-3 text-xs leading-snug text-balance text-muted min-[87.5rem]:block">
-          <span className={`font-medium ${brand.strapline ? 'line-clamp-2' : ''}`}>{brand.full_name}</span>
+          <span className={`font-medium ${brand.strapline ? 'line-clamp-2' : 'line-clamp-3'}`}>{brand.full_name}</span>
           {/* Two lines of each are the most the header holds. */}
           {brand.strapline && <span className="line-clamp-2">{brand.strapline}</span>}
         </span>

@@ -42,13 +42,21 @@ export function JoinPathways() {
   const shown = chosen ?? options[pointed]!
   usePicturesReady(options)
 
-  const form = useForm<Values>({ resolver: zodResolver(schema), mode: 'onTouched', shouldFocusError: false, defaultValues: blank(chosen?.key ?? '') })
+  // Leaving a field may put a note under it, which pushes down what is being pressed. The note waits until the press is over.
+  const form = useForm<Values>({ resolver: zodResolver(schema), mode: 'onTouched', delayError: 300, shouldFocusError: false, defaultValues: blank(chosen?.key ?? '') })
   useArrival(chosen?.key ?? '', (key) => {
     form.setValue('pathway', key)
     form.clearErrors()
     setSent(null)
     if (chosen) setPointed(chosen.position)
   })
+
+  // The list takes the place of the thanks a moment after the address has changed.
+  const thanked = useRef(false)
+  useEffect(() => {
+    if (!sent && thanked.current) document.getElementById('join-heading')?.focus({ preventScroll: true })
+    thanked.current = Boolean(sent)
+  }, [sent])
 
   const total = (data?.total ?? 0) + added.length
 

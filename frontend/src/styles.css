@@ -128,6 +128,11 @@
 }
 
 @layer base {
+  /* A pasted web address or a very long word turns onto the next line instead of running out of the window. */
+  #main:not(.cms *) {
+    overflow-wrap: anywhere;
+  }
+
   *,
   ::before,
   ::after {
