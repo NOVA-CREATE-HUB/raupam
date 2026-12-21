@@ -185,3 +185,15 @@ test.describe('what is attached to a publication', () => {
     await expect(page.getByRole('link', { name: /example\.org/ })).toHaveAttribute('href', 'https://example.org/report')
   })
 })
+
+test('the quarter marked as now is the one chosen, when a quarter before it is left blank', async ({ page }) => {
+  await withSettings(page, (settings) => {
+    settings.rhythm.quarters[0] = { label: '', title: '', body: '' }
+    settings.rhythm.current = 3
+  })
+  await visit(page, '/')
+  const now = page.locator('#rhythm li[aria-current=step]')
+  await expect(now).toHaveCount(1)
+  const third = await page.request.get('/api/site-settings').then(async (answer) => (await answer.json()).rhythm.quarters[2].label)
+  await expect(now).toContainText(third)
+})

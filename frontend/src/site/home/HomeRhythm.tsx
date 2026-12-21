@@ -5,7 +5,8 @@ import { PartHead } from './parts'
 export function HomeRhythm() {
   const { rhythm } = useSettings().settings
   const words = useWords()
-  const quarters = rhythm.quarters.filter(({ label, title, body }) => label || title || body)
+  // Each keeps its number, so that a blank quarter does not move the mark onto the next one.
+  const quarters = rhythm.quarters.map((quarter, index) => ({ ...quarter, number: index + 1 })).filter(({ label, title, body }) => label || title || body)
   if (!quarters.length) return null
 
   return (
@@ -13,10 +14,10 @@ export function HomeRhythm() {
       <div className="frame max-w-none">
         <PartHead id="rhythm-title" title={rhythm.heading} intro={rhythm.intro} />
         <ol className="relative mt-12 grid lg:mt-16 lg:grid-cols-4">
-          {quarters.map(({ label, title, body }, index) => {
-            const now = rhythm.current === index + 1
+          {quarters.map(({ label, title, body, number }) => {
+            const now = rhythm.current === number
             return (
-              <li key={index} aria-current={now ? 'step' : undefined} className="relative border-l py-7 pl-7 lg:border-t lg:border-l-0 lg:py-0 lg:pt-9 lg:pr-8 lg:pl-0">
+              <li key={number} aria-current={now ? 'step' : undefined} className="relative border-l py-7 pl-7 lg:border-t lg:border-l-0 lg:py-0 lg:pt-9 lg:pr-8 lg:pl-0">
                 {now && <span aria-hidden="true" className="absolute inset-y-0 -left-px w-0.5 bg-accent lg:inset-x-0 lg:-top-px lg:bottom-auto lg:left-0 lg:h-0.5 lg:w-auto" />}
                 <span aria-hidden="true" className={`absolute top-8.5 -left-[5px] size-[9px] rotate-45 lg:-top-[5px] lg:left-0 ${now ? 'bg-accent' : 'border border-ink bg-bg'}`} />
                 <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
