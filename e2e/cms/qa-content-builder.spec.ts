@@ -257,3 +257,63 @@ for (const [form, link, embed] of [
     }
   })
 }
+
+test.describe('the media library', () => {
+  // A file that only claims to be a picture is refused by the server, as it should be.
+  test.use({ refusals: [/^POST \/api\/media 400$/] })
+
+  test('takes pictures and PDFs, refuses what it cannot use, and finds, describes, files and copies them', async ({ page, call, context }) => {
+    test.slow()
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    const name = unique('Field notes').replaceAll(' ', '-')
+    const picture = { name: `${name}.webp`, mimeType: 'image/webp', buffer: (await import('node:fs')).readFileSync(FILE) }
+    const pdf = { name: `${name}.pdf`, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n') }
+    await page.goto('/admin/media')
+    const upload = page.getByLabel('Files to upload')
+    await upload.setInputFiles([picture, pdf])
+    await expect(page.getByRole('button', { name: `Open ${name}` })).toHaveCount(2)
+
+    // Too large, or not what it says it is.
+    await upload.setInputFiles({ name: 'huge.mp4', mimeType: 'video/mp4', buffer: Buffer.alloc(26 * 1024 * 1024) })
+    await expect(page.getByText('This file is 26.0 MB. The limit is 25 MB.')).toBeVisible()
+    await upload.setInputFiles({ name: 'fake.png', mimeType: 'image/png', buffer: Buffer.from('not a picture at all') })
+    const fake = page.getByRole('listitem').filter({ hasText: 'fake.png' })
+    await expect(fake.getByRole('button', { name: 'Clear fake.png from this list' })).toBeVisible()
+    await expect(fake.getByText(/^Uploaded/)).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Open fake' })).toHaveCount(0)
+
+    const search = page.getByRole('searchbox', { name: 'Search the library' })
+    await search.fill(name)
+    await expect(page.getByText('2 files')).toBeVisible()
+    await page.getByLabel('Kind of file').selectOption('document')
+    await expect(page.getByText('1 file', { exact: true })).toBeVisible()
+    await page.getByLabel('Kind of file').selectOption('')
+
+    await page.getByRole('button', { name: `Open ${name}` }).first().click()
+    const panel = page.getByRole('dialog').first()
+    const kind = await panel.getByText(/^(Image|PDF)$/).first().textContent()
+    if (kind === 'Image') await panel.getByLabel('Alt text').fill('Notes pinned to a board')
+    await panel.getByLabel('Credit').fill('A member')
+    await panel.getByLabel('Folder').fill(`Folder ${name}`)
+    await panel.getByRole('button', { name: 'Save details' }).click()
+    await expect(panel.getByText('Details saved.')).toBeVisible()
+    await panel.getByRole('button', { name: 'Copy public address' }).click()
+    await expect(panel.getByRole('button', { name: 'Copied' })).toBeVisible()
+    const copied = await page.evaluate(() => navigator.clipboard.readText())
+    expect(copied).toMatch(new RegExp(`^http://[^/]+/uploads/.+\\.(webp|pdf)$`))
+    expect((await page.request.get(copied)).status()).toBe(200)
+    await panel.getByRole('button', { name: 'Close' }).click()
+
+    await search.fill('')
+    await page.getByLabel('Folder').selectOption(`Folder ${name}`)
+    await expect(page.getByRole('button', { name: /^Open / })).toHaveCount(1)
+    await page.getByLabel('Folder').selectOption('')
+    await search.fill('no file is called this')
+    await expect(page.getByRole('heading', { name: 'No match' })).toBeVisible()
+    await page.getByRole('button', { name: 'Clear filters' }).click()
+    await expect(search).toHaveValue('')
+
+    const { items } = await (await call('admin', 'GET', '/media')).json()
+    for (const { id } of items.filter((item: { path: string; title: string }) => `${item.path} ${item.title}`.includes(name))) expect((await call('admin', 'DELETE', `/media/${id}`)).status()).toBe(204)
+  })
+})
