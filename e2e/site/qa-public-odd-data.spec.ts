@@ -130,3 +130,20 @@ test('the ways to join are readable after the window has grown', async ({ page }
   await page.setViewportSize({ width: 1440, height: 900 })
   await expect(page.getByRole('link', { name: /^Join a campus/ })).toHaveCSS('color', 'rgb(244, 239, 230)')
 })
+
+test('the flagship comes first on the home page however many came after it', async ({ page }) => {
+  // The list is answered as the server answers it: newest first, no longer than asked for.
+  await page.route('**/api/content?type=story&*', async (route) => {
+    const response = await route.fetch()
+    const { items: [first] } = await response.json()
+    const limit = Number(new URL(route.request().url()).searchParams.get('limit'))
+    const items = Array.from({ length: 30 }, (_, i) => ({
+      ...first, id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, slug: `made-${i}`, title: i === 29 ? 'The flagship report' : `Note ${i}`,
+      published_at: new Date(Date.UTC(2026, 10, 30 - i)).toISOString(), details: { kind: 'note', flagship: i === 29 },
+    }))
+    await route.fulfill({ response, json: { items: items.slice(0, limit), count: items.length } })
+  })
+  await visit(page, '/')
+  const part = page.getByRole('region', { name: 'Latest publications' })
+  await expect(part.getByRole('heading', { level: 3 }).first()).toHaveText('The flagship report')
+})
