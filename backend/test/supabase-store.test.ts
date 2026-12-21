@@ -67,4 +67,12 @@ describe('Supabase store', () => {
     await assert.rejects(refuse('23505').insert('tags', { name: 'x' }), DuplicateError)
     await assert.rejects(refuse('23503').remove('tags', { id: 'x' }), ReferenceInUseError)
   })
+  it('filters by any answer a join form keeps, under_18 among them, and by nothing that could change the query', async () => {
+    const { store, requests } = fake()
+    await store.count('submissions', { where: { email: 'a@example.com' }, details: { under_18: 'true', guardian_consent: 'true' } })
+    assert.equal(requests.at(-1)!.query.get('details->>under_18'), 'eq.true')
+    assert.equal(requests.at(-1)!.query.get('details->>guardian_consent'), 'eq.true')
+    for (const key of ['', '18', 'A', 'a.b', 'a,b', 'a)', "a'", 'a b', 'x->>y'])
+      await assert.rejects(store.count('submissions', { details: { [key]: 'x' } }), /Invalid details key/, key)
+  })
 })

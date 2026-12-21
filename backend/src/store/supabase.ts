@@ -39,6 +39,9 @@ function narrow<R extends Filterable<R>>(request: R, where: object): R {
 const matchesNothing = (where: object = {}) =>
   Object.values(where).some((value) => Array.isArray(value) && value.length === 0)
 
+/** The names a filter on `details` may use. Anything else could change the meaning of the query. */
+export const DETAILS_KEY = /^[a-z][a-z0-9_]*$/
+
 export function createSupabaseStore(client: SupabaseClient): Store {
   function select<T extends TableName>(table: T, query: Query<Tables[T]>, head: boolean) {
     const links = Object.entries(query.linked ?? {}) as [keyof typeof JOINS, string][]
@@ -47,7 +50,8 @@ export function createSupabaseStore(client: SupabaseClient): Store {
     request = applyWhere(request as never, query.where ?? {})
     for (const [column, id] of links) request = request.eq(`${JOINS[column]}.${column}`, id)
     for (const [key, value] of Object.entries(query.details ?? {})) {
-      if (!/^[a-z_]+$/.test(key)) throw new Error(`Invalid details key: ${key}`)
+      // Letters, digits and underscores, as the form's own names are (under_18 among them).
+      if (!DETAILS_KEY.test(key)) throw new Error(`Invalid details key: ${key}`)
       request = request.eq(`details->>${key}`, value)
     }
     if (query.since) request = request.gte('created_at', query.since)
