@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { forget, recall, remember } from './storage'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
@@ -9,11 +10,14 @@ export const usesSupabase = Boolean(url && key)
 /** A Supabase reset link reports its problems in the hash, which the library then clears. Read it before that happens. */
 const arrivalHash = new URLSearchParams(location.hash.slice(1))
 
+/** Where the auth library keeps the session. This is its own choice of name, written out so that `lastToken` can rely on it. */
+const AUTH_KEY = url ? `sb-${new URL(url).hostname.split('.')[0]}-auth-token` : ''
+
 let client: Promise<SupabaseClient> | undefined
 /** Loaded only when needed, so visitors to the public site never download the auth library. */
 const supabase = () =>
   (client ??= import('@supabase/supabase-js').then(({ createClient }) => {
-    const created = createClient(url!, key!)
+    const created = createClient(url!, key!, { auth: { storageKey: AUTH_KEY } })
     created.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_OUT') announceEnd()
     })
@@ -24,9 +28,22 @@ const inAdmin = () => /^\/(admin|preview)/.test(location.pathname)
 
 export async function getToken(): Promise<string | null> {
   if (!inAdmin()) return null
-  if (!usesSupabase) return localStorage.getItem(LOCAL_KEY)
-  const { data } = await (await supabase()).auth.getSession()
+  if (!usesSupabase) return recall(LOCAL_KEY)
+  const { data, error } = await (await supabase()).auth.getSession()
+  // The connection failed, not the session. The old token leads to an error that can be tried again.
+  if (error?.name === UNREACHABLE) return lastToken()
   return data.session?.access_token ?? null
+}
+
+/** What the auth library calls a request that got no answer, or a server error for one. */
+const UNREACHABLE = 'AuthRetryableFetchError'
+
+function lastToken(): string | null {
+  try {
+    return JSON.parse(recall(AUTH_KEY) ?? '').access_token ?? null
+  } catch {
+    return null
+  }
 }
 
 // ------------------------------------------------------------ session end
@@ -47,7 +64,7 @@ export function onSessionEnd(listener: () => void) {
 }
 
 function clearLocalSession() {
-  localStorage.removeItem(LOCAL_KEY)
+  forget(LOCAL_KEY)
   announceEnd()
 }
 
@@ -60,12 +77,13 @@ function ownerOf(token: string): unknown {
   }
 }
 
-/** After the API refuses a token: a fresh one for the same person, or null when there is none to be had. */
+/** After the API refuses a token: a fresh one for the same person, or null when there is none to be had. Throws if nobody answers. */
 export async function renewToken(refused: string): Promise<string | null> {
   if (!usesSupabase) return null
   let current = await getToken()
   if (current === refused) {
-    const { data } = await (await supabase()).auth.refreshSession()
+    const { data, error } = await (await supabase()).auth.refreshSession()
+    if (error?.name === UNREACHABLE) throw readable(error)
     current = data.session?.access_token ?? null
   }
   return current && ownerOf(current) === ownerOf(refused) ? current : null
@@ -93,7 +111,7 @@ const MESSAGES: Record<string, string> = {
 
 /** Supabase errors in words fit to show. */
 function readable(error: { code?: string; name: string; message: string }) {
-  if (error.name === 'AuthRetryableFetchError') return new Error('We could not reach the sign-in service. Check your connection and try again.')
+  if (error.name === UNREACHABLE) return new Error('We could not reach the sign-in service. Check your connection and try again.')
   return new Error(MESSAGES[error.code ?? ''] ?? error.message)
 }
 
@@ -106,7 +124,7 @@ export async function signIn(email: string, password: string): Promise<void> {
   }
   const { api } = await import('./api')
   const { token } = await api.post<{ token: string }>('/auth/login', { email, password })
-  localStorage.setItem(LOCAL_KEY, token)
+  remember(LOCAL_KEY, token)
 }
 
 export async function signOut(): Promise<void> {

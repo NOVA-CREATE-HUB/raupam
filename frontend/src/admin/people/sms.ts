@@ -12,5 +12,5 @@ export function countSms(message: string) {
   const single = basic ? 160 : 70
   const joined = basic ? 153 : 67
   const segments = units === 0 ? 0 : units <= single ? 1 : Math.ceil(units / joined)
-  return { length: message.length, segments, basic }
+  return { length: message.length, segments, basic, special: [...new Set(characters.filter((c) => !BASIC.has(c) && !DOUBLE.has(c)))] }
 }

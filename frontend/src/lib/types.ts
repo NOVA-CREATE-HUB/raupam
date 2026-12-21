@@ -1,3 +1,7 @@
+import type { MessageKey, WordKey } from '../../../backend/src/shared/words'
+
+export type { WordKey }
+
 export type ContentType = 'initiative' | 'story' | 'gallery' | 'page'
 export type ContentStatus = 'draft' | 'pending' | 'published' | 'scheduled' | 'archived'
 export type Role = 'super_admin' | 'admin' | 'editor'
@@ -132,6 +136,11 @@ export interface Leader {
   image_url: string
 }
 
+export type HomePart = 'emblem' | 'divided' | 'story' | 'initiatives' | 'updates' | 'gallery' | 'join'
+export type Feature = 'compare' | 'exploded' | 'gravity' | 'split_flap' | 'liquid' | 'magnetic' | 'particles' | 'spotlight' | 'reveal' | 'join_form' | 'newsletter' | 'theme_switch'
+export type ThemeColour = 'ground' | 'surface' | 'ink' | 'muted' | 'line' | 'accent' | `dark_${'ground' | 'surface' | 'ink' | 'muted' | 'line' | 'accent'}` | 'gold' | 'sun' | 'leaf'
+export type Theme = Record<ThemeColour, string> & { display_font: 'cormorant' | 'playfair' | 'lora' | 'jakarta'; body_font: 'jakarta' | 'inter' | 'source' }
+
 export interface Settings {
   brand: { name: string; full_name: string; strapline: string; tagline: string; logo_url: string; favicon_url: string; default_theme: 'system' | 'light' | 'dark' }
   hero: {
@@ -146,7 +155,14 @@ export interface Settings {
     secondary_label: string
     secondary_href: string
   }
-  sections: Record<'emblem' | 'story' | 'initiatives' | 'updates' | 'gallery' | 'join', boolean>
+  /** `order` runs from top to bottom under the opening and always names every part. */
+  sections: Record<HomePart, boolean> & { order: HomePart[] }
+  features: Record<Feature, boolean>
+  theme: Theme
+  /** Blank addresses mean "use the supplied artwork". */
+  pictures: Record<'sketch_url' | `${'portrait' | 'story_left' | 'story_right' | 'story_hands' | 'lamp'}_${'url' | 'alt'}`, string>
+  /** Every sentence that is not content. Read it with useWords(). */
+  words: Record<WordKey, string>
   /** body, mission and vision are Markdown. Blank mission, vision or leadership stays hidden. */
   story: { heading: string; body: string; mission: string; vision: string; leadership: Leader[] }
   navigation: { items: { label: string; href: string }[]; cta_label: string; cta_href: string }
@@ -171,7 +187,7 @@ export interface NotificationSettings {
   email_subscribers_on_publish: boolean
 }
 
-export type AdminSettings = Settings & { notifications: NotificationSettings }
+export type AdminSettings = Settings & { notifications: NotificationSettings; messages: Record<MessageKey, string> }
 
 export interface Stats {
   /** Current totals */

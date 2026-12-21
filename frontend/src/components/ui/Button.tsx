@@ -1,6 +1,7 @@
 import { LoaderCircle } from 'lucide-react'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { isPage, linkTarget } from '../../lib/content'
 
 type Variant = 'solid' | 'outline' | 'quiet'
 
@@ -30,12 +31,12 @@ export function Button({ variant = 'solid', busy, className = '', children, disa
 /** A link that looks like a button. Pages use the router; anything else is a plain link. */
 export function ButtonLink({ to, variant = 'solid', className = '', children }: { to: string; variant?: Variant; className?: string; children: ReactNode }) {
   const styles = `${base} ${variants[variant]} ${className}`
-  return to.startsWith('/') ? (
+  return isPage(to) ? (
     <Link to={to} className={styles}>
       {children}
     </Link>
   ) : (
-    <a href={to} className={styles}>
+    <a href={to} {...linkTarget(to)} className={styles}>
       {children}
     </a>
   )

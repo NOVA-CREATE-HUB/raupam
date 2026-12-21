@@ -3,8 +3,8 @@ import { createBody, rotate, step, type Body, type Drag } from './GravityHeadlin
 import { lettersIn } from './MagneticTypeLetters'
 
 const STEP = 1 / 120
-const HOLD = 1 // seconds the line stays whole before it drops
-const RISE = 2.7 // seconds from the start until the second line comes up
+const HOLD = 0.6 // seconds the line stays whole before it drops
+const RISE = 1.9 // seconds from the start until the second line comes up
 const TOUCH_HOLD = 140 // ms a finger rests on a letter before it can be lifted straight up
 const SLOW_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)'
 
@@ -150,7 +150,7 @@ export function createScene(stage: HTMLElement, onDone: () => void) {
           { transform: `translate(${apart * 0.35}px, 0) rotate(${lean * 0.15}deg)`, offset: 0.72, easing: 'cubic-bezier(0.45, 0, 0.2, 1)' },
           { transform: 'none' },
         ],
-        { duration: 2300, delay: i * 38, fill: 'backwards' },
+        { duration: 1800, delay: i * 30, fill: 'backwards' },
       )
       animations.push(animation)
       if (i === letters.length - 1) animation.onfinish = finish

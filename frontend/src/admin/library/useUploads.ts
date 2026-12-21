@@ -28,6 +28,14 @@ export function useUploads(options: Options) {
   useEffect(() => {
     latest.current = options
   })
+  // A file that arrives after its picker was closed is kept in the library, but no longer chosen.
+  const open = useRef(false)
+  useEffect(() => {
+    open.current = true
+    return () => {
+      open.current = false
+    }
+  }, [])
 
   const change = (id: number, patch: Partial<Upload>) =>
     setUploads((all) => all.map((upload) => (upload.id === id ? { ...upload, ...patch } : upload)))
@@ -41,7 +49,7 @@ export function useUploads(options: Options) {
     try {
       const media = await api.upload<Media>('/media', form)
       change(id, { state: 'done' })
-      latest.current.onUploaded(media, together)
+      if (open.current) latest.current.onUploaded(media, together)
     } catch (error) {
       change(id, { state: 'failed', problem: (error as Error).message, canRetry: !(error instanceof ApiError && error.status === 400) })
     }

@@ -3,6 +3,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { Button } from '../components/ui/Button'
 import type { ApiError } from '../lib/api'
 import type { Category, ContentItem, ContentType, Page } from '../lib/types'
+import { useWords } from '../lib/settings'
 import { useApi } from '../lib/useApi'
 
 const LIMIT = 200
@@ -41,8 +42,9 @@ const inCategory = (item: ContentItem, slug: string) => item.categories.some((ca
 export function FilterNav({ collection, label }: { collection: Collection; label: string }) {
   const { pathname } = useLocation()
   const { filters, chosen, all } = collection
+  const words = useWords()
   if (collection.error || (filters.length < 2 && !chosen)) return null
-  const tabs = [{ slug: '', name: 'All', count: all.length }, ...filters]
+  const tabs = [{ slug: '', name: words('item.all'), count: all.length }, ...filters]
   return (
     <nav aria-label={label}>
       <ul className="flex flex-wrap gap-y-1">
@@ -54,7 +56,7 @@ export function FilterNav({ collection, label }: { collection: Collection; label
                 to={slug ? `${pathname}?category=${slug}` : pathname}
                 replace
                 aria-current={active ? 'true' : undefined}
-                className={`group flex min-h-11 items-center gap-2 px-4 text-sm font-semibold transition-colors duration-300 ${active ? 'bg-button text-on-button' : ''}`}
+                className={`group flex min-h-11 items-center gap-2 px-4 py-2 text-sm font-semibold transition-colors duration-300 ${active ? 'bg-button text-on-button' : ''}`}
               >
                 <span className={`underline underline-offset-8 transition-colors duration-300 ${active ? 'decoration-transparent' : 'decoration-transparent group-hover:decoration-accent'}`}>
                   {name}
@@ -77,14 +79,15 @@ export function FilterNav({ collection, label }: { collection: Collection; label
 export function CollectionBody({ collection, empty, skeleton, children }: { collection: Collection; empty: string; skeleton: ReactNode; children: ReactNode }) {
   const { pathname } = useLocation()
   const { loading, error, reload, items, all, hidden } = collection
+  const words = useWords()
   if (loading) return <Loading>{skeleton}</Loading>
   if (error) return <LoadError error={error} retry={reload} />
   if (items.length === 0)
     return (
-      <Notice title={all.length ? 'Nothing in this category yet.' : empty}>
+      <Notice title={all.length ? words('item.none_in_category') : empty}>
         {all.length > 0 && (
           <Link to={pathname} replace className="inline-flex min-h-11 items-center underline decoration-accent underline-offset-8">
-            Show everything
+            {words('item.show_all')}
           </Link>
         )}
       </Notice>
@@ -133,15 +136,16 @@ export function LoadError({ error, retry }: { error: ApiError; retry: () => void
 
 /** Marks entries that stand in for real ones. */
 export function SampleTag() {
-  return <span className="inline-block border border-gold px-2 py-0.5 text-xs leading-5 font-semibold text-ink">Sample</span>
+  const words = useWords()
+  return <span className="inline-block border border-gold px-2 py-0.5 text-xs leading-5 font-semibold text-ink">{words('item.sample')}</span>
 }
 
 /** Top of each listing page. */
-export function SectionHead({ title, children }: { title: string; children: ReactNode }) {
+export function SectionHead({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <header className="frame grid gap-x-12 gap-y-6 pt-14 pb-10 md:pt-24 md:pb-14 lg:grid-cols-12 lg:items-end">
-      <h1 className="text-[clamp(3.5rem,11vw,10rem)] leading-[0.86] lg:col-span-8">{title}</h1>
-      <p className="max-w-md text-lg text-muted lg:col-span-4 lg:pb-3">{children}</p>
+      <h1 className="text-[clamp(3.5rem,11vw,10rem)] leading-[0.86] wrap-anywhere lg:col-span-8">{title}</h1>
+      {children && <p className="max-w-md text-lg text-muted lg:col-span-4 lg:pb-3">{children}</p>}
     </header>
   )
 }

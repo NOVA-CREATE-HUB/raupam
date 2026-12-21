@@ -7,8 +7,9 @@ import { formatDate } from '../../lib/content'
 import { useToast } from '../../lib/toast'
 import type { Page, Subscriber } from '../../lib/types'
 import { useApi } from '../../lib/useApi'
+import { plural } from '../content/shared'
 import { ConfirmDialog, EmptyState, ErrorState, FilterSelect, PageHeader, Pagination, SearchInput, Skeleton, StatusBadge } from '../ui'
-import { plural, query } from './data'
+import { query } from './data'
 import { ExportButton } from './ExportButton'
 
 const LIMIT = 50
@@ -20,6 +21,7 @@ export default function SubscribersPage() {
   const [q, setQ] = useState('')
   const [offset, setOffset] = useState(0)
   const [deleting, setDeleting] = useState<Subscriber>()
+  const [returning, setReturning] = useState<Subscriber>()
   const [busy, setBusy] = useState('')
   const { data, error, loading, reload, setData } = useApi<Page<Subscriber>>(`/subscribers?${query({ status, q, limit: LIMIT, offset })}`)
 
@@ -113,7 +115,7 @@ export default function SubscribersPage() {
                     <td className="whitespace-nowrap text-muted max-md:hidden md:px-5 md:py-3">{person.unsubscribed_at ? formatDate(person.unsubscribed_at) : 'Still subscribed'}</td>
                     <td className="max-md:col-span-2 max-md:-ml-3 md:px-3 md:py-1">
                       <div className="flex items-center md:justify-end">
-                        <Button variant="quiet" busy={busy === person.id} onClick={() => change(person)}>
+                        <Button variant="quiet" busy={busy === person.id} onClick={() => (person.status === 'subscribed' ? change(person) : setReturning(person))}>
                           {person.status === 'subscribed' ? 'Unsubscribe' : 'Resubscribe'}
                           <span className="sr-only"> {person.email}</span>
                         </Button>
@@ -150,6 +152,18 @@ export default function SubscribersPage() {
         <EmptyState title="No subscribers yet">People join through the newsletter form at the foot of the site.</EmptyState>
       )}
 
+      <ConfirmDialog
+        open={Boolean(returning)}
+        title="Subscribe this person again?"
+        confirmLabel="Subscribe again"
+        onConfirm={async () => {
+          await change(returning!)
+          setReturning(undefined)
+        }}
+        onClose={() => setReturning(undefined)}
+      >
+        <p>{returning?.email} chose to stop your emails. Only do this if they asked you to.</p>
+      </ConfirmDialog>
       <ConfirmDialog open={Boolean(deleting)} title="Delete this subscriber?" confirmLabel="Delete subscriber" onConfirm={() => remove(deleting!)} onClose={() => setDeleting(undefined)}>
         <p>
           {deleting?.email} and the record of their consent will be removed for good. If they only want the emails to stop, unsubscribe them instead, so the site remembers their choice.

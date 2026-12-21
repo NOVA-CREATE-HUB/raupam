@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { LiquidImage } from '../effects/LiquidImage'
 import { Reveal } from '../components/Reveal'
-import { useImageSizes, type Size } from './GalleryImages'
+import { useImageSizes, useNear, type Size } from './GalleryImages'
 import { Blank, Loading } from './SectionParts'
 
 export interface Work {
@@ -21,7 +21,8 @@ const RHYTHM = [1, 3, 3, 1, 2]
 /** Rows start and end at different places, so the wall never settles into a grid. */
 const INSETS = ['', 'lg:pl-[7%]', 'lg:pr-[7%]', '', 'lg:px-[5%]']
 
-const FALLBACK: Size = { width: 720, height: 480 }
+/** The shape of a cover shown in place of a picture. */
+const COVER: Size = { width: 720, height: 480 }
 
 function hang(works: Work[]) {
   const rows: Work[][] = []
@@ -38,27 +39,39 @@ function hang(works: Work[]) {
  * baseline and keep their own proportions; small images are not enlarged until they blur.
  */
 export function GalleryRows({ works }: { works: Work[] }) {
-  const { ready, sizeOf } = useImageSizes(works.map((work) => work.url))
-  if (!ready) return <WallSkeleton />
-
   return (
     <div className="flex flex-col gap-14 md:gap-20 lg:gap-28">
-      {hang(works).map((row, r) => {
-        const sizes = row.map((work) => sizeOf(work.url) ?? FALLBACK)
-        const columns = sizes.map(({ width, height }) => `minmax(0, ${Math.sqrt(width / height).toFixed(3)}fr)`).join(' ')
-        const alone = row.length === 1
-        return (
-          <div
-            key={row[0]!.key}
-            style={{ '--columns': alone ? '1fr' : columns } as CSSProperties}
-            className={`grid gap-14 md:grid-cols-(--columns) md:gap-x-8 md:gap-y-4 lg:gap-x-12 ${INSETS[r % INSETS.length]}`}
-          >
-            {row.map((work, i) => (
-              <Hanging key={work.key} work={work} size={sizes[i]!} failed={!sizeOf(work.url)} alone={alone} shift={(r + i) % 2 === 1} delay={i * 0.12} />
-            ))}
-          </div>
-        )
-      })}
+      {hang(works).map((row, r) => (
+        <Row key={row[0]!.key} row={row} r={r} />
+      ))}
+    </div>
+  )
+}
+
+/** Its pictures are only asked for when it comes near, so a long wall does not load all at once. */
+function Row({ row, r }: { row: Work[]; r: number }) {
+  const [ref, near] = useNear<HTMLDivElement>()
+  const { ready, sizeOf, frameOf } = useImageSizes(row.map((work) => work.url), near)
+  const frames = row.map((work) => frameOf(work.url) ?? COVER)
+  const columns = frames.map(({ width, height }) => `minmax(0, ${Math.sqrt(width / height).toFixed(3)}fr)`).join(' ')
+  const alone = row.length === 1
+  return (
+    <div
+      ref={ref}
+      style={{ '--columns': alone ? '1fr' : columns } as CSSProperties}
+      className={`grid gap-14 md:grid-cols-(--columns) md:gap-x-8 md:gap-y-4 lg:gap-x-12 ${INSETS[r % INSETS.length]}`}
+    >
+      {row.map((work, i) => (
+        <Hanging
+          key={work.key}
+          work={work}
+          size={sizeOf(work.url) ?? frames[i]!}
+          state={!frameOf(work.url) ? 'failed' : near && ready ? 'ready' : 'waiting'}
+          alone={alone}
+          shift={(r + i) % 2 === 1}
+          delay={i * 0.12}
+        />
+      ))}
     </div>
   )
 }
@@ -66,19 +79,22 @@ export function GalleryRows({ works }: { works: Work[] }) {
 interface HangingProps {
   work: Work
   size: Size
-  failed: boolean
+  /** 'failed' also stands for a work that has no picture. */
+  state: 'waiting' | 'ready' | 'failed'
   alone: boolean
   shift: boolean
   delay: number
 }
 
-function Hanging({ work, size, failed, alone, shift, delay }: HangingProps) {
+function Hanging({ work, size, state, alone, shift, delay }: HangingProps) {
   const { cover, url, alt, caption, wrap = (picture) => picture } = work
   const ratio = size.width / size.height
   const widest = `${Math.round(size.width * 1.15)}px`
   const picture = (
     <span className="block w-full overflow-hidden" style={{ aspectRatio: `${size.width} / ${size.height}` }}>
-      {failed ? (
+      {state === 'waiting' ? (
+        <Blank className="size-full" />
+      ) : state === 'failed' ? (
         cover ?? <span className="grid size-full place-items-center bg-surface p-6 text-center text-sm text-muted">{alt}</span>
       ) : (
         <LiquidImage src={url} alt={alt} className="block size-full object-cover" />

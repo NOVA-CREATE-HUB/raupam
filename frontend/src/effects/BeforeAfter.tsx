@@ -17,8 +17,9 @@ interface Props {
   height?: number
 }
 
-/** Where the opening move comes to rest: nearly finished, with the divider still in sight. */
-const REST = 92
+/** The picture opens part painted, so that colour is there from the first moment, and paints itself to the end. */
+const START = 46
+const REST = 100
 /** How long to wait for the sketch before showing the finished picture without the opening. */
 const PATIENCE = 2500
 
@@ -53,7 +54,7 @@ function Comparison({ before, after, alt, beforeLabel, afterLabel, className, be
   const [painted, setPainted] = useState(false)
 
   // `goal` is where the divider was asked to go; `at` follows it with some weight.
-  const goal = useMotionValue(reduced ? REST : 0)
+  const goal = useMotionValue(reduced ? REST : START)
   const at = useSpring(goal, { stiffness: 190, damping: 30, mass: 1.1 })
   const glide = useRef<ReturnType<typeof animate> | null>(null)
 
@@ -95,8 +96,8 @@ function Comparison({ before, after, alt, beforeLabel, afterLabel, className, be
     if (sketch !== 'ready' || !painted || !seen || reduced || touched.current) return
     const timer = setTimeout(() => {
       if (touched.current) return
-      glide.current = animate(goal, REST, { duration: 4.6, ease: [0.6, 0, 0.2, 1] })
-    }, 900)
+      glide.current = animate(goal, REST, { duration: 2, ease: [0.6, 0, 0.2, 1] })
+    }, 300)
     return () => {
       clearTimeout(timer)
       glide.current?.stop()
@@ -130,14 +131,14 @@ function Comparison({ before, after, alt, beforeLabel, afterLabel, className, be
 
   const shape: CSSProperties = { aspectRatio: `${width} / ${height}` }
   const picture = 'absolute inset-0 size-full object-cover'
-  const label = 'group min-h-11 text-sm text-ink'
+  const label = 'group min-h-11 min-w-0 text-left text-sm text-ink wrap-anywhere last:text-right'
   const underline = 'border-b border-transparent pb-1 transition-colors duration-300 group-hover:border-accent'
 
   return (
     <div className={className}>
       <div
         ref={stage}
-        style={{ ...shape, '--at': `${reduced ? REST : 0}%` } as CSSProperties}
+        style={{ ...shape, '--at': `${reduced ? REST : START}%` } as CSSProperties}
         className="relative cursor-ew-resize touch-pan-y select-none overflow-hidden bg-line"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -182,9 +183,9 @@ function Comparison({ before, after, alt, beforeLabel, afterLabel, className, be
           min={0}
           max={100}
           step={2}
-          defaultValue={reduced ? REST : 0}
+          defaultValue={reduced ? REST : START}
           aria-label={`${beforeLabel} to ${afterLabel.toLowerCase()}`}
-          aria-valuetext={valueText(reduced ? REST : 0, afterLabel)}
+          aria-valuetext={valueText(reduced ? REST : START, afterLabel)}
           onChange={(event) => moveTo(Number(event.target.value))}
           className="peer pointer-events-none absolute inset-0 size-full opacity-0"
         />

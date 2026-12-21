@@ -9,7 +9,10 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  /* Change the two typefaces here and the whole site follows. */
+  /*
+   * The original look. Administrators change the colours and typefaces in the CMS, and lib/colour.ts
+   * then replaces the values here.
+   */
   --font-display: 'Cormorant Garamond', Georgia, serif;
   --font-body: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
 
@@ -25,6 +28,8 @@
 
   --bg: #f4efe6;
   --surface: #faf7f2;
+  /* The light surface, in both themes: pale thread stays pale in the dark. */
+  --linen: #faf7f2;
   --ink: var(--brown);
   --muted: #6b4a42;
   --accent: var(--rust);
@@ -32,12 +37,15 @@
   --line: #e2d5c5;
   --button: var(--rust);
   --on-button: #ffffff;
+  /* Words, and the line that falls, on the green. */
+  --on-leaf: #f4efe6;
+  --on-leaf-accent: var(--sun);
   color-scheme: light;
 }
 
 .dark {
   --bg: #1a0403;
-  --surface: var(--brown);
+  --surface: #3a0d0a;
   --ink: #f4efe6;
   --muted: #c4aa9e;
   /* Rust is too dim to read on brown, so dark grounds take the logo's orange. */
@@ -46,24 +54,32 @@
   color-scheme: dark;
 }
 
+/* The CMS keeps its own colours, so that no theme can make it unreadable. Only the buttons follow. */
 .cms {
   --bg: #faf8f5;
   --surface: #ffffff;
   --line: #ece5dd;
-  --rail: var(--brown);
+  --ink: #2c0605;
+  --muted: #6b4a42;
+  --accent: #ab421c;
+  --gold: #e1b44b;
+  --rail: #2c0605;
   --on-rail: #f4efe6;
   --good: #166534;
   --good-fill: #dcfce7;
   --hold: #854d0e;
   --hold-fill: #fef9c3;
-  --neutral: var(--brown);
+  --neutral: #2c0605;
   --neutral-fill: #ebe2da;
 }
 
 .dark .cms {
   --bg: #1a0403;
-  --surface: var(--brown);
+  --surface: #3a0d0a;
   --line: #4a211a;
+  --ink: #f4efe6;
+  --muted: #c4aa9e;
+  --accent: #e37c03;
   --rail: #0f0202;
   --good: #bbf7d0;
   --good-fill: #14361f;
@@ -116,6 +132,8 @@
     color: var(--ink);
     font-family: var(--font-body);
     line-height: 1.6;
+    /* A word too long for its column breaks instead of being cut off. */
+    overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
     transition: background-color 0.4s ease, color 0.4s ease;
   }
@@ -150,6 +168,16 @@
     text-wrap: pretty;
   }
 
+  /* Only where the browser can be told to leave ordinary words whole. */
+  @supports (hyphenate-limit-chars: 14 6 6) {
+    h1,
+    h2,
+    h3 {
+      hyphens: auto;
+      hyphenate-limit-chars: 14 6 6;
+    }
+  }
+
   button:not(:disabled),
   [role='button'] {
     cursor: pointer;
@@ -173,6 +201,27 @@
     padding-inline: clamp(1.25rem, 4.5vw, 5rem);
   }
 
+  /*
+   * The parts of the home page stand in any order. Lines part two sections of the same ground; beside a
+   * coloured one the colour does that. The gallery relies on the space of the section above it.
+   */
+  [data-part='join'] + [data-part] {
+    border-top: 1px solid var(--line);
+  }
+  [data-part='divided'] + [data-part],
+  .dark [data-part='emblem'] + [data-part] {
+    border-top-width: 0;
+  }
+  [data-part='divided'] + [data-part='gallery'],
+  [data-part='join'] + [data-part='gallery'],
+  .dark [data-part='emblem'] + [data-part='gallery'] {
+    padding-top: clamp(5rem, 10vw, 9rem);
+  }
+  [data-part] + [data-part='divided'],
+  .dark [data-part] + [data-part='emblem'] {
+    border-top-width: 0;
+  }
+
   .prose-raupam > * + * {
     margin-top: 1.15em;
   }
@@ -191,11 +240,11 @@
   }
   .prose-raupam ul {
     list-style: square;
-    padding-left: 1.2em;
+    padding-inline-start: 1.2em;
   }
   .prose-raupam ol {
     list-style: decimal;
-    padding-left: 1.4em;
+    padding-inline-start: 1.4em;
   }
   .prose-raupam li + li {
     margin-top: 0.5em;

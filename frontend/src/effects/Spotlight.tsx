@@ -1,5 +1,6 @@
 import { useInView, useReducedMotion } from 'framer-motion'
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { useSettings } from '../lib/settings'
 
 interface Props {
   image: string
@@ -14,7 +15,7 @@ interface Props {
   height?: number
 }
 
-type Lamp = { x: number; y: number; r: number }
+type Light = { x: number; y: number; r: number }
 
 /** Seconds without a pointer before the lamp starts to wander again. */
 const IDLE = 3
@@ -28,8 +29,25 @@ const wander = (seconds: number) => ({
   y: 0.44 + 0.2 * Math.sin(seconds * 0.37),
 })
 
-/** A dark room: the pointer carries a hard-edged light that reveals the image. */
-export function Spotlight({ image, alt, children, className = '', srcSet, sizes, width = 1600, height = 1097 }: Props) {
+/** A dark room: the pointer carries a hard-edged light that reveals the image. Without the lamp, the lights are on. */
+export function Spotlight({ children, className = '', ...picture }: Props) {
+  const { spotlight } = useSettings().settings.features
+  return (
+    // `dark` switches the colour tokens inside, so the room is deep brown in both themes.
+    <section className={`dark bg-surface text-ink ${children ? 'grid lg:grid-cols-[minmax(20rem,1fr)_minmax(0,2.2fr)]' : ''} ${className}`}>
+      {children && <div className="flex min-w-0 flex-col justify-center px-[clamp(1.25rem,4.5vw,5rem)] py-14 lg:pr-12">{children}</div>}
+      {spotlight ? <Lamp {...picture} /> : <Lit {...picture} />}
+    </section>
+  )
+}
+
+type Picture = Omit<Props, 'children' | 'className'>
+
+const Lit = ({ image, alt, srcSet, sizes, width = 1600, height = 1097 }: Picture) => (
+  <img src={image} srcSet={srcSet} sizes={sizes} alt={alt} width={width} height={height} loading="lazy" className="max-h-[88svh] w-full object-cover lg:h-full" style={{ aspectRatio: `${width} / ${height}` }} />
+)
+
+function Lamp({ image, alt, srcSet, sizes, width = 1600, height = 1097 }: Picture) {
   const reduced = useReducedMotion() ?? false
   const hint = useId()
   const room = useRef<HTMLDivElement>(null)
@@ -38,7 +56,7 @@ export function Spotlight({ image, alt, children, className = '', srcSet, sizes,
   const [lightsOn, setLightsOn] = useState(reduced)
 
   // Positions are shares of the picture (0 to 1); the radius is a share of its width.
-  const lamp = useRef<Lamp>({ ...wander(0), r: 0 })
+  const lamp = useRef<Light>({ ...wander(0), r: 0 })
   const aim = useRef({ ...wander(0), heldUntil: 0 })
 
   /** Radius that covers the whole picture from where the lamp is, or the size of the beam. */
@@ -121,37 +139,33 @@ export function Spotlight({ image, alt, children, className = '', srcSet, sizes,
   const shape: CSSProperties = { aspectRatio: `${width} / ${height}` }
 
   return (
-    // `dark` switches the colour tokens inside, so the room is deep brown in both themes.
-    <section className={`dark bg-surface text-ink ${children ? 'grid lg:grid-cols-[minmax(20rem,1fr)_minmax(0,2.2fr)]' : ''} ${className}`}>
-      {children && <div className="flex flex-col justify-center px-[clamp(1.25rem,4.5vw,5rem)] py-14 lg:pr-12">{children}</div>}
-      <div>
-        <div
-          ref={room}
-          role="group"
-          aria-label="A lamp over the artwork"
-          aria-describedby={hint}
-          tabIndex={0}
-          style={shape}
-          className="relative max-h-[88svh] w-full cursor-crosshair touch-pan-y select-none overflow-hidden focus-visible:outline-offset-[-6px]"
-          onPointerMove={(event) => event.pointerType !== 'touch' && follow(event)}
-          // Touch events keep coming while the page scrolls, pointer events do not.
-          onTouchStart={(event) => follow(event.touches[0]!)}
-          onTouchMove={(event) => follow(event.touches[0]!)}
-          onKeyDown={onKeyDown}
-        >
-          <img {...picture} alt={alt} className="absolute inset-0 size-full object-cover opacity-10 grayscale" />
-          <img {...picture} alt="" ref={lit} style={{ clipPath: 'circle(0)' }} className="absolute inset-0 size-full object-cover" />
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-1 px-[clamp(1.25rem,4.5vw,5rem)] py-4 lg:px-8">
-          <p id={hint} className="text-sm text-muted">
-            <span className="pointer-coarse:hidden">Move the lamp with your pointer or the arrow keys.</span>
-            <span className="hidden pointer-coarse:inline">Move the lamp with your finger.</span>
-          </p>
-          <button type="button" onClick={() => setLightsOn(!lightsOn)} className="group min-h-11 text-sm font-semibold">
-            <span className="border-b border-accent pb-1">{lightsOn ? 'Lights off' : 'Lights on'}</span>
-          </button>
-        </div>
+    <div>
+      <div
+        ref={room}
+        role="group"
+        aria-label="A lamp over the artwork"
+        aria-describedby={hint}
+        tabIndex={0}
+        style={shape}
+        className="relative max-h-[88svh] w-full cursor-crosshair touch-pan-y select-none overflow-hidden focus-visible:outline-offset-[-6px]"
+        onPointerMove={(event) => event.pointerType !== 'touch' && follow(event)}
+        // Touch events keep coming while the page scrolls, pointer events do not.
+        onTouchStart={(event) => follow(event.touches[0]!)}
+        onTouchMove={(event) => follow(event.touches[0]!)}
+        onKeyDown={onKeyDown}
+      >
+        <img {...picture} alt={alt} className="absolute inset-0 size-full object-cover opacity-10 grayscale" />
+        <img {...picture} alt="" ref={lit} style={{ clipPath: 'circle(0)' }} className="absolute inset-0 size-full object-cover" />
       </div>
-    </section>
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-1 px-[clamp(1.25rem,4.5vw,5rem)] py-4 lg:px-8">
+        <p id={hint} className="text-sm text-muted">
+          <span className="pointer-coarse:hidden">Move the lamp with your pointer or the arrow keys.</span>
+          <span className="hidden pointer-coarse:inline">Move the lamp with your finger.</span>
+        </p>
+        <button type="button" onClick={() => setLightsOn(!lightsOn)} className="group min-h-11 text-sm font-semibold">
+          <span className="border-b border-accent pb-1">{lightsOn ? 'Lights off' : 'Lights on'}</span>
+        </button>
+      </div>
+    </div>
   )
 }

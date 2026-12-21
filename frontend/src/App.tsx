@@ -1,5 +1,7 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense } from 'react'
 import { Route, Routes, useLocation } from 'react-router-dom'
+import { ErrorBoundary } from './components/ErrorBoundary'
+import { useScroll } from './lib/useScroll'
 import { SiteLayout } from './site/SiteLayout'
 import { HomePage } from './site/HomePage'
 
@@ -14,23 +16,22 @@ const NotFoundPage = lazy(() => import('./site/NotFoundPage'))
 const PreviewPage = lazy(() => import('./admin/PreviewPage'))
 const AdminApp = lazy(() => import('./admin/AdminApp'))
 
-function ScrollToTop() {
-  const { pathname, hash } = useLocation()
-  useEffect(() => {
-    if (!hash) window.scrollTo(0, 0)
-  }, [pathname, hash])
+/** Comes before the pages, so that a page with a place of its own to return to has the last word. */
+function ScrollKeeper() {
+  useScroll()
   return null
 }
 
 export function App() {
+  const { pathname } = useLocation()
   return (
     <>
-      <ScrollToTop />
+      <ScrollKeeper />
       <Suspense fallback={<div className="min-h-dvh" aria-busy="true" />}>
         <Routes>
           <Route path="/admin/*" element={<AdminApp />} />
           <Route path="/preview/:id/*" element={<PreviewPage />} />
-          <Route element={<SiteLayout />}>
+          <Route element={<ErrorBoundary at={pathname}><SiteLayout /></ErrorBoundary>}>
             <Route index element={<HomePage />} />
             <Route path="story" element={<StoryPage />} />
             <Route path="initiatives" element={<InitiativesPage />} />

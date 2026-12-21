@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import type { Thread } from '../components/Cloth'
 import { Button } from '../components/ui/Button'
-import { useSettings } from '../lib/settings'
+import { useSettings, useWords } from '../lib/settings'
 import { useApi } from '../lib/useApi'
 import { JoinForm, type Sent } from './JoinForm'
 import { JoinLoom } from './JoinLoom'
@@ -64,6 +64,7 @@ const strips = (n: number) => `${n.toLocaleString('en-GB')} ${n === 1 ? 'strip' 
 const describe = (total: number) => (total === 0 ? 'A loom strung with bare warp threads, waiting for its first strip.' : `A woven cloth, one strip for each message: ${strips(total)} so far.`)
 
 function Tally({ loaded, total, failed, retry }: { loaded: boolean; total: number; failed: boolean; retry: () => void }) {
+  const words = useWords()
   if (failed)
     return (
       <p className="text-sm text-muted">
@@ -74,25 +75,33 @@ function Tally({ loaded, total, failed, retry }: { loaded: boolean; total: numbe
       </p>
     )
   if (!loaded) return <p className="text-sm text-muted">Fetching the cloth…</p>
-  return <p className="text-sm text-muted">{total === 0 ? 'The loom is strung and nothing is woven yet. The first strip could be yours.' : `${strips(total)} so far. Every message adds one.`}</p>
+  return <p className="text-sm text-muted">{total === 0 ? words('join.count_none') : words('join.count', { strips: strips(total) })}</p>
 }
 
 function Thanks({ sent, first, onAgain }: { sent: Sent; first: boolean; onAgain: () => void }) {
+  const words = useWords()
+  // The address stands out from the sentence around it.
+  const next = words('join.thanks_next').split('{email}')
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => heading.current?.focus({ preventScroll: true }), [])
   return (
     <div>
-      <h3 ref={heading} tabIndex={-1} className="text-5xl leading-[0.95] outline-none md:text-6xl">
-        Thank you, {sent.name}. {first ? 'Yours is the first strip on the loom.' : 'Your strip is joining the others.'}
+      <h3 ref={heading} tabIndex={-1} className="text-5xl leading-[0.95] wrap-anywhere outline-none md:text-6xl">
+        {words(first ? 'join.thanks_first' : 'join.thanks', { name: sent.name })}
       </h3>
       <div className="mt-8 flex max-w-[52ch] flex-col gap-4 text-lg text-muted">
         <p>
-          Your message is now with the RAU-PAM administrators, who can reply to you at <span className="font-semibold break-words text-ink">{sent.email}</span>. A confirmation is on its way to that address.
+          {next.map((part, i) => (
+            <Fragment key={i}>
+              {i > 0 && <span className="font-semibold wrap-anywhere text-ink">{sent.email}</span>}
+              {part}
+            </Fragment>
+          ))}
         </p>
-        <p>The strip carries your colours and nothing else. Your name and your words stay private.</p>
+        {words('join.thanks_private') && <p>{words('join.thanks_private')}</p>}
       </div>
       <Button variant="outline" className="mt-10" onClick={onAgain}>
-        Write another message
+        {words('join.again')}
       </Button>
     </div>
   )

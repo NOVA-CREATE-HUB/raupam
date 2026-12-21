@@ -1,15 +1,24 @@
 import { TriangleAlert } from 'lucide-react'
-import { useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Button } from '../components/ui/Button'
+import { Checkbox } from '../components/ui/Checkbox'
 import { Input } from '../components/ui/Field'
+import { useWords } from '../lib/settings'
 import { api, type ApiError } from '../lib/api'
 
 type Errors = { email?: string; consent?: string; form?: string }
 
 export function SiteNewsletter() {
+  const words = useWords()
   const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle')
   const [errors, setErrors] = useState<Errors>({})
   const form = useRef<HTMLFormElement>(null)
+  const thanks = useRef<HTMLParagraphElement>(null)
+
+  // The button that was pressed is gone, so the keyboard would otherwise start again at the top.
+  useEffect(() => {
+    if (state === 'done') thanks.current?.focus({ preventScroll: true })
+  }, [state])
 
   function fail(next: Errors) {
     setErrors(next)
@@ -41,30 +50,28 @@ export function SiteNewsletter() {
   return (
     <section aria-labelledby="newsletter-title">
       <h2 id="newsletter-title" className="text-3xl">
-        News by email
+        {words('footer.news_heading')}
       </h2>
       <div aria-live="polite">
-        {state === 'done' && <p className="mt-4 border-l border-gold pl-4">Thank you. Your address is on the list. Every email has a link to leave it.</p>}
+        {state === 'done' && <p ref={thanks} tabIndex={-1} className="mt-4 border-l border-gold pl-4 outline-none">{words('footer.news_thanks')}</p>}
       </div>
       {state !== 'done' && (
         <form ref={form} onSubmit={submit} noValidate className="mt-5 flex flex-col gap-4">
-          <div className="grid items-start gap-3 sm:grid-cols-[1fr_auto]">
-            <Input label="Email address" name="email" type="email" autoComplete="email" error={errors.email} required />
+          <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_fit-content(50%)]">
+            <Input label={words('footer.news_field')} name="email" type="email" autoComplete="email" error={errors.email} required />
             <Button type="submit" busy={state === 'busy'} className="min-h-12.5 sm:mt-7">
-              Sign up
+              {words('footer.news_button')}
             </Button>
           </div>
           <div>
             <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
-              <input
-                type="checkbox"
+              <Checkbox
                 name="consent"
                 required
                 aria-invalid={Boolean(errors.consent)}
                 aria-describedby={errors.consent ? 'consent-note' : undefined}
-                className="size-5 shrink-0 accent-button"
               />
-              Email me news about the work. I can unsubscribe at any time.
+              {words('footer.news_consent')}
             </label>
             {errors.consent && (
               <div id="consent-note">

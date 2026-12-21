@@ -1,13 +1,15 @@
 import { clientOrigins } from '../config/env.js'
 import type { ContentItem, Submission } from '../store/types.js'
-import { fill } from '../shared/words.js'
+import { contrast } from '../shared/contrast.js'
+import { fill } from '../shared/fill.js'
 import type { Messages, Settings } from './settings.js'
 
 type Brand = Settings['brand']
 
-/** The name an automatic message speaks under, and the wording chosen for it. */
+/** The name an automatic message speaks under, with the colours and wording chosen for it. */
 export interface Voice {
   brand: Brand
+  theme: Settings['theme']
   messages: Messages
 }
 
@@ -48,9 +50,10 @@ interface Layout {
   unsubscribe?: string
 }
 
-/** Every email uses this one frame: linen page, light sheet, thin rules and flat colour. */
-function layout(brand: Brand, { subject: rawSubject, heading, image, body, action, note, unsubscribe }: Layout): RenderedEmail {
+/** Every email uses this one frame: a plain page, a light sheet, thin rules and flat colour, in the site's own light colours. */
+function layout({ brand, theme }: Omit<Voice, 'messages'>, { subject: rawSubject, heading, image, body, action, note, unsubscribe }: Layout): RenderedEmail {
   const subject = oneLine(rawSubject)
+  const onButton = contrast(theme.accent, '#ffffff') >= 4.5 ? '#ffffff' : '#14100e'
   const signature = [brand.full_name, brand.strapline].filter(Boolean).join(', ')
 
   const text = [heading, body, action && `${action.label}: ${action.url}`, note, signature, unsubscribe && `Unsubscribe: ${unsubscribe}`]
@@ -65,20 +68,20 @@ function layout(brand: Brand, { subject: rawSubject, heading, image, body, actio
 
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light"><title>${escapeHtml(subject)}</title></head>
-<body style="margin:0;padding:0;background:#F4EFE6">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4EFE6"><tr><td align="center" style="padding:40px 16px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#FAF7F2;border:1px solid #E2D5C5;text-align:left">
-${row(`padding:24px 36px;border-bottom:1px solid #E1B44B;font:600 26px/1.2 ${SERIF};color:#2C0605`, escapeHtml(brand.name))}
-${image ? row('padding:0;font-size:0', `<img src="${escapeHtml(image.url)}" alt="${escapeHtml(image.alt)}" width="558" style="display:block;width:100%;height:auto;border:0;font:14px/1.5 ${SANS};color:#6B4A42">`) : ''}
-${heading ? row(`padding:36px 36px 0;font:600 34px/1.15 ${SERIF};color:#2C0605`, `<h1 style="margin:0;font:inherit">${escapeHtml(heading)}</h1>`) : ''}
-${row(`padding:${heading ? 20 : 36}px 36px ${action || note ? 6 : 18}px;font:16px/1.65 ${SANS};color:#2C0605`, paragraphs)}
-${action ? row(`padding:4px 36px 34px;font:600 15px/1 ${SANS}`, `<a href="${escapeHtml(action.url)}" style="display:inline-block;padding:16px 26px;background:#AB421C;color:#FFFFFF;text-decoration:none">${escapeHtml(action.label)}</a>`) : ''}
-${note ? row(`padding:0 36px 32px;font:14px/1.6 ${SANS};color:#6B4A42`, escapeHtml(note).replace(/\n/g, '<br>')) : ''}
+<body style="margin:0;padding:0;background:${theme.ground}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${theme.ground}"><tr><td align="center" style="padding:40px 16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:${theme.surface};border:1px solid ${theme.line};text-align:left">
+${row(`padding:24px 36px;border-bottom:1px solid ${theme.gold};font:600 26px/1.2 ${SERIF};color:${theme.ink}`, escapeHtml(brand.name))}
+${image ? row('padding:0;font-size:0', `<img src="${escapeHtml(image.url)}" alt="${escapeHtml(image.alt)}" width="558" style="display:block;width:100%;height:auto;border:0;font:14px/1.5 ${SANS};color:${theme.muted}">`) : ''}
+${heading ? row(`padding:36px 36px 0;font:600 34px/1.15 ${SERIF};color:${theme.ink}`, `<h1 style="margin:0;font:inherit">${escapeHtml(heading)}</h1>`) : ''}
+${row(`padding:${heading ? 20 : 36}px 36px ${action || note ? 6 : 18}px;font:16px/1.65 ${SANS};color:${theme.ink}`, paragraphs)}
+${action ? row(`padding:4px 36px 34px;font:600 15px/1 ${SANS}`, `<a href="${escapeHtml(action.url)}" style="display:inline-block;padding:16px 26px;background:${theme.accent};color:${onButton};text-decoration:none">${escapeHtml(action.label)}</a>`) : ''}
+${note ? row(`padding:0 36px 32px;font:14px/1.6 ${SANS};color:${theme.muted}`, escapeHtml(note).replace(/\n/g, '<br>')) : ''}
 ${row(
-  `padding:22px 36px;border-top:1px solid #E2D5C5;font:13px/1.6 ${SANS};color:#6B4A42`,
+  `padding:22px 36px;border-top:1px solid ${theme.line};font:13px/1.6 ${SANS};color:${theme.muted}`,
   escapeHtml(signature) +
     (unsubscribe
-      ? `<br>You asked for these emails. <a href="${escapeHtml(unsubscribe)}" style="color:#2C0605;text-decoration:underline">Unsubscribe</a>`
+      ? `<br>You asked for these emails. <a href="${escapeHtml(unsubscribe)}" style="color:${theme.ink};text-decoration:underline">Unsubscribe</a>`
       : ''),
 )}
 </table></td></tr></table></body></html>`
@@ -89,8 +92,8 @@ ${row(
 // ----------------------------------------------------------------- emails
 // The wording comes from the CMS: Settings, Automatic messages.
 
-export const submissionConfirmation = ({ brand, messages }: Voice, { full_name, category }: Submission) =>
-  layout(brand, {
+export const submissionConfirmation = ({ brand, theme, messages }: Voice, { full_name, category }: Submission) =>
+  layout({ brand, theme }, {
     subject: messages['confirm.subject'],
     heading: messages['confirm.heading'],
     body: fill(messages['confirm.body'], { name: firstName(full_name) || messages['confirm.no_name'], site: brand.name, category }),
@@ -98,9 +101,9 @@ export const submissionConfirmation = ({ brand, messages }: Voice, { full_name, 
     note: messages['confirm.note'],
   })
 
-export const submissionAlert = ({ brand, messages }: Voice, { full_name, email, phone, category, message }: Submission) => {
+export const submissionAlert = ({ brand, theme, messages }: Voice, { full_name, email, phone, category, message }: Submission) => {
   const subject = fill(messages['alert.subject'], { category })
-  return layout(brand, {
+  return layout({ brand, theme }, {
     subject,
     heading: subject,
     body: `${full_name}\n${email}\n${phone || 'No phone number'}\n\n${message || '(no message)'}`,
@@ -108,16 +111,16 @@ export const submissionAlert = ({ brand, messages }: Voice, { full_name, email, 
   })
 }
 
-export const publishAlert = ({ brand, messages }: Voice, { title, summary }: ContentItem, url: string) =>
-  layout(brand, {
+export const publishAlert = ({ brand, theme, messages }: Voice, { title, summary }: ContentItem, url: string) =>
+  layout({ brand, theme }, {
     subject: fill(messages['published.subject'], { title }),
     heading: title,
     body: [messages['published.body'], summary].filter(Boolean).join('\n\n'),
     action: { label: messages['published.button'], url },
   })
 
-export const announcement = ({ brand, messages }: Voice, item: ContentItem, url: string, unsubscribe: string) =>
-  layout(brand, {
+export const announcement = ({ brand, theme, messages }: Voice, item: ContentItem, url: string, unsubscribe: string) =>
+  layout({ brand, theme }, {
     subject: item.title,
     heading: item.title,
     image: item.image_url ? { url: siteUrl(item.image_url), alt: item.image_alt } : undefined,
@@ -126,8 +129,8 @@ export const announcement = ({ brand, messages }: Voice, item: ContentItem, url:
     unsubscribe,
   })
 
-export const subscriberWelcome = ({ brand, messages }: Voice, unsubscribe: string) =>
-  layout(brand, {
+export const subscriberWelcome = ({ brand, theme, messages }: Voice, unsubscribe: string) =>
+  layout({ brand, theme }, {
     subject: fill(messages['welcome.subject'], { site: brand.name }),
     heading: messages['welcome.heading'],
     body: fill(messages['welcome.body'], { site: brand.name }),
@@ -135,8 +138,8 @@ export const subscriberWelcome = ({ brand, messages }: Voice, unsubscribe: strin
     unsubscribe,
   })
 
-export const passwordReset = ({ brand, messages }: Voice, url: string) =>
-  layout(brand, {
+export const passwordReset = ({ brand, theme, messages }: Voice, url: string) =>
+  layout({ brand, theme }, {
     subject: fill(messages['reset.subject'], { site: brand.name }),
     heading: messages['reset.heading'],
     body: messages['reset.body'],
@@ -145,8 +148,8 @@ export const passwordReset = ({ brand, messages }: Voice, url: string) =>
   })
 
 /** Whatever a member of staff wrote. */
-export const staffMessage = ({ brand }: Pick<Voice, 'brand'>, subject: string, message: string, unsubscribe?: string) =>
-  layout(brand, { subject, body: message, unsubscribe })
+export const staffMessage = ({ brand, theme }: Omit<Voice, 'messages'>, subject: string, message: string, unsubscribe?: string) =>
+  layout({ brand, theme }, { subject, body: message, unsubscribe })
 
 // ------------------------------------------------------------ text messages
 

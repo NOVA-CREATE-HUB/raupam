@@ -1,6 +1,6 @@
 import { Button } from '../../components/ui/Button'
 import { EmptyState, ErrorState, FilterSelect, SearchInput, Skeleton } from '../ui'
-import { plural } from './data'
+import { plural } from '../content/shared'
 import type { Recipient, useRecipients } from './useRecipients'
 import type { Channel } from './useSender'
 

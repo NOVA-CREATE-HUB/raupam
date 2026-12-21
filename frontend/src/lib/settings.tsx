@@ -1,5 +1,8 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useContext, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
+import { fill } from '../../../backend/src/shared/fill'
+import type { WordKey } from '../../../backend/src/shared/words'
 import { ApiError } from './api'
+import { applyTheme } from './theme'
 import type { Settings } from './types'
 import { useApi } from './useApi'
 
@@ -16,8 +19,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [saved, setSaved] = useState<Settings>()
   const settings = saved ?? data
 
-  useEffect(() => {
-    if (settings) localStorage.setItem('raupam-default-theme', settings.brand.default_theme)
+  useLayoutEffect(() => {
+    if (settings) applyTheme(settings)
   }, [settings])
 
   const value = useMemo(() => settings && { settings, replaceSettings: setSaved }, [settings])
@@ -43,4 +46,10 @@ export function useSettings() {
   const context = useContext(Context)
   if (!context) throw new Error('useSettings needs a SettingsProvider')
   return context
+}
+
+/** The site's own wording, as saved in the CMS: `words('join.thanks', { name })`. Optional wording may be blank. */
+export function useWords() {
+  const { words } = useSettings().settings
+  return (key: WordKey, values?: Record<string, string | number>) => fill(words[key], values)
 }

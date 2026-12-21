@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Button, ButtonLink } from '../components/ui/Button'
 import { api, ApiError } from '../lib/api'
+import { useWords } from '../lib/settings'
 import { usePageMeta } from '../lib/usePageMeta'
 
 /** Asks first. Mail scanners open every link in an email, so opening this page must not unsubscribe anyone. */
 export default function UnsubscribePage() {
+  const words = useWords()
   usePageMeta('Unsubscribe')
   const [params] = useSearchParams()
   const token = params.get('token') ?? ''
@@ -31,29 +33,29 @@ export default function UnsubscribePage() {
 
   return (
     <div className="frame flex min-h-[70dvh] flex-col justify-center py-24">
-      <h1 ref={heading} tabIndex={-1} className="max-w-4xl text-[clamp(3rem,8vw,7rem)] leading-[0.9] outline-none">
-        {!token ? 'This link is incomplete.' : state === 'done' ? 'You are unsubscribed.' : 'Stop our emails?'}
+      <h1 ref={heading} tabIndex={-1} className="max-w-4xl text-[clamp(3rem,8vw,7rem)] leading-[0.9] wrap-anywhere outline-none">
+        {words(!token ? 'unsubscribe.broken_heading' : state === 'done' ? 'unsubscribe.done_heading' : 'unsubscribe.ask_heading')}
       </h1>
       <div className="mt-8 flex max-w-xl flex-col items-start gap-8 text-lg text-muted">
         {!token && (
           <>
-            <p>The address is missing the part that says which subscription to stop. Open the unsubscribe link again from one of our emails.</p>
+            <p>{words('unsubscribe.broken_text')}</p>
             <ButtonLink to="/" variant="outline">
-              Go to the home page
+              {words('missing.button')}
             </ButtonLink>
           </>
         )}
         {token && state === 'done' && (
           <>
-            <p>We will not send you any more updates. If you change your mind, you can subscribe again at any time.</p>
+            <p>{words('unsubscribe.done_text')}</p>
             <ButtonLink to="/" variant="outline">
-              Go to the home page
+              {words('missing.button')}
             </ButtonLink>
           </>
         )}
         {token && state !== 'done' && (
           <>
-            <p>You will no longer get RAU-PAM updates by email. Replies to messages you send us are not affected.</p>
+            <p>{words('unsubscribe.ask_text')}</p>
             {error && (
               <p role="alert" className="border-l border-accent pl-3 text-base font-medium text-ink">
                 {error}
@@ -61,10 +63,10 @@ export default function UnsubscribePage() {
             )}
             <div className="flex flex-wrap items-center gap-4">
               <Button busy={state === 'busy'} onClick={confirm}>
-                Unsubscribe
+                {words('unsubscribe.button')}
               </Button>
               <Link to="/" className="inline-flex min-h-11 items-center px-3 text-sm font-semibold text-ink underline decoration-line underline-offset-8 hover:decoration-accent">
-                Keep getting updates
+                {words('unsubscribe.keep')}
               </Link>
             </div>
           </>

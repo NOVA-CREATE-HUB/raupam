@@ -25,10 +25,13 @@ export default function ProfilePage() {
 
   const save = form.handleSubmit(async (values) => {
     setResult(undefined)
+    const typed = form.getValues('full_name')
     try {
       const saved = await api.patch<Profile>('/auth/me', values)
       setStaff(saved)
-      form.reset({ full_name: saved.full_name })
+      // Whatever was typed while the name was on its way stays, and still has to be saved.
+      if (form.getValues('full_name') === typed) form.reset({ full_name: saved.full_name })
+      else form.reset({ full_name: saved.full_name }, { keepValues: true, keepDirty: true })
       setResult({ kind: 'success', text: 'Your name is saved.' })
     } catch (error) {
       setResult({ kind: 'error', text: showServerErrors(error, form) })

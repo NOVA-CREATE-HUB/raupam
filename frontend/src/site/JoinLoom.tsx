@@ -4,6 +4,7 @@ import { Band, Cloth, Strip, type Thread } from '../components/Cloth'
 
 const WIDE = 42 // a strip while there is plenty of room on the loom
 const NARROW = 24 // the narrowest strip whose pattern still reads
+const FEWEST = 8 // a loom with fewer slots than this looks like a ribbon
 const PASSES = 14
 const SECONDS = 6
 
@@ -39,7 +40,7 @@ export function JoinLoom({ threads, added, draft, label, waiting }: LoomProps) {
 
   // There is always bare warp left for the next strip. Older strips make way when the loom is full.
   const spare = added.length + 2
-  const slots = Math.max(6, Math.min(Math.max(threads.length + spare, Math.floor(width / WIDE)), Math.floor(width / NARROW)))
+  const slots = Math.max(6, Math.min(Math.max(threads.length + spare, FEWEST), Math.floor(width / NARROW)))
   const before = [...threads.slice(-Math.max(1, slots - spare)), ...added.slice(0, -1)]
   const newest = added.at(-1)
   const next = before.length + (newest ? 1 : 0)
@@ -48,40 +49,43 @@ export function JoinLoom({ threads, added, draft, label, waiting }: LoomProps) {
   const middle = (marked + 0.5) / slots
 
   return (
-    <div>
-      <Band className="block" />
-      <div ref={ref} role="img" aria-label={label} className="relative h-72 overflow-hidden bg-surface sm:h-96 lg:h-[min(30rem,58vh)]">
-        {width > 0 && (
-          <>
-            <Cloth threads={before} capacity={slots} className="absolute inset-0" />
-            {waiting && <OpenWarp place={place(next)} />}
-            {newest && <Weaving key={newest.seed} thread={newest} place={place(before.length)} />}
-            {waiting && draft >= 0 && (
-              <motion.div
-                key={draft}
-                className="absolute top-0"
-                style={place(next)}
-                initial={{ clipPath: 'inset(0 0 100% 0)' }}
-                animate={{ clipPath: 'inset(0 0 0% 0)' }}
-                transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-              >
-                <Strip seed={1} category={draft} width="100%" height={56} />
-              </motion.div>
-            )}
-          </>
-        )}
-      </div>
-      <Band className="block" />
-      <div className="relative h-14" aria-hidden="true">
-        {width > 0 && (
-          <div
-            className="absolute top-0 flex flex-col text-sm transition-[left,right] duration-700"
-            style={middle > 0.6 ? { right: percent(1 - middle), alignItems: 'flex-end' } : { left: percent(middle), alignItems: 'flex-start' }}
-          >
-            <span className="h-4 w-px bg-accent" />
-            <span className="mt-1.5 font-semibold">{waiting ? 'Yours goes here' : 'Yours'}</span>
-          </div>
-        )}
+    <div ref={ref}>
+      {/* The loom is as wide as its cloth, and grows with it until it fills the column. */}
+      <div style={slots * WIDE < width * 0.85 ? { maxWidth: slots * WIDE } : undefined}>
+        <Band className="block" />
+        <div role="img" aria-label={label} className="relative h-72 overflow-hidden bg-surface sm:h-96 lg:h-[min(30rem,58vh)]">
+          {width > 0 && (
+            <>
+              <Cloth threads={before} capacity={slots} className="absolute inset-0" />
+              {waiting && <OpenWarp place={place(next)} />}
+              {newest && <Weaving key={newest.seed} thread={newest} place={place(before.length)} />}
+              {waiting && draft >= 0 && (
+                <motion.div
+                  key={draft}
+                  className="absolute top-0"
+                  style={place(next)}
+                  initial={{ clipPath: 'inset(0 0 100% 0)' }}
+                  animate={{ clipPath: 'inset(0 0 0% 0)' }}
+                  transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <Strip seed={1} category={draft} width="100%" height={56} />
+                </motion.div>
+              )}
+            </>
+          )}
+        </div>
+        <Band className="block" />
+        <div className="relative h-14" aria-hidden="true">
+          {width > 0 && (
+            <div
+              className="absolute top-0 flex flex-col text-sm transition-[left,right] duration-700"
+              style={middle > 0.6 ? { right: percent(1 - middle), alignItems: 'flex-end' } : { left: percent(middle), alignItems: 'flex-start' }}
+            >
+              <span className="h-4 w-px bg-accent" />
+              <span className="mt-1.5 font-semibold">{waiting ? 'Yours goes here' : 'Yours'}</span>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )

@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from 'react'
+import { useCallback, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Select } from '../../components/ui/Field'
 import { useSettings } from '../../lib/settings'
@@ -6,34 +6,9 @@ import type { AdminSettings } from '../../lib/types'
 import { useApi } from '../../lib/useApi'
 import { useUnsavedGuard } from '../content/editor/useUnsavedGuard'
 import { ConfirmDialog, ErrorState, PageHeader, Skeleton } from '../ui'
-import { BrandFields, HeroFields, HomeSectionsFields, NavigationFields, NoticeFields } from './lookFields'
-import { NotificationFields, SeoFields } from './reachFields'
-import { SectionForm, type FormOf, type SectionKey } from './SectionForm'
-import { ContactFields, JoinFields, SocialFields, StoryFields } from './wordFields'
-
-interface Section<K extends SectionKey> {
-  name: K
-  title: string
-  description: string
-  sitePath?: string
-  fields: (form: FormOf<K>) => ReactNode
-}
-/** Checks each entry against its own section, then lets them share one list. */
-const section = <K extends SectionKey>(entry: Section<K>) => entry as unknown as Section<SectionKey>
-
-const SECTIONS = [
-  section({ name: 'brand', title: 'Brand', description: 'The name, logo and look people see on every page.', sitePath: '/', fields: (form) => <BrandFields form={form} /> }),
-  section({ name: 'hero', title: 'Home opening', description: 'The first thing people see on the home page.', sitePath: '/', fields: (form) => <HeroFields form={form} /> }),
-  section({ name: 'sections', title: 'Home sections', description: 'Switch off a part of the home page to hide it. Nothing is deleted.', sitePath: '/', fields: (form) => <HomeSectionsFields form={form} /> }),
-  section({ name: 'story', title: 'Story and leadership', description: 'The story page: who you are, what you are for, and who leads.', sitePath: '/story', fields: (form) => <StoryFields form={form} /> }),
-  section({ name: 'navigation', title: 'Navigation', description: 'The menu at the top of every page, in this order.', sitePath: '/', fields: (form) => <NavigationFields form={form} /> }),
-  section({ name: 'join', title: 'Join form', description: 'The words around the form, and what people can write about.', sitePath: '/join', fields: (form) => <JoinFields form={form} /> }),
-  section({ name: 'contact', title: 'Contact details', description: 'Shown on the join page and in the footer. Anything left empty stays hidden.', sitePath: '/join', fields: (form) => <ContactFields form={form} /> }),
-  section({ name: 'social', title: 'Social links', description: 'Links to your accounts, shown in the footer.', sitePath: '/', fields: (form) => <SocialFields form={form} /> }),
-  section({ name: 'seo', title: 'Search and sharing', description: 'What search engines and messaging apps show for each page.', sitePath: '/', fields: (form) => <SeoFields form={form} /> }),
-  section({ name: 'notice', title: 'Sample notice', description: 'Tells visitors that some entries are samples. Switch it off once the real content is in.', sitePath: '/', fields: (form) => <NoticeFields form={form} /> }),
-  section({ name: 'notifications', title: 'Notifications', description: 'Which emails and texts the site sends by itself.', fields: (form) => <NotificationFields form={form} /> }),
-]
+import { SectionForm } from './SectionForm'
+import { GROUPS, SECTIONS, type Section, type SectionKey } from './sections'
+import { WordForm } from './WordForm'
 
 export default function SettingsPage() {
   const { replaceSettings } = useSettings()
@@ -58,7 +33,7 @@ export default function SettingsPage() {
   const onSaved = useCallback(
     (saved: AdminSettings) => {
       setData(() => saved)
-      const { notifications: _private, ...open } = saved
+      const { notifications: _addresses, messages: _messages, ...open } = saved
       replaceSettings(open)
     },
     [setData, replaceSettings],
@@ -67,11 +42,21 @@ export default function SettingsPage() {
   if (!visited.has(current.name)) setVisited(new Set(visited).add(current.name))
   const open = (name: string) => {
     setShown(name)
-    // The guard treats every address change as leaving, so the address waits while work is unsaved.
-    if (!dirty.size) setParams({ section: name }, { replace: true })
+    // The guard treats every change of address as leaving, except the ones made through it.
+    if (dirty.size) guard.rewrite(`${window.location.pathname}?section=${name}`)
+    else setParams({ section: name }, { replace: true })
     window.scrollTo(0, 0)
   }
   const unsaved = SECTIONS.filter(({ name }) => dirty.has(name)).map(({ title }) => title)
+
+  const form = (data: AdminSettings, section: Section) =>
+    'fields' in section ? (
+      <SectionForm {...section} value={data[section.name]} onDirty={onDirty} onSaved={onSaved}>
+        {section.fields}
+      </SectionForm>
+    ) : (
+      <WordForm {...section} settings={data} onDirty={onDirty} onSaved={onSaved} onOpen={open} />
+    )
 
   return (
     <>
@@ -84,41 +69,50 @@ export default function SettingsPage() {
         <div className="grid items-start gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
           <div className="lg:hidden">
             <Select label="Section" value={current.name} onChange={(event) => open(event.target.value)}>
-              {SECTIONS.map(({ name, title }) => (
-                <option key={name} value={name}>
-                  {title}
-                  {dirty.has(name) ? ' (not saved)' : ''}
-                </option>
+              {GROUPS.map(({ heading, sections }) => (
+                <optgroup key={heading} label={heading}>
+                  {sections.map(({ name, title }) => (
+                    <option key={name} value={name}>
+                      {title}
+                      {dirty.has(name) ? ' (not saved)' : ''}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </Select>
           </div>
-          <nav aria-label="Settings sections" className="sticky top-24 hidden lg:block">
-            <ul className="-ml-3">
-              {SECTIONS.map(({ name, title }) => (
-                <li key={name}>
-                  <button
-                    type="button"
-                    onClick={() => open(name)}
-                    aria-current={name === current.name || undefined}
-                    className="flex min-h-11 w-full items-center justify-between gap-2 rounded-md px-3 text-left text-sm text-muted hover:text-ink aria-[current]:bg-line/70 aria-[current]:font-semibold aria-[current]:text-ink"
-                  >
-                    {title}
-                    {dirty.has(name) && (
-                      <span className="size-2 shrink-0 rounded-full bg-accent">
-                        <span className="sr-only">Not saved</span>
-                      </span>
-                    )}
-                  </button>
-                </li>
-              ))}
-            </ul>
+          <nav aria-label="Settings sections" className="sticky top-22 -ml-3 hidden max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain lg:block">
+            {GROUPS.map(({ heading, sections }) => (
+              <div key={heading} className="mb-4 last:mb-0">
+                <p id={`settings-${heading.replaceAll(' ', '-')}`} className="px-3 pb-1 text-xs font-medium text-muted">
+                  {heading}
+                </p>
+                <ul aria-labelledby={`settings-${heading.replaceAll(' ', '-')}`}>
+                  {sections.map(({ name, title }) => (
+                    <li key={name}>
+                      <button
+                        type="button"
+                        onClick={() => open(name)}
+                        aria-current={name === current.name || undefined}
+                        className="flex min-h-9 w-full items-center justify-between gap-2 rounded-md px-3 text-left text-sm text-muted -outline-offset-2 hover:text-ink aria-[current]:bg-line/70 aria-[current]:font-semibold aria-[current]:text-ink pointer-coarse:min-h-11"
+                      >
+                        {title}
+                        {dirty.has(name) && (
+                          <span className="size-2 shrink-0 rounded-full bg-accent">
+                            <span className="sr-only">Not saved</span>
+                          </span>
+                        )}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </nav>
           <div className="min-w-0 max-w-4xl">
-            {SECTIONS.filter(({ name }) => visited.has(name)).map(({ name, title, description, sitePath, fields }) => (
-              <div key={name} hidden={name !== current.name}>
-                <SectionForm name={name} title={title} description={description} sitePath={sitePath} value={data[name]} onDirty={onDirty} onSaved={onSaved}>
-                  {fields}
-                </SectionForm>
+            {SECTIONS.filter(({ name }) => visited.has(name)).map((section) => (
+              <div key={section.name} hidden={section.name !== current.name}>
+                {form(data, section)}
               </div>
             ))}
           </div>

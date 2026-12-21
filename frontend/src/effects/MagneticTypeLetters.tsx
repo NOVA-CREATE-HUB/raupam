@@ -1,4 +1,5 @@
 import { Fragment } from 'react'
+import { fontsDeclared } from '../lib/theme'
 
 /**
  * Text split into letters that can be moved one by one. Words stay whole when
@@ -44,6 +45,7 @@ export function kernLetters(root: HTMLElement) {
 
 /** Resolves once the element's own font can be measured. */
 export async function fontReady(element: HTMLElement) {
+  await fontsDeclared()
   const style = getComputedStyle(element)
   await document.fonts.load(`${style.fontStyle} ${style.fontWeight} 40px ${style.fontFamily}`, element.textContent ?? '').catch(() => [])
 }

@@ -1,17 +1,18 @@
-import { ArrowDown, ArrowUp, ImageOff, Plus, Star } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, ImageOff, Plus, Star } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { api, type ApiError } from '../../lib/api'
 import { formatDateTime, pathOf, TYPE_NAMES } from '../../lib/content'
 import { useToast } from '../../lib/toast'
-import type { Category, ContentItem, ContentStatus, Page, Profile } from '../../lib/types'
+import type { Category, ContentItem, ContentStatus, ContentType, Page, Profile } from '../../lib/types'
 import { useApi } from '../../lib/useApi'
 import { refreshCounts, useStaff } from '../session'
+import { timeAgo } from '../shell/time'
 import { ConfirmDialog, EmptyState, ErrorState, FilterSelect, PageHeader, Pagination, SearchInput, Skeleton, StatusBadge } from '../ui'
 import { LiveNotice } from './LiveNotice'
 import { Menu, type MenuItem } from './Menu'
-import { canEdit, copyOf, isAdmin, plural, timeAgo, TYPES } from './shared'
+import { canEdit, copyOf, isAdmin, plural, TAKE_DOWN, TAKE_DOWN_EFFECT, TYPES } from './shared'
 
 const LIMIT = 20
 const STATUSES: [ContentStatus, string][] = [
@@ -21,6 +22,10 @@ const STATUSES: [ContentStatus, string][] = [
   ['scheduled', 'Scheduled'],
   ['archived', 'Archived'],
 ]
+
+/** What people add most comes first. */
+const NEW: ContentType[] = ['story', 'initiative', 'gallery', 'page']
+const newLink = (type: ContentType) => `/admin/content/new?type=${type}`
 
 type BulkAction = 'submit' | 'publish' | 'draft' | 'archive' | 'delete'
 const BULK: Record<BulkAction, { label: string; done: string; effect: string }> = {
@@ -40,6 +45,7 @@ export default function ContentListPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [bulk, setBulk] = useState<BulkAction>()
   const [deleting, setDeleting] = useState<ContentItem>()
+  const [leaving, setLeaving] = useState<{ item: ContentItem; status: 'draft' | 'archived' }>()
   const [live, setLive] = useState<ContentItem>()
 
   const get = (key: string) => params.get(key) ?? ''
@@ -149,10 +155,10 @@ export default function ContentListPage() {
       if (status === 'draft') actions.push({ label: 'Submit for review', onSelect: () => setStatus(item, 'pending', 'submitted for review') })
       return actions
     }
-    if (status === 'published') actions.push({ label: 'Unpublish', onSelect: () => setStatus(item, 'draft', 'taken off the site') })
+    if (status === 'published') actions.push({ label: 'Unpublish', onSelect: () => setLeaving({ item, status: 'draft' }) })
     else actions.push({ label: 'Publish now', onSelect: () => setStatus(item, 'published', 'published') })
     if (status === 'archived') actions.push({ label: 'Move to draft', onSelect: () => setStatus(item, 'draft', 'moved to draft') })
-    else actions.push({ label: 'Archive', onSelect: () => setStatus(item, 'archived', 'archived') })
+    else actions.push({ label: 'Archive', onSelect: () => (status === 'published' ? setLeaving({ item, status: 'archived' }) : setStatus(item, 'archived', 'archived')) })
     actions.push({ label: 'Delete', apart: true, onSelect: () => setDeleting(item) })
     return actions
   }
@@ -164,7 +170,6 @@ export default function ContentListPage() {
       return next
     })
 
-  const newLink = `/admin/content/new?type=${type ?? 'story'}`
   const allSelected = Boolean(page?.items.length) && selected.size === page?.items.length
 
   return (
@@ -173,10 +178,18 @@ export default function ContentListPage() {
         title="Content"
         description="Everything on the public site that is written, scheduled or waiting for review."
         actions={
-          <ButtonLink to={newLink}>
-            <Plus size={17} aria-hidden />
-            New {TYPE_NAMES[type ?? 'story'].one.toLowerCase()}
-          </ButtonLink>
+          type ? (
+            <ButtonLink to={newLink(type)}>
+              <Plus size={17} aria-hidden />
+              New {TYPE_NAMES[type].one.toLowerCase()}
+            </ButtonLink>
+          ) : (
+            <Menu label="New content" items={NEW.map((name) => ({ label: TYPE_NAMES[name].one, onSelect: () => navigate(newLink(name)) }))}>
+              <Plus size={17} aria-hidden />
+              New
+              <ChevronDown size={16} aria-hidden />
+            </Menu>
+          )
         }
       />
 
@@ -237,7 +250,7 @@ export default function ContentListPage() {
               No content fits this search and these filters together.
             </EmptyState>
           ) : (
-            <EmptyState title={type ? `No ${type === 'gallery' ? 'gallery items' : TYPE_NAMES[type].many.toLowerCase()} yet` : 'Nothing written yet'} action={<ButtonLink to={newLink}>Write the first one</ButtonLink>}>
+            <EmptyState title={type ? `No ${type === 'gallery' ? 'gallery items' : TYPE_NAMES[type].many.toLowerCase()} yet` : 'Nothing written yet'} action={<ButtonLink to={newLink(type ?? 'story')}>Write the first one</ButtonLink>}>
               Start with a draft. Nobody outside the team sees it until it is published.
             </EmptyState>
           )}
@@ -325,7 +338,7 @@ export default function ContentListPage() {
                     <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
                       <StatusBadge status={item.status} />
                       <span>{TYPE_NAMES[item.type].one}</span>
-                      <span>{item.status === 'scheduled' ? <PublishDate item={item} /> : `Updated ${timeAgo(item.updated_at).toLowerCase()}`}</span>
+                      <span>{item.status === 'scheduled' ? <PublishDate item={item} /> : `Updated ${timeAgo(item.updated_at)}`}</span>
                     </p>
                   </div>
                   <Menu label={`Actions for ${item.title}`} items={actionsFor(item)} />
@@ -346,6 +359,19 @@ export default function ContentListPage() {
           onClose={() => setBulk(undefined)}
         >
           {BULK[bulk].effect}
+        </ConfirmDialog>
+      )}
+      {leaving && (
+        <ConfirmDialog
+          open
+          {...TAKE_DOWN[leaving.status]}
+          onClose={() => setLeaving(undefined)}
+          onConfirm={async () => {
+            await setStatus(leaving.item, leaving.status, leaving.status === 'draft' ? 'taken off the site' : 'archived')
+            setLeaving(undefined)
+          }}
+        >
+          “{leaving.item.title}” is live now. {TAKE_DOWN_EFFECT}
         </ConfirmDialog>
       )}
       {deleting && (

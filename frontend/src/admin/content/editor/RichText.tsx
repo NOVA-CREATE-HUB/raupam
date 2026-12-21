@@ -38,6 +38,7 @@ function SourceEditor({ label, value, onChange, disabled, error }: Props) {
       </p>
       <textarea
         id={id}
+        dir="auto"
         value={value}
         disabled={disabled}
         aria-invalid={Boolean(error)}
@@ -67,6 +68,9 @@ function VisualEditor({ label, value, onChange, disabled = false, error, placeho
         role: 'textbox',
         'aria-multiline': 'true',
         'aria-label': label,
+        'aria-invalid': String(Boolean(error)),
+        ...(error && { 'aria-describedby': `${id}-error` }),
+        dir: 'auto',
         class: `prose-raupam focus:outline-none ${compact ? 'min-h-24 px-4 py-3 text-base' : 'min-h-96 max-w-[72ch] py-6 text-lg'}`,
       },
     },
@@ -168,7 +172,7 @@ function Toolbar({ editor, label, compact }: { editor: Editor; label: string; co
         role="toolbar"
         aria-label={label}
         onKeyDown={onKeyDown}
-        className={`flex items-center overflow-x-auto border-b sm:flex-wrap ${compact ? 'px-1' : 'sticky top-(--editor-bar) z-10 bg-surface py-1'}`}
+        className={`flex flex-wrap items-center border-b ${compact ? 'px-1' : 'sticky top-(--editor-bar) z-10 bg-surface py-1'}`}
       >
         {tools.map(({ name, icon: Icon, run, on, off, gap }, i) => (
           <button
@@ -271,7 +275,8 @@ function ImageDialog({ editor, onClose }: { editor: Editor; onClose: () => void 
           value={src}
           onChange={(url, media) => {
             setSrc(url)
-            if (media?.alt) setAlt(media.alt)
+            // A replaced picture must not keep the last one's description.
+            setAlt(media?.alt || (src ? '' : alt))
           }}
         />
         <Input label="What the image shows" value={alt} error={error} hint="Read aloud to people who cannot see it" onChange={(event) => setAlt(event.target.value)} />

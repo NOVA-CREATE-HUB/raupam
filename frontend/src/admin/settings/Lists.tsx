@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react'
-import type { InputHTMLAttributes, ReactNode } from 'react'
+import type { InputHTMLAttributes, MouseEvent, ReactNode } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Field'
 
@@ -11,21 +11,34 @@ interface RowToolsProps {
   index: number
   count: number
   onMove: (from: number, to: number) => void
-  onRemove: () => void
+  /** Left out for rows that always stay in the list. */
+  onRemove?: () => void
+  className?: string
 }
 
-export function RowTools({ name, index, count, onMove, onRemove }: RowToolsProps) {
+export function RowTools({ name, index, count, onMove, onRemove, className = '' }: RowToolsProps) {
+  const move = (to: number) => (event: MouseEvent<HTMLButtonElement>) => {
+    const button = event.currentTarget
+    onMove(index, to)
+    // Moving the row takes the focus off its button, and the button switches off at either end of the list.
+    requestAnimationFrame(() => {
+      const next = button.disabled ? button.parentElement?.querySelector<HTMLElement>('button:enabled') : button
+      next?.focus({ preventScroll: true })
+    })
+  }
   return (
-    <div className="flex">
-      <button type="button" className={tool} disabled={index === 0} onClick={() => onMove(index, index - 1)} aria-label={`Move ${name} up`}>
+    <div className={`flex ${className}`}>
+      <button type="button" className={tool} disabled={index === 0} onClick={move(index - 1)} aria-label={`Move ${name} up`}>
         <ArrowUp size={17} />
       </button>
-      <button type="button" className={tool} disabled={index === count - 1} onClick={() => onMove(index, index + 1)} aria-label={`Move ${name} down`}>
+      <button type="button" className={tool} disabled={index === count - 1} onClick={move(index + 1)} aria-label={`Move ${name} down`}>
         <ArrowDown size={17} />
       </button>
-      <button type="button" className={tool} onClick={onRemove} aria-label={`Remove ${name}`}>
-        <X size={17} />
-      </button>
+      {onRemove && (
+        <button type="button" className={tool} onClick={onRemove} aria-label={`Remove ${name}`}>
+          <X size={17} />
+        </button>
+      )}
     </div>
   )
 }

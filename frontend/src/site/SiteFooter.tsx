@@ -2,7 +2,8 @@ import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { Band } from '../components/Cloth'
 import { MagneticType } from '../effects/MagneticType'
-import { useSettings } from '../lib/settings'
+import { useSettings, useWords } from '../lib/settings'
+import { useHasContact } from './ContactWays'
 import { Emblem, LockupLettering } from './Logo'
 import { SiteNavLink } from './SiteHeader'
 import { SiteNewsletter } from './SiteNewsletter'
@@ -11,8 +12,12 @@ const link = 'inline-flex min-h-11 items-center underline decoration-transparent
 
 /** Charcoal in both themes: `dark` switches the colour tokens for everything inside. */
 export function SiteFooter() {
-  const { brand, navigation, contact, social } = useSettings().settings
-  const hasContact = Boolean(contact.email || contact.phone || contact.address || social.links.length)
+  const { brand, navigation, contact, social, features } = useSettings().settings
+  const words = useWords()
+  const hasContact = useHasContact()
+  const news = features.newsletter
+  const copyright = words('footer.copyright', { year: new Date().getFullYear(), name: brand.name })
+  const staff = words('footer.staff_link')
 
   // The tagline fills one line on wide screens, however long it is.
   const fit = { '--wide': `${Math.min(8.7, 218 / brand.tagline.length)}vw`, '--narrow': `${Math.min(14.5, 420 / brand.tagline.length)}vw` } as CSSProperties
@@ -26,11 +31,13 @@ export function SiteFooter() {
         </div>
 
         <div className="frame mt-16 grid max-w-none gap-x-16 gap-y-14 lg:mt-24 lg:grid-cols-12">
-          <div className="lg:col-span-5">
-            <SiteNewsletter />
-          </div>
-          <nav aria-label="Footer" className={hasContact ? 'lg:col-span-3 lg:col-start-7' : 'lg:col-span-4 lg:col-start-9'}>
-            <ul className={`columns-2 gap-8 ${hasContact ? 'lg:columns-1' : ''}`}>
+          {news && (
+            <div className="lg:col-span-5">
+              <SiteNewsletter />
+            </div>
+          )}
+          <nav aria-label="Footer" className={news ? (hasContact ? 'lg:col-span-3 lg:col-start-7' : 'lg:col-span-4 lg:col-start-9') : hasContact ? 'lg:col-span-6' : 'lg:col-span-12'}>
+            <ul className={news ? `columns-2 gap-8 ${hasContact ? 'lg:columns-1' : ''}` : hasContact ? 'columns-2 gap-8' : 'flex flex-wrap gap-x-10'}>
               {navigation.items.map((item) => (
                 <li key={item.label + item.href}>
                   <SiteNavLink item={item} className={link} />
@@ -39,7 +46,7 @@ export function SiteFooter() {
             </ul>
           </nav>
           {hasContact && (
-            <div className="lg:col-span-3">
+            <div className={news ? 'lg:col-span-3' : 'lg:col-span-4 lg:col-start-9'}>
               <address className="flex flex-col items-start not-italic">
                 {contact.email && <a href={`mailto:${contact.email}`} className={`${link} wrap-anywhere`}>{contact.email}</a>}
                 {contact.phone && <a href={`tel:${contact.phone.replace(/[^+\d]/g, '')}`} className={link}>{contact.phone}</a>}
@@ -66,14 +73,16 @@ export function SiteFooter() {
               <Emblem width={160} className="w-16 shrink-0 p-1.5" />
               <LockupLettering className="w-52 sm:w-64" />
             </div>
-            <div className="flex flex-wrap items-center gap-x-8 text-sm text-muted">
-              <p>
-                © {new Date().getFullYear()} {brand.name}
-              </p>
-              <Link to="/admin" className={link}>
-                Staff sign in
-              </Link>
-            </div>
+            {(copyright || staff) && (
+              <div className="flex flex-wrap items-center gap-x-8 text-sm text-muted">
+                {copyright && <p>{copyright}</p>}
+                {staff && (
+                  <Link to="/admin" className={link}>
+                    {staff}
+                  </Link>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>

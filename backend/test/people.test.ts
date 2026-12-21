@@ -475,3 +475,13 @@ test('settings: two people with the same section open', async () => {
   const { items } = (await h.api('GET', '/activity?limit=1', undefined, 'editor')).body
   assert.equal(items[0].summary, 'Site settings: Social links')
 })
+
+test('emails follow the colours of the site', async () => {
+  const { readAdminSettings } = await import('../src/services/settings.js')
+  const { passwordReset, subscriberWelcome } = await import('../src/services/templates.js')
+  const voice = await readAdminSettings(h.store)
+  const { html } = subscriberWelcome({ ...voice, theme: { ...voice.theme, ground: '#ddeeff', accent: '#ffee00' } }, 'https://x.test/u')
+  assert.match(html, /background:#ddeeff/)
+  const button = passwordReset({ ...voice, theme: { ...voice.theme, accent: '#ffee00' } }, 'https://x.test/r').html
+  assert.match(button, /background:#ffee00;color:#14100e/)
+})

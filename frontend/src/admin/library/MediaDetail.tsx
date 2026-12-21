@@ -142,9 +142,13 @@ function DetailsForm({ media, folders, onSaved }: Pick<MediaDetailProps, 'media'
 
   const save = form.handleSubmit(async (details) => {
     setResult(undefined)
+    const sent = { ...form.getValues() }
     try {
       const saved = await api.put<Media>(`/media/${media.id}`, details)
+      const now = { ...form.getValues() }
       form.reset({ title: saved.title, alt: saved.alt, credit: saved.credit, folder: saved.folder })
+      // What was typed while it was being saved stays, and still needs saving.
+      for (const key of Object.keys(now) as (keyof Details)[]) if (now[key] !== sent[key]) form.setValue(key, now[key], { shouldDirty: true })
       onSaved(saved)
       setResult({ kind: 'success', text: 'Details saved.' })
     } catch (error) {

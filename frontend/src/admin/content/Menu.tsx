@@ -1,5 +1,5 @@
 import { Ellipsis } from 'lucide-react'
-import { useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
 export interface MenuItem {
   label: string
@@ -8,8 +8,18 @@ export interface MenuItem {
   apart?: boolean
 }
 
-/** A "more actions" button. The popover sits in the browser's top layer, so tables cannot clip it. */
-export function Menu({ label, items, className = '' }: { label: string; items: MenuItem[]; className?: string }) {
+interface MenuProps {
+  label: string
+  items: MenuItem[]
+  /** Words for a main button. Without them the button is three dots. */
+  children?: ReactNode
+}
+
+const DOTS = 'grid size-11 place-items-center text-muted hover:bg-line hover:text-ink aria-expanded:bg-line aria-expanded:text-ink'
+const MAIN = 'inline-flex min-h-11 items-center gap-2 bg-button px-5 text-sm font-semibold text-on-button hover:bg-ink hover:text-bg'
+
+/** A button that opens a list of actions. The popover sits in the browser's top layer, so tables cannot clip it. */
+export function Menu({ label, items, children }: MenuProps) {
   const id = useId()
   const button = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
@@ -21,7 +31,8 @@ export function Menu({ label, items, className = '' }: { label: string; items: M
     const below = anchor.bottom + 6
     const fits = below + panel.offsetHeight < window.innerHeight - 8
     panel.style.top = `${fits ? below : Math.max(8, anchor.top - panel.offsetHeight - 6)}px`
-    panel.style.left = `${Math.max(8, anchor.right - panel.offsetWidth)}px`
+    const left = anchor.right - panel.offsetWidth
+    panel.style.left = `${left < 8 ? anchor.left : left}px`
   }
 
   function onKeyDown(event: KeyboardEvent) {
@@ -39,13 +50,13 @@ export function Menu({ label, items, className = '' }: { label: string; items: M
       <button
         ref={button}
         type="button"
-        aria-label={label}
+        aria-label={children ? undefined : label}
         aria-haspopup="menu"
         aria-expanded={open}
         popoverTarget={id}
-        className={`grid size-11 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-line hover:text-ink aria-expanded:bg-line aria-expanded:text-ink ${className}`}
+        className={`shrink-0 rounded-md transition-colors ${children ? MAIN : DOTS}`}
       >
-        <Ellipsis size={18} />
+        {children ?? <Ellipsis size={18} />}
       </button>
       <div
         ref={menu}

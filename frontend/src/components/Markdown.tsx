@@ -1,26 +1,23 @@
-import ReactMarkdown from 'react-markdown'
-import { Link } from 'react-router-dom'
+import { lazy, Suspense } from 'react'
 
-/** Renders CMS text. react-markdown never outputs raw HTML, so editors cannot inject scripts. */
+const MarkdownText = lazy(() => import('./MarkdownText'))
+
+/** The words without their marks, to hold the place for the moment before the renderer arrives. */
+const plain = (text: string) =>
+  text
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/^\s*(#+|>|[-*]|\d+\.)\s+/gm, '')
+    .replace(/[*_`]/g, '')
+    .split(/\n{2,}/)
+
+/** Renders CMS text. */
 export function Markdown({ children, className = '' }: { children: string; className?: string }) {
   return (
-    <div className={`prose-raupam ${className}`}>
-      <ReactMarkdown
-        components={{
-          h1: 'h2',
-          a: ({ href = '', children }) =>
-            href.startsWith('/') ? (
-              <Link to={href}>{children}</Link>
-            ) : (
-              <a href={href} rel="noreferrer" target="_blank">
-                {children}
-              </a>
-            ),
-          img: ({ src, alt }) => <img src={src} alt={alt ?? ''} loading="lazy" />,
-        }}
-      >
-        {children}
-      </ReactMarkdown>
+    <div dir="auto" className={`prose-raupam ${className}`}>
+      <Suspense fallback={plain(children).map((paragraph, i) => <p key={i}>{paragraph}</p>)}>
+        <MarkdownText>{children}</MarkdownText>
+      </Suspense>
     </div>
   )
 }

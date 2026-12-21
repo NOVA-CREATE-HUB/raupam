@@ -3,6 +3,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { Input, Select, Textarea } from '../../../components/ui/Field'
 import type { Section } from '../../../lib/types'
 import { MediaPicker } from '../../library/MediaPicker'
+import { LinkField } from '../../ui/LinkField'
 import { RichText } from './RichText'
 
 type Kind = Section['kind']
@@ -204,7 +205,7 @@ function SectionFields({ section, onChange, errors, disabled }: FieldsProps) {
             kinds={['image']}
             value={section.image_url}
             error={errors.image_url}
-            onChange={(image_url, media) => onChange({ ...section, image_url, image_alt: image_url ? media?.alt || section.image_alt : '' })}
+            onChange={(image_url, media) => onChange({ ...section, image_url, image_alt: image_url ? (media?.alt ?? '') : '' })}
           />
           {section.image_url && (
             <Input label="What the image shows" value={section.image_alt} error={errors.image_alt} onChange={(event) => onChange({ ...section, image_alt: event.target.value })} />
@@ -224,13 +225,7 @@ function SectionFields({ section, onChange, errors, disabled }: FieldsProps) {
           <Body {...{ section, onChange, errors, disabled }} />
           <div className="grid gap-5 sm:grid-cols-2">
             <Input label="Words on the button" value={section.label} error={errors.label} onChange={(event) => onChange({ ...section, label: event.target.value })} />
-            <Input
-              label="Where the button goes"
-              value={section.href}
-              error={errors.href}
-              hint="A page such as /join, or a full address"
-              onChange={(event) => onChange({ ...section, href: event.target.value })}
-            />
+            <LinkField label="Where the button goes" value={section.href} error={errors.href} onChange={(href) => onChange({ ...section, href })} />
           </div>
         </>
       )
@@ -287,7 +282,7 @@ function SectionFields({ section, onChange, errors, disabled }: FieldsProps) {
             onChange={(images) => onChange({ ...section, images })}
             render={(row, set, at) => (
               <>
-                <MediaPicker label="Image" kinds={['image']} value={row.url} error={errors[`images.${at}.url`]} onChange={(url, media) => set({ url, alt: url ? media?.alt || row.alt : '' })} />
+                <MediaPicker label="Image" kinds={['image']} value={row.url} error={errors[`images.${at}.url`]} onChange={(url, media) => set({ url, alt: url ? (media?.alt ?? '') : '' })} />
                 {row.url && <Input label="What the image shows" value={row.alt} error={errors[`images.${at}.alt`]} onChange={(event) => set({ ...row, alt: event.target.value })} />}
               </>
             )}

@@ -1,4 +1,4 @@
-import { TYPE_NAMES } from '../../lib/content'
+import { formatDateTime, TYPE_NAMES } from '../../lib/content'
 import type { ContentItem, ContentStatus, ContentType, Profile } from '../../lib/types'
 
 export const TYPES = Object.keys(TYPE_NAMES) as ContentType[]
@@ -18,7 +18,7 @@ export const slugify = (value: string) =>
     .slice(0, 80)
     .replace(/^-+|-+$/g, '')
 
-export const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`
+export const plural = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString('en-GB')} ${count === 1 ? one : many}`
 
 /** The value a datetime-local input needs, in this browser's time zone. */
 export function toLocalInput(iso: string | null): string {
@@ -27,7 +27,14 @@ export function toLocalInput(iso: string | null): string {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
 }
 
-export const fromLocalInput = (value: string): string | null => (value ? new Date(value).toISOString() : null)
+/** Null for an empty input, and for a date nobody can mean, such as one in the year 20275. */
+export function fromLocalInput(value: string): string | null {
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? null : date.toISOString()
+}
+
+/** The latest a date input takes. Without it, browsers accept years of five and six digits. */
+export const LAST_DATE = '9999-12-31T23:59'
 
 /** For example "Africa/Accra, GMT". Shown beside every time that people type in. */
 export function timeZoneName(at = new Date()): string {
@@ -36,17 +43,19 @@ export function timeZoneName(at = new Date()): string {
   return short && short !== zone ? `${zone}, ${short}` : zone
 }
 
-const relative = new Intl.RelativeTimeFormat('en-GB', { numeric: 'auto' })
-
-/** "5 minutes ago" for the last week, then a plain date. */
-export function timeAgo(iso: string): string {
-  const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60_000)
-  if (minutes < 1) return 'Just now'
-  if (minutes < 60) return relative.format(-minutes, 'minute')
-  if (minutes < 60 * 24) return relative.format(-Math.round(minutes / 60), 'hour')
-  if (minutes < 60 * 24 * 7) return relative.format(-Math.round(minutes / 60 / 24), 'day')
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+/** "16:08", or with its date when that was not today. */
+export function clockTime(iso: string): string {
+  const date = new Date(iso)
+  const today = date.toDateString() === new Date().toDateString()
+  return today ? date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : formatDateTime(iso)
 }
+
+/** Asked before something visitors can see leaves the site. */
+export const TAKE_DOWN = {
+  draft: { title: 'Take this off the site?', confirmLabel: 'Unpublish' },
+  archived: { title: 'Archive this?', confirmLabel: 'Archive' },
+} as const
+export const TAKE_DOWN_EFFECT = 'Its page will stop working for visitors. You can publish it again at any time.'
 
 /** The fields the API accepts for a copy of an item. The server gives it a new address. */
 export const copyOf = (item: ContentItem) => ({

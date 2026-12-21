@@ -6,7 +6,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '../../../components/ui/Button'
 import { Dialog } from '../../../components/ui/Dialog'
 import { Textarea } from '../../../components/ui/Field'
-import { api, type ApiError } from '../../../lib/api'
+import { api, ApiError } from '../../../lib/api'
 import { formatDateTime, TYPE_NAMES } from '../../../lib/content'
 import { onSessionEnd } from '../../../lib/session'
 import { useToast } from '../../../lib/toast'
@@ -15,13 +15,15 @@ import { refreshCounts, useStaff } from '../../session'
 import { ConfirmDialog, Panel, StatusBadge } from '../../ui'
 import { LiveNotice } from '../LiveNotice'
 import { Menu, type MenuItem } from '../Menu'
-import { canEdit, isAdmin, timeAgo, timeZoneName } from '../shared'
+import { timeAgo } from '../../shell/time'
+import { canEdit, clockTime, isAdmin, slugify, TAKE_DOWN, TAKE_DOWN_EFFECT, timeZoneName } from '../shared'
 import { dropCopy, keepCopy, keptCopy } from './keptCopy'
 import { PreviewPane } from './PreviewPane'
 import { RichText } from './RichText'
 import { ScheduleDialog } from './ScheduleDialog'
 import { SectionBuilder } from './SectionBuilder'
 import { SettingsPanel } from './SettingsPanel'
+import { useGoingLive, wentLive } from './useGoingLive'
 import { useUnsavedGuard } from './useUnsavedGuard'
 import { blankValues, changedKeys, formField, schema, toPayload, toValues, type Values } from './values'
 
@@ -69,7 +71,7 @@ export function Editor({ type, loaded, onCreated }: Props) {
   const [kept] = useState(() => keptCopy(staff.user_id))
   const [item, setItem] = useState(() => (loaded && kept?.updated_at ? { ...loaded, updated_at: kept.updated_at } : loaded))
   const [restored, setRestored] = useState(Boolean(kept))
-  const [autoSlug, setAutoSlug] = useState(!loaded)
+  const [autoSlug, setAutoSlug] = useState(!loaded && !kept?.values.slug)
   const [busy, setBusy] = useState<ContentStatus | 'save'>()
   const [preview, setPreview] = useState(false)
   const [live, setLive] = useState<ContentItem>()
@@ -103,6 +105,15 @@ export function Editor({ type, loaded, onCreated }: Props) {
   })
   useEffect(() => onSessionEnd(() => onEnd()), [])
 
+  /** The time came while this was open. What is typed here stays, and is not live until it is saved. */
+  function goLive(current: ContentItem) {
+    setItem(current)
+    setLive(current)
+    toast(`This went live at ${clockTime(current.updated_at)}.${dirty ? ' Your changes are kept, and not live yet.' : ''}`)
+    refreshCounts()
+  }
+  useGoingLive(item, goLive)
+
   /** After a save: the stored version becomes the starting point, and anything typed meanwhile stays unsaved. */
   function settle(saved: ContentItem, sent: Values) {
     const now = structuredClone(getValues())
@@ -126,7 +137,8 @@ export function Editor({ type, loaded, onCreated }: Props) {
 
   useEffect(() => {
     if (problems === 0) return
-    const first = document.querySelector<HTMLElement>('[data-editor] [aria-invalid=true]')
+    // Problems with a whole list have words but no input of their own.
+    const first = document.querySelector<HTMLElement>('[data-editor] :is([aria-invalid=true], [role=alert])')
     first?.focus({ preventScroll: true })
     first?.scrollIntoView({ block: 'center' })
   }, [problems])
@@ -140,6 +152,11 @@ export function Editor({ type, loaded, onCreated }: Props) {
     if ((status === 'published' || status === 'scheduled') && values.image_url && !values.image_alt.trim()) {
       toast('Describe the image first, for people who cannot see it.', 'error')
       return showProblems({ image_alt: 'Describe what the image shows' })
+    }
+
+    if (!values.slug && !slugify(values.title)) {
+      toast('This needs an address on the site first.', 'error')
+      return showProblems({ slug: 'The title has no letters a to z, so type an address that does, such as unity-day' })
     }
 
     pressed.current = document.activeElement
@@ -164,7 +181,7 @@ export function Editor({ type, loaded, onCreated }: Props) {
         requestAnimationFrame(() => window.scrollTo(0, scrollY))
       }
     } catch (failure) {
-      await explain(failure as ApiError, change, base)
+      await explain(failure instanceof ApiError ? failure : new ApiError(0, 'Something went wrong. Please try again.'), change, base)
     } finally {
       setBusy(undefined)
     }
@@ -174,6 +191,7 @@ export function Editor({ type, loaded, onCreated }: Props) {
     if (problem.status === 409) {
       // The same code means "someone else saved" and "that address is taken". The stored version tells which.
       const current = base && (await api.get<ContentItem>(`/admin/content/${base.id}`).catch(() => undefined))
+      if (current && wentLive(base, current)) return goLive(current)
       if (current && current.updated_at !== base.updated_at) return setConflict({ current, change })
       toast('That address is already in use.', 'error')
       setAutoSlug(false)
@@ -320,6 +338,7 @@ export function Editor({ type, loaded, onCreated }: Props) {
               <span className="sr-only">Title</span>
               <textarea
                 rows={1}
+                dir="auto"
                 placeholder={`Title of this ${name}`}
                 aria-invalid={Boolean(errors.title)}
                 aria-describedby={errors.title ? 'title-error' : undefined}
@@ -336,7 +355,7 @@ export function Editor({ type, loaded, onCreated }: Props) {
               </p>
             )}
             <div className="mt-6">
-              <Textarea label="Summary" rows={2} className="field-sizing-content" hint="One or two sentences, shown in lists and when the link is shared" error={errors.summary?.message} {...register('summary')} />
+              <Textarea label="Summary" dir="auto" rows={2} className="field-sizing-content" hint="One or two sentences, shown in lists and when the link is shared" error={errors.summary?.message} {...register('summary')} />
             </div>
             <div className="mt-7">
               <Controller
@@ -381,8 +400,7 @@ export function Editor({ type, loaded, onCreated }: Props) {
       {confirming && (
         <ConfirmDialog
           open
-          title={{ draft: 'Take this off the site?', archived: 'Archive this?', delete: 'Delete this for good?' }[confirming]}
-          confirmLabel={{ draft: 'Unpublish', archived: 'Archive', delete: 'Delete' }[confirming]}
+          {...(confirming === 'delete' ? { title: 'Delete this for good?', confirmLabel: 'Delete' } : TAKE_DOWN[confirming])}
           onClose={() => setConfirming(undefined)}
           onConfirm={() => {
             if (confirming === 'delete') return remove()
@@ -392,13 +410,13 @@ export function Editor({ type, loaded, onCreated }: Props) {
         >
           {confirming === 'delete'
             ? 'It will be removed for good and cannot be brought back. To keep a copy out of sight, archive it instead.'
-            : 'Its page will stop working for visitors. You can publish it again at any time.'}
+            : TAKE_DOWN_EFFECT}
         </ConfirmDialog>
       )}
       {conflict && (
         <Dialog open onClose={() => setConflict(undefined)} title="Someone else saved this">
           <p className="text-sm">
-            It changed {timeAgo(conflict.current.updated_at).toLowerCase()}, after you opened it. You can load that version and lose what you have typed, or replace it with
+            It changed {timeAgo(conflict.current.updated_at)}, after you opened it. You can load that version and lose what you have typed, or replace it with
             yours.
           </p>
           <div className="mt-6 flex flex-wrap justify-end gap-3">
@@ -443,11 +461,11 @@ function SaveState({ item, dirty, busy, editable }: { item: ContentItem | undefi
     return () => clearInterval(timer.current)
   }, [])
 
-  const saved = item && `Saved ${timeAgo(item.updated_at).toLowerCase()}`
+  const saved = item && `Saved ${timeAgo(item.updated_at)}`
   const text = busy ? 'Saving' : !item ? 'Not saved yet' : dirty ? `Unsaved changes. ${saved}` : saved
   return (
     <span role="status" className="truncate" title={item && formatDateTime(item.updated_at)}>
-      {editable ? text : `Last ${saved!.toLowerCase()}`}
+      {editable ? text : `Last saved ${timeAgo(item!.updated_at)}`}
     </span>
   )
 }

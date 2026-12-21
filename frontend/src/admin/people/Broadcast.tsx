@@ -7,8 +7,8 @@ import type { Tally } from '../../lib/types'
 import { Notice } from '../library/Notice'
 import { showServerErrors } from '../settings/formErrors'
 import { useUnsavedGuard } from '../content/editor/useUnsavedGuard'
+import { plural } from '../content/shared'
 import { ConfirmDialog, Panel } from '../ui'
-import { plural } from './data'
 import { MessagePreview } from './MessagePreview'
 import { outgoingSchema, type Draft } from './outgoing'
 import { RecipientChooser } from './RecipientChooser'
@@ -40,7 +40,6 @@ export function Broadcast({ onSeeLog, onSending }: BroadcastProps) {
   const [result, setResult] = useState<{ tally: Tally; channel: Channel }>()
   const { send, progress } = useSender()
   const sending = Boolean(progress)
-  const guard = useUnsavedGuard(sending)
   const outcome = useRef<HTMLDivElement>(null)
 
   useEffect(() => onSending(sending), [sending, onSending])
@@ -57,6 +56,9 @@ export function Broadcast({ onSeeLog, onSending }: BroadcastProps) {
   const { channel, subject, message } = watch()
   const people = useRecipients(channel, source)
   const count = selected.size
+  const written = Boolean(subject.trim() || message.trim())
+  // The delivery log is part of this page, and what is written stays while it is open.
+  const guard = useUnsavedGuard(sending || written, { sameQuery: false })
 
   const startOver = () => {
     setSelected(new Set())
@@ -222,6 +224,9 @@ export function Broadcast({ onSeeLog, onSending }: BroadcastProps) {
       </ConfirmDialog>
       <ConfirmDialog open={guard.pending && sending} title="Leave while it is sending?" confirmLabel="Leave this page" onConfirm={guard.leave} onClose={guard.stay}>
         <p>The message is still going out. If you leave, any later groups are not sent and you will not see the result here. The delivery log shows who received it.</p>
+      </ConfirmDialog>
+      <ConfirmDialog open={guard.pending && !sending} title="Leave without sending?" confirmLabel="Leave and lose the message" onConfirm={guard.leave} onClose={guard.stay}>
+        <p>What you wrote has not been sent. It is not kept anywhere, so it will be lost.</p>
       </ConfirmDialog>
     </form>
   )

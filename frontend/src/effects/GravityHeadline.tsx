@@ -1,6 +1,7 @@
 import { useReducedMotion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
-import { createScene } from './GravityHeadlineScene'
+import { useSettings } from '../lib/settings'
+import type { createScene } from './GravityHeadlineScene'
 import { fontReady, kernLetters, Letters } from './MagneticTypeLetters'
 
 interface Props {
@@ -16,7 +17,9 @@ export function GravityHeadline({ fallen, risen, as: Tag = 'h2', className }: Pr
   const stage = useRef<HTMLSpanElement>(null)
   const scene = useRef<ReturnType<typeof createScene>>(null)
   const [done, setDone] = useState(false)
-  const still = useReducedMotion()
+  const { features } = useSettings().settings
+  const reduced = useReducedMotion()
+  const still = reduced || !features.gravity
 
   useEffect(() => {
     const element = stage.current
@@ -24,10 +27,11 @@ export function GravityHeadline({ fallen, risen, as: Tag = 'h2', className }: Pr
     let live = true
     let stop = () => {}
     setDone(false)
-    fontReady(element).then(() => {
+    // Without the movement the lines are plain text, so there is nothing to load.
+    if (still) return
+    Promise.all([import('./GravityHeadlineScene'), fontReady(element)]).then(([{ createScene }]) => {
       if (!live) return
       element.querySelectorAll<HTMLElement>('[data-line]').forEach(kernLetters)
-      if (still) return
       const made = createScene(element, () => setDone(true))
       scene.current = made
 
@@ -35,11 +39,11 @@ export function GravityHeadline({ fallen, risen, as: Tag = 'h2', className }: Pr
         ([entry]) => {
           if (!entry) return
           made.show(entry.isIntersecting)
-          // Starts when most of it can be seen, or as much as fits a small screen.
-          const enough = entry.intersectionRatio >= 0.7 || entry.intersectionRect.height > innerHeight * 0.6
+          // Early enough that nobody scrolls past before the answer comes up.
+          const enough = entry.intersectionRatio >= 0.4 || entry.intersectionRect.height > innerHeight * 0.4
           if (enough && !made.started) made.play()
         },
-        { threshold: [0, 0.25, 0.5, 0.7, 0.85, 1] },
+        { threshold: [0, 0.2, 0.4, 0.6, 0.8, 1] },
       )
       seen.observe(element)
 
@@ -63,7 +67,7 @@ export function GravityHeadline({ fallen, risen, as: Tag = 'h2', className }: Pr
     }
   }, [fallen, risen, still])
 
-  // With reduced motion the lines are simply set in place, one above the other.
+  // Without movement the lines are simply set in place, one above the other.
   if (still) {
     return (
       <Tag className={className}>
@@ -101,7 +105,7 @@ export function GravityHeadline({ fallen, risen, as: Tag = 'h2', className }: Pr
       <button
         type="button"
         onClick={() => scene.current?.replay()}
-        className={`mt-1 inline-flex min-h-11 items-center text-sm text-muted underline decoration-line underline-offset-8 transition-colors duration-300 hover:text-ink hover:decoration-accent ${done ? '' : 'invisible'}`}
+        className={`mt-1 inline-flex min-h-11 items-center text-sm underline decoration-accent decoration-1 underline-offset-8 transition-[text-decoration-thickness] duration-300 hover:decoration-2 ${done ? '' : 'invisible'}`}
       >
         Play again
       </button>

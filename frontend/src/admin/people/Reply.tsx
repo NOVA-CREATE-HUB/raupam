@@ -11,7 +11,7 @@ import { StatusBadge } from '../ui'
 import { outgoingSchema, type Draft } from './outgoing'
 import { SmsCount } from './SmsCount'
 import { Tabs } from './Tabs'
-import { delivered, SIMULATED, useSender, type Channel } from './useSender'
+import { SIMULATED, useSender, type Channel } from './useSender'
 
 const OUTCOMES: Record<keyof Tally, string> = {
   sent: 'The provider accepted your reply.',
@@ -56,7 +56,8 @@ export function Reply({ message: { id, email, phone, sms_consent }, drafts, onRe
       const tally = await send({ ...draft, recipients: [to] })
       const state = (['failed', 'sent', 'simulated', 'skipped'] as const).find((each) => tally[each] > 0) ?? 'failed'
       setOutcome({ state, to, channel: draft.channel })
-      if (!delivered(tally)) return
+      // A simulated reply reached nobody, so the person still needs an answer and the words are kept.
+      if (tally.sent === 0) return
       form.reset({ ...blank, channel: draft.channel })
       drafts.current.delete(id)
       onReplied()
@@ -97,7 +98,7 @@ export function Reply({ message: { id, email, phone, sms_consent }, drafts, onRe
       />
       {problem && <Notice kind="error">{problem} Your reply is still here, and trying again will not deliver it twice.</Notice>}
       {outcome && (
-        <Notice kind={outcome.state === 'failed' ? 'error' : outcome.state === 'skipped' ? 'info' : 'success'}>
+        <Notice kind={outcome.state === 'failed' ? 'error' : outcome.state === 'sent' ? 'success' : 'info'}>
           <StatusBadge status={outcome.state === 'skipped' ? 'Not sent' : outcome.state} />
           <p className="mt-2">
             {outcome.channel === 'email' ? 'Email' : 'SMS'} to {outcome.to}. {OUTCOMES[outcome.state]} {outcome.state === 'failed' && TRY_AGAIN[outcome.channel]}

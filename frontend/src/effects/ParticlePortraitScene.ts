@@ -6,12 +6,14 @@ const DAMPING = 7
 function colours(canvas: HTMLElement): Record<Thread, string> {
   const style = getComputedStyle(canvas)
   const token = (name: string) => style.getPropertyValue(name).trim()
+  /** The same hue at a lightness that shows on a dark wall. */
+  const lit = (name: string, lightness: number, strength: number) => `oklch(from ${token(name)} ${lightness} calc(c * ${strength}) h)`
   // Some sections are dark in both themes.
   const dark = Boolean(canvas.closest('.dark'))
   return {
     // On the dark wall the figures turn a warm umber: their own brown would vanish, linen would whiten them.
-    figure: dark ? '#8f5a43' : token('--ink'),
-    green: dark ? '#3f8a55' : token('--leaf'),
+    figure: dark ? lit('--rust', 0.52, 0.56) : token('--ink'),
+    green: dark ? lit('--leaf', 0.57, 1.15) : token('--leaf'),
     terracotta: dark ? token('--orange') : token('--rust'),
     gold: token('--sun'),
     sand: token('--gold'),

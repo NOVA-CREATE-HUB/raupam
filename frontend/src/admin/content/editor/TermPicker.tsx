@@ -3,6 +3,7 @@ import { useId, useState } from 'react'
 import { api, type ApiError } from '../../../lib/api'
 import type { Page, Term } from '../../../lib/types'
 import { useApi } from '../../../lib/useApi'
+import { slugify } from '../shared'
 
 interface Props {
   label: string
@@ -31,6 +32,7 @@ export function TermPicker({ label, path, one, value, onChange, canCreate, error
   const toggle = ({ id, name, slug }: Term) => onChange(isChosen({ id, name, slug }) ? value.filter((term) => term.id !== id) : [...value, { id, name, slug }])
 
   async function create() {
+    if (!slugify(text)) return setProblem('This name has no letters a to z. Add it under Categories and tags, where you can type its address.')
     setBusy(true)
     setProblem('')
     try {

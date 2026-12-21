@@ -6,8 +6,10 @@ import { Link } from 'react-router-dom'
 import { z } from 'zod'
 import { Strip, type Thread } from '../components/Cloth'
 import { Button } from '../components/ui/Button'
+import { Checkbox } from '../components/ui/Checkbox'
 import { Input, Textarea } from '../components/ui/Field'
 import { api, ApiError } from '../lib/api'
+import { useWords } from '../lib/settings'
 import { useToast } from '../lib/toast'
 
 /** Same rule as the server: a Ghanaian number typed locally, or any number with its country code. */
@@ -51,6 +53,7 @@ interface JoinFormProps {
 
 export function JoinForm({ categories, onCategory, onSent, focusFirst }: JoinFormProps) {
   const toast = useToast()
+  const words = useWords()
   const legend = useId()
   const {
     register,
@@ -96,7 +99,7 @@ export function JoinForm({ categories, onCategory, onSent, focusFirst }: JoinFor
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-7">
       <fieldset aria-describedby={errors.category ? `${legend}-error` : undefined}>
-        <legend className="text-sm font-semibold">What is this about?</legend>
+        <legend className="text-sm font-semibold">{words('join.category_label')}</legend>
         <div className="mt-3 grid gap-x-6 gap-y-1 sm:grid-cols-2">
           {categories.map((name, i) => (
             <label key={name} className="group flex min-h-18 cursor-pointer items-center gap-4 py-1.5 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
@@ -114,35 +117,35 @@ export function JoinForm({ categories, onCategory, onSent, focusFirst }: JoinFor
             {errors.category.message}
           </p>
         ) : (
-          <p className="mt-2 text-sm text-muted">Your choice decides the colours of your strip.</p>
+          words('join.category_hint') && <p className="mt-2 text-sm text-muted">{words('join.category_hint')}</p>
         )}
       </fieldset>
 
       <div className="grid gap-7 sm:grid-cols-2">
-        <Input label="Full name" autoComplete="name" error={errors.full_name?.message} {...register('full_name')} />
-        <Input label="Email" type="email" inputMode="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
+        <Input label={words('join.name_label')} autoComplete="name" error={errors.full_name?.message} {...register('full_name')} />
+        <Input label={words('join.email_label')} type="email" inputMode="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
       </div>
 
       <div className="flex flex-col gap-3">
         <Input
-          label="Phone (optional)"
+          label={words('join.phone_label')}
           type="tel"
           inputMode="tel"
           autoComplete="tel"
           placeholder="024 123 4567"
-          hint="Only used to confirm by SMS that your message arrived. Leave it empty if you would rather not."
+          hint={words('join.phone_hint')}
           error={errors.phone?.message}
           {...register('phone')}
         />
         {hasPhone && (
           <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
-            <input type="checkbox" className="size-5 shrink-0 accent-button" {...register('sms_consent')} />
-            Yes, confirm to this number by SMS
+            <Checkbox {...register('sms_consent')} />
+            {words('join.sms_consent')}
           </label>
         )}
       </div>
 
-      <Textarea label="Your message" rows={6} error={errors.message?.message} {...register('message')} />
+      <Textarea label={words('join.message_label')} rows={6} error={errors.message?.message} {...register('message')} />
 
       {/* Hidden from people. Bots fill it in. */}
       <div aria-hidden="true" className="absolute left-[-9999px]">
@@ -160,12 +163,12 @@ export function JoinForm({ categories, onCategory, onSent, focusFirst }: JoinFor
           </p>
         )}
         <Button type="submit" busy={isSubmitting} className="min-h-13 px-9 text-base max-sm:w-full">
-          {isSubmitting ? 'Adding your thread' : 'Add your thread'}
+          {words('join.button')}
         </Button>
         <p className="text-sm text-muted">
-          We store what you send so that somebody can reply, and only administrators can read it.{' '}
+          {words('join.privacy')}{' '}
           <Link to="/about-this-site" className="text-ink underline decoration-accent underline-offset-4">
-            How your details are used
+            {words('join.privacy_link')}
           </Link>
         </p>
       </div>

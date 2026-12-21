@@ -1,20 +1,21 @@
 import { animate, useInView, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useSpring } from 'framer-motion'
 import { useCallback, useEffect, useRef, useState, type FocusEvent } from 'react'
+import { useSettings, useWords } from '../lib/settings'
 import { ClothSheet, ContinentSheet, FiguresSheet } from './ExplodedEmblemSheets'
+import { nameStyle, PARTS, textStyle, type Part } from './ExplodedEmblemStill'
 
 type Sheet = 'cloth' | 'continent' | 'figures'
-type Part = 'figures' | 'hands' | 'cloth' | 'continent'
 
 /** Back to front. */
 const SHEETS: Sheet[] = ['cloth', 'continent', 'figures']
 
-/** `spot` is the point a leader line touches, as a share of the sheet. */
-const PARTS: { id: Part; sheet: Sheet; spot: [number, number]; name: string; text: string; place: string }[] = [
-  { id: 'figures', sheet: 'figures', spot: [0.13, 0.28], name: 'The two figures', text: 'Same height, eye to eye. Neither looks down.', place: '@4xl:col-start-1 @4xl:row-start-1' },
-  { id: 'cloth', sheet: 'cloth', spot: [0.76, 0.2], name: 'The cloth', text: 'Woven bands cross over and under each other until they make a heart.', place: '@4xl:col-start-3 @4xl:row-start-1' },
-  { id: 'hands', sheet: 'figures', spot: [0.497, 0.44], name: 'The hands', text: 'Fingers locked at the centre of the heart, and a second hand at each back.', place: '@4xl:col-start-1 @4xl:row-start-2' },
-  { id: 'continent', sheet: 'continent', spot: [0.56, 0.4], name: 'The continent', text: 'One shape, Madagascar included. No borders drawn.', place: '@4xl:col-start-3 @4xl:row-start-2' },
-]
+/** Where each part is drawn. `spot` is the point a leader line touches, as a share of the sheet. */
+const SPOTS: Record<Part, { sheet: Sheet; spot: [number, number] }> = {
+  figures: { sheet: 'figures', spot: [0.13, 0.28] },
+  cloth: { sheet: 'cloth', spot: [0.76, 0.2] },
+  hands: { sheet: 'figures', spot: [0.497, 0.44] },
+  continent: { sheet: 'continent', spot: [0.56, 0.4] },
+}
 
 /** Angles from which the parted sheets are seen, and the space between them as a share of a sheet. */
 type View = { yaw: number; pitch: number; gap: number }
@@ -60,6 +61,11 @@ function matrix(open: number, depth: number, view: View, width: number, height: 
 /** The emblem comes apart into its layers, each with a caption. */
 export function ExplodedEmblem({ className = '' }: { className?: string }) {
   const reduced = useReducedMotion() ?? false
+  const { brand } = useSettings().settings
+  const words = useWords()
+  const together = words('emblem.together')
+  const apart = words('emblem.apart')
+  const valueText = (value: number) => (value < 0.02 ? together : value > 0.98 ? apart : `${apart}: ${Math.round(value * 100)}%`)
   const root = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
   const range = useRef<HTMLInputElement>(null)
@@ -72,7 +78,7 @@ export function ExplodedEmblem({ className = '' }: { className?: string }) {
   const [pinned, setPinned] = useState<Part | null>(null)
   const [pointed, setPointed] = useState<Part | null>(null)
   const active = pointed ?? pinned
-  const activeSheet = PARTS.find((part) => part.id === active)?.sheet
+  const activeSheet = active && SPOTS[active].sheet
 
   // `goal` is what was asked for; the sheets follow it as if they had weight.
   const goal = useMotionValue(reduced ? 1 : 0)
@@ -111,7 +117,8 @@ export function ExplodedEmblem({ className = '' }: { className?: string }) {
     axes.current?.setAttribute('d', corners.map((corner) => `M${at('cloth', corner)}L${at('figures', corner)}`).join(''))
     axes.current?.setAttribute('opacity', String(smooth(now * 1.4)))
 
-    for (const { id, sheet, spot } of PARTS) {
+    for (const { id } of PARTS) {
+      const { sheet, spot } = SPOTS[id]
       const caption = captions.current[id]
       const leader = leaders.current[id]
       if (!caption || !leader) continue
@@ -181,7 +188,7 @@ export function ExplodedEmblem({ className = '' }: { className?: string }) {
         <div
           ref={stage}
           role="img"
-          aria-label="The RAU-PAM emblem: two figures face each other and clasp hands in front of the African continent, inside a heart of woven cloth."
+          aria-label={`The ${brand.name} emblem: two figures face each other and clasp hands in front of the African continent, inside a heart of woven cloth.`}
           className="relative aspect-[9/10] scroll-mt-20 @2xl:aspect-[6/5] @4xl:col-start-2 @4xl:row-span-2 @4xl:row-start-1"
         >
           {SHEETS.map((sheet) => (
@@ -220,7 +227,7 @@ export function ExplodedEmblem({ className = '' }: { className?: string }) {
 
         <div className="flex items-center gap-4 @4xl:col-start-2 @4xl:row-start-3 @4xl:mx-auto @4xl:w-full @4xl:max-w-md">
           <button type="button" className={end} onClick={() => set(0, 1.6)}>
-            Together
+            {together}
           </button>
           <input
             ref={range}
@@ -235,12 +242,12 @@ export function ExplodedEmblem({ className = '' }: { className?: string }) {
             className={slider}
           />
           <button type="button" className={end} onClick={() => set(1, 1.6)}>
-            Apart
+            {apart}
           </button>
         </div>
 
         <ul className="grid gap-x-8 @xl:grid-cols-2 @4xl:contents">
-          {PARTS.map(({ id, name, text, place }) => (
+          {PARTS.map(({ id, place }) => (
             <li
               key={id}
               ref={(el) => {
@@ -256,10 +263,10 @@ export function ExplodedEmblem({ className = '' }: { className?: string }) {
                 onPointerLeave={() => setPointed(null)}
                 onFocus={(event) => onFocus(event, id)}
                 onBlur={() => setPointed(null)}
-                className="group block w-full py-3 text-left"
+                className="group block w-full py-3 text-left wrap-anywhere"
               >
-                <span className={`font-display text-2xl leading-tight underline decoration-1 underline-offset-[0.3em] transition-colors duration-300 group-hover:decoration-accent ${pinned === id ? 'decoration-accent' : 'decoration-transparent'}`}>{name}</span>
-                <span className="mt-1.5 block text-pretty text-[0.9375rem] leading-relaxed text-muted dark:text-bg/75">{text}</span>
+                <span className={`${nameStyle} underline decoration-1 underline-offset-[0.3em] transition-colors duration-300 group-hover:decoration-accent ${pinned === id ? 'decoration-accent' : 'decoration-transparent'}`}>{words(`emblem.${id}_name`)}</span>
+                {words(`emblem.${id}_text`) && <span className={textStyle}>{words(`emblem.${id}_text`)}</span>}
               </button>
             </li>
           ))}
@@ -269,9 +276,7 @@ export function ExplodedEmblem({ className = '' }: { className?: string }) {
   )
 }
 
-const valueText = (value: number) => (value < 0.02 ? 'Together' : value > 0.98 ? 'Fully apart' : `${Math.round(value * 100)}% apart`)
-
-const end = 'min-h-11 shrink-0 border-b border-transparent text-sm font-semibold transition-colors duration-300 hover:border-accent'
+const end = 'min-h-11 max-w-[35%] wrap-anywhere border-b border-transparent text-sm font-semibold transition-colors duration-300 hover:border-accent'
 
 /** A hairline rail with a flat plate, to match the one on the before and after picture. */
 const slider = [

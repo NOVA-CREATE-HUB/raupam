@@ -1,5 +1,7 @@
 import { z } from 'zod'
-import type { AdminSettings } from '../../lib/types'
+import type { AdminSettings, Feature, HomePart, ThemeColour } from '../../lib/types'
+import type { FormKey } from './SectionForm'
+import { LOGO_COLOURS } from './themeDefaults'
 
 const text = (max: number) => z.string().trim().max(max, `Use ${max} characters or fewer`)
 const required = (max: number, message: string) => text(max).min(1, message)
@@ -8,8 +10,22 @@ const link = text(500).refine((value) => /^(\/(?!\/)|#|https:\/\/|mailto:|tel:)/
 const file = text(1000).refine((value) => value === '' || /^(\/(?!\/)|https:\/\/)/.test(value), 'Choose from the library or use a full https:// address')
 const email = z.string().trim().pipe(z.email('Enter an address like name@example.com'))
 
+export const HOME_PARTS = ['emblem', 'divided', 'story', 'initiatives', 'updates', 'gallery', 'join'] as const satisfies HomePart[]
+const FEATURES = ['compare', 'exploded', 'gravity', 'split_flap', 'liquid', 'magnetic', 'particles', 'spotlight', 'reveal', 'join_form', 'newsletter', 'theme_switch'] as const satisfies Feature[]
+
+/** One rule for many fields. */
+const each = <K extends string, T extends z.ZodType>(names: readonly K[], rule: T) => Object.fromEntries(names.map((name) => [name, rule])) as Record<K, T>
+const colour = z.string().trim().toLowerCase().regex(/^#[0-9a-f]{6}$/, 'Use six letters or numbers after the #, such as #ab421c')
+
+/** A picture chosen here needs words of its own, because the original ones describe the original picture. */
+const described =
+  <Url extends string, Alt extends string>(url: Url, alt: Alt) =>
+  (value: Record<Url | Alt, string>, ctx: z.RefinementCtx) => {
+    if (value[url] && !value[alt]) ctx.addIssue({ code: 'custom', path: [alt], message: 'Say what the picture shows, for people who cannot see it' })
+  }
+
 /** The same limits as backend/src/services/settings.ts, so most mistakes show before saving. */
-export const schemas: { [K in keyof AdminSettings]: z.ZodType<AdminSettings[K], AdminSettings[K]> } = {
+export const schemas: { [K in FormKey]: z.ZodType<AdminSettings[K], AdminSettings[K]> } = {
   brand: z.object({
     name: required(60, 'Add the short name'),
     full_name: required(120, 'Add the full name'),
@@ -29,8 +45,21 @@ export const schemas: { [K in keyof AdminSettings]: z.ZodType<AdminSettings[K], 
     primary_href: link,
     secondary_label: text(40),
     secondary_href: link,
+  }).superRefine(described('image_url', 'image_alt')),
+  sections: z.object({ ...each(HOME_PARTS, z.boolean()), order: z.array(z.enum(HOME_PARTS)).max(HOME_PARTS.length) }),
+  features: z.object(each(FEATURES, z.boolean())),
+  theme: z.object({
+    ...each(Object.keys(LOGO_COLOURS) as ThemeColour[], colour),
+    display_font: z.enum(['cormorant', 'playfair', 'lora', 'jakarta']),
+    body_font: z.enum(['jakarta', 'inter', 'source']),
   }),
-  sections: z.object({ emblem: z.boolean(), story: z.boolean(), initiatives: z.boolean(), updates: z.boolean(), gallery: z.boolean(), join: z.boolean() }),
+  pictures: z.object({
+    sketch_url: file,
+    ...each(['portrait_url', 'story_left_url', 'story_right_url', 'story_hands_url', 'lamp_url'], file),
+    ...each(['portrait_alt', 'story_left_alt', 'story_right_alt', 'story_hands_alt', 'lamp_alt'], text(300)),
+  }).superRefine((pictures, ctx) => {
+    for (const place of ['portrait', 'story_left', 'story_right', 'story_hands', 'lamp'] as const) described(`${place}_url`, `${place}_alt`)(pictures, ctx)
+  }),
   story: z.object({
     heading: required(160, 'Add a heading'),
     body: text(8000),

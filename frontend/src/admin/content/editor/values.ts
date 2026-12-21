@@ -12,6 +12,7 @@ export const schema = z.object({
   body: text(50_000),
   image_alt: text(300),
   location: text(160),
+  event_date: z.string().refine((value) => !value || fromLocalInput(value), 'Check the date. Its year needs four digits'),
   sort_order: z.number('Use a whole number').int('Use a whole number').min(-10_000, 'Use a number above -10,000').max(10_000, 'Use a number below 10,000'),
   seo_title: text(70),
   seo_description: text(200),

@@ -12,6 +12,26 @@ export const TYPE_NAMES: Record<ContentType, { one: string; many: string }> = {
   page: { one: 'Page', many: 'Pages' },
 }
 
+/** Files are served beside the pages, but the router knows nothing of them. */
+const isFile = (href: string) => /^\/(uploads|images|api)\//.test(href)
+
+/** Whether an address belongs to one of the site's own pages, which open without loading the site again. */
+export const isPage = (href: string) => /^\/(?!\/)/.test(href) && !isFile(href)
+
+/** Other sites open in a new tab. Mail, telephone and files on this site do not. */
+export const linkTarget = (href: string) => (/^https?:/.test(href) ? { target: '_blank', rel: 'noreferrer' } : {})
+
+/**
+ * When something takes place. Events are in Ghana, so the hour is always the one on the clocks there,
+ * wherever it is read.
+ */
+export const formatEvent = (iso: string) => {
+  const at = new Date(iso)
+  const day = at.toLocaleDateString('en-GB', { timeZone: 'Africa/Accra', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  const time = at.toLocaleTimeString('en-GB', { timeZone: 'Africa/Accra', hour: '2-digit', minute: '2-digit' })
+  return `${day}, ${time} in Accra (GMT)`
+}
+
 export const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 

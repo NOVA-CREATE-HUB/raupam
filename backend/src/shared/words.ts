@@ -199,7 +199,3 @@ export function wordProblem(word: Word, text: string): string | undefined {
   const unknown = [...text.matchAll(/\{(\w*)\}/g)].find(([, name]) => !word.vars?.includes(name!))
   if (unknown) return word.vars ? `${unknown[0]} is not available here. You can use ${word.vars.map((name) => `{${name}}`).join(', ')}` : `${unknown[0]} is not available here`
 }
-
-/** Puts the real values in place of the names in braces. */
-export const fill = (text: string, values: Record<string, string | number> = {}) =>
-  text.replace(/\{(\w+)\}/g, (whole, name: string) => (Object.hasOwn(values, name) ? String(values[name]) : whole))

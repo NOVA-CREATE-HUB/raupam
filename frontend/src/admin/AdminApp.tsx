@@ -38,9 +38,9 @@ export default function AdminApp() {
               <Route path="messages" element={<MessagesPage />} />
               <Route path="subscribers" element={<SubscribersPage />} />
               <Route path="notifications" element={<NotificationsPage />} />
+              <Route path="settings" element={<SettingsPage />} />
             </Route>
             <Route element={<Restricted to="super_admin" />}>
-              <Route path="settings" element={<SettingsPage />} />
               <Route path="team" element={<TeamPage />} />
             </Route>
             <Route path="*" element={<AdminNotFound />} />

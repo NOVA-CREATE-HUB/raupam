@@ -6,7 +6,7 @@ const DYE = {
   '--ink': 'var(--brown)',
   '--accent': 'var(--rust)',
   '--gold': 'var(--sun)',
-  '--surface': '#faf7f2',
+  '--surface': 'var(--linen)',
 } as CSSProperties
 
 /**

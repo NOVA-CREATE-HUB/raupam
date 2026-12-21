@@ -63,11 +63,15 @@ export function SplitFlap({ lines: given, className = '', onIndex, hold = 6 }: P
     <div className={className}>
       <ul className="sr-only">
         {lines.map((line, i) => (
-          <li key={i}>{line}</li>
+          <li key={i} dir="auto">{line}</li>
         ))}
       </ul>
       <div ref={box} aria-hidden="true">
-        {board && <Flaps key={`${key} ${width}`} board={board} line={lines[shown]!} still={Boolean(still)} />}
+        {RIGHT_TO_LEFT.test(lines[shown]!) ? (
+          <p dir="auto" className="font-display text-[clamp(2.5rem,6vw,6rem)] leading-tight font-medium">{lines[shown]}</p>
+        ) : (
+          board && <Flaps key={`${key} ${width}`} board={board} line={lines[shown]!} still={Boolean(still)} />
+        )}
       </div>
       {many && (
         <button
@@ -82,6 +86,9 @@ export function SplitFlap({ lines: given, className = '', onIndex, hold = 6 }: P
     </div>
   )
 }
+
+/** Hebrew, Arabic and their relatives, whose letters join up and cannot sit on separate flaps. */
+const RIGHT_TO_LEFT = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/
 
 const HALVES = ['top', 'bottom', 'top', 'bottom'] as const
 

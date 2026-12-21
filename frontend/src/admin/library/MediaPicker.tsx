@@ -1,8 +1,9 @@
-import { useId, useState, type SyntheticEvent } from 'react'
+import { useEffect, useId, useState, type SyntheticEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { Input } from '../../components/ui/Field'
+import { api } from '../../lib/api'
 import { embedUrl } from '../../lib/content'
 import type { Media, Page } from '../../lib/types'
 import { useApi } from '../../lib/useApi'
@@ -21,17 +22,46 @@ interface MediaPickerProps {
   kinds?: Kind[]
   hint?: string
   error?: string
+  /** What the site shows while nothing is chosen. */
+  supplied?: string
+}
+
+const KEEP_MS = 30_000
+let library: { at: number; items: Promise<Media[]> } | undefined
+
+/** What the library calls a file. One screen can hold many of these fields, so they share one look at the library. */
+function useTitle(url: string, chosen?: Media) {
+  const [found, setFound] = useState<{ url: string; title?: string }>()
+  const known = chosen?.url === url ? chosen.title : undefined
+  useEffect(() => {
+    if (!url || known) return
+    let live = true
+    if (!library || Date.now() - library.at > KEEP_MS) library = { at: Date.now(), items: api.get<Page<Media>>('/media').then(({ items }) => items) }
+    library.items
+      .then((items) => items.find((item) => item.url === url)?.title)
+      .catch(() => void (library = undefined))
+      .then((title) => live && setFound({ url, title: title || undefined }))
+    return () => {
+      live = false
+    }
+  }, [url, known])
+  if (known) return known
+  // The line stays blank for a moment, because the name of the file itself is often only a code.
+  return found?.url === url ? (found.title ?? url.split('/').pop() ?? url) : '\u00a0'
 }
 
 /** Labelled field that shows the current file and lets staff choose or upload another. */
-export function MediaPicker({ label, value, onChange, kinds = ALL_KINDS, hint, error }: MediaPickerProps) {
+export function MediaPicker({ label, value, onChange, kinds = ALL_KINDS, hint, error, supplied }: MediaPickerProps) {
   const id = useId()
   const [open, setOpen] = useState(false)
-  const [name, setName] = useState('')
+  const [chosen, setChosen] = useState<Media>()
+  const title = useTitle(value, chosen)
   const kind = (kindOf(value) ?? (embedUrl(value) ? 'video' : kinds[0])) || 'image'
+  const verb = value ? 'Replace' : supplied ? 'Choose another' : 'Choose a file'
+  const undo = supplied ? 'Use the supplied one' : 'Remove'
 
   const choose = (url: string, media?: Media) => {
-    setName(media?.title ?? '')
+    setChosen(media)
     onChange(url, media)
     setOpen(false)
   }
@@ -42,16 +72,16 @@ export function MediaPicker({ label, value, onChange, kinds = ALL_KINDS, hint, e
         {label}
       </span>
       <div className="flex flex-wrap items-center gap-4">
-        {value && <Preview url={value} kind={kind} className="h-28 w-36 shrink-0 rounded-md border p-2" />}
+        {(value || supplied) && <Preview url={value || supplied!} kind={value ? kind : 'image'} className="h-28 w-36 shrink-0 rounded-md border p-2" />}
         <div className="min-w-0">
-          {value && <p className="max-w-[36ch] truncate text-sm text-muted">{name || value.split('/').pop() || value}</p>}
+          {(value || supplied) && <p className="max-w-[36ch] truncate text-sm text-muted">{value ? title : 'Supplied with the site'}</p>}
           <div className="flex flex-wrap gap-x-2">
-            <Button variant="outline" className="mt-1" onClick={() => setOpen(true)} aria-label={`${value ? 'Replace' : 'Choose'} ${label.toLowerCase()}`}>
-              {value ? 'Replace' : 'Choose a file'}
+            <Button variant="outline" className="mt-1" onClick={() => setOpen(true)} aria-invalid={Boolean(error)} aria-label={`${verb}: ${label.toLowerCase()}`}>
+              {verb}
             </Button>
             {value && (
-              <Button variant="quiet" className="mt-1" onClick={() => choose('')} aria-label={`Remove ${label.toLowerCase()}`}>
-                Remove
+              <Button variant="quiet" className="mt-1" onClick={() => choose('')} aria-label={`${undo}: ${label.toLowerCase()}`}>
+                {undo}
               </Button>
             )}
           </div>

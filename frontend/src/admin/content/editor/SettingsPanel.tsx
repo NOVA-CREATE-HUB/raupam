@@ -8,7 +8,7 @@ import { useApi } from '../../../lib/useApi'
 import { MediaPicker } from '../../library/MediaPicker'
 import { useStaff } from '../../session'
 import { Panel } from '../../ui'
-import { isAdmin, slugify, timeZoneName, TYPES } from '../shared'
+import { isAdmin, LAST_DATE, slugify, timeZoneName, TYPES } from '../shared'
 import { SearchPreview } from './SearchPreview'
 import { TermPicker } from './TermPicker'
 import type { Values } from './values'
@@ -64,6 +64,7 @@ export function SettingsPanel({ form, item, editable, autoSlug, onSlugTouched }:
             label="Address on the site"
             value={slug}
             error={errors.slug?.message}
+            hint={!slug && title.trim() ? 'This title has no letters a to z, so type an address that does, such as unity-day' : undefined}
             spellCheck={false}
             autoCapitalize="none"
             onChange={(event) => {
@@ -120,7 +121,7 @@ export function SettingsPanel({ form, item, editable, autoSlug, onSlugTouched }:
 
         {type === 'initiative' && (
           <Group title="Date and place">
-            <Input type="datetime-local" label="When (optional)" hint={`Your time zone: ${timeZoneName()}`} error={errors.event_date?.message} {...register('event_date')} />
+            <Input type="datetime-local" max={LAST_DATE} label="When (optional)" hint={`Your time zone: ${timeZoneName()}`} error={errors.event_date?.message} {...register('event_date')} />
             <Input label="Where (optional)" error={errors.location?.message} {...register('location')} />
           </Group>
         )}

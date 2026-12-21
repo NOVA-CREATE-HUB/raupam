@@ -18,7 +18,6 @@ export function MediaGrid({ items, onOpen, selectedUrl, verb }: { items: Media[]
             <button
               type="button"
               onClick={() => onOpen(media)}
-              aria-label={`${verb} ${fileName(media)}`}
               aria-current={selectedUrl === media.url || undefined}
               className="group block w-full text-left"
             >
@@ -30,7 +29,10 @@ export function MediaGrid({ items, onOpen, selectedUrl, verb }: { items: Media[]
                   </span>
                 )}
               </span>
-              <span className="mt-2.5 block truncate text-sm font-medium">{fileName(media)}</span>
+              <span className="mt-2.5 block truncate text-sm font-medium">
+                <span className="sr-only">{verb} </span>
+                {fileName(media)}
+              </span>
               <span className="block truncate text-xs text-muted">
                 {[media.kind === 'image' && media.width ? `${media.width} × ${media.height}` : KIND_NAMES[media.kind].one, media.folder].filter(Boolean).join(', ')}
               </span>

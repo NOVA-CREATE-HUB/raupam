@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '../../../components/ui/Button'
 import { Dialog } from '../../../components/ui/Dialog'
 import { Input } from '../../../components/ui/Field'
-import { fromLocalInput, timeZoneName, toLocalInput } from '../shared'
+import { fromLocalInput, LAST_DATE, timeZoneName, toLocalInput } from '../shared'
 
 /** Tomorrow at nine, unless a time was already chosen. */
 function firstChoice(current: string | null) {
@@ -16,11 +16,11 @@ function firstChoice(current: string | null) {
 export function ScheduleDialog({ current, onSchedule, onClose }: { current: string | null; onSchedule: (iso: string) => void; onClose: () => void }) {
   const [value, setValue] = useState(() => firstChoice(current))
   const [error, setError] = useState('')
-  const at = value ? new Date(value) : undefined
+  const iso = fromLocalInput(value)
+  const at = iso ? new Date(iso) : undefined
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    const iso = fromLocalInput(value)
     if (!iso) return setError('Choose a date and a time')
     if (new Date(iso) <= new Date()) return setError('Choose a time that has not passed yet')
     onSchedule(iso)
@@ -34,6 +34,7 @@ export function ScheduleDialog({ current, onSchedule, onClose }: { current: stri
           label="Goes live on"
           value={value}
           min={toLocalInput(new Date().toISOString())}
+          max={LAST_DATE}
           error={error}
           onChange={(event) => {
             setValue(event.target.value)

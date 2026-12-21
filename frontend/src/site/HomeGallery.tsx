@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { pathOf } from '../lib/content'
 import type { ContentItem, Page } from '../lib/types'
+import { useWords } from '../lib/settings'
 import { useApi } from '../lib/useApi'
 import { HomeStatus } from './HomeStatus'
 import { SiteTextLink } from './SiteTextLink'
@@ -10,18 +11,19 @@ import { SiteTextLink } from './SiteTextLink'
 export function HomeGallery() {
   const { data, error, loading, reload } = useApi<Page<ContentItem>>('/content?type=gallery&limit=7')
   const [open, setOpen] = useState(0)
+  const words = useWords()
   if (loading || error) return <HomeStatus name="gallery" error={error} retry={reload} />
   const items = data?.items.filter((item) => item.image_url) ?? []
   if (!items.length) return null
 
   return (
-    <section aria-labelledby="gallery-title" className="pb-20 lg:pb-36">
+    <section data-part="gallery" aria-labelledby="gallery-title" className="pb-20 lg:pb-36">
       <div className="frame mb-8 flex max-w-none flex-col sm:flex-row sm:items-end justify-between sm:gap-6 lg:mb-12">
         <h2 id="gallery-title" className="text-[clamp(2.75rem,6vw,6.5rem)]">
-          Look closer
+          {words('home.gallery_heading')}
         </h2>
         <SiteTextLink to="/gallery">
-          Open the gallery
+          {words('home.gallery_link')}
         </SiteTextLink>
       </div>
       <ul className="flex snap-x snap-mandatory overflow-x-auto lg:overflow-x-clip">
@@ -35,7 +37,7 @@ export function HomeGallery() {
               <span className="relative block h-[clamp(24rem,62svh,54rem)] overflow-hidden">
                 <img src={item.image_url} alt={item.image_alt || item.title} loading="lazy" className="absolute top-0 left-1/2 h-full w-auto max-w-none min-w-full -translate-x-1/2 object-cover" />
               </span>
-              <span className={`block overflow-visible px-5 pt-4 font-display text-2xl font-medium whitespace-nowrap underline decoration-transparent decoration-1 underline-offset-8 transition-[opacity,text-decoration-color] duration-500 group-hover:decoration-accent lg:text-3xl ${index === open ? 'lg:opacity-100 lg:delay-300' : 'lg:opacity-0'}`}>
+              <span dir="auto" className={`block overflow-visible px-5 pt-4 font-display text-2xl font-medium whitespace-nowrap underline decoration-transparent decoration-1 underline-offset-8 transition-[opacity,text-decoration-color] duration-500 group-hover:decoration-accent lg:text-3xl ${index === open ? 'lg:opacity-100 lg:delay-300' : 'lg:opacity-0'}`}>
                 {item.title}
               </span>
             </Link>

@@ -82,7 +82,8 @@ export default function MediaPage() {
           media={open}
           folders={folders}
           onSaved={(saved) => {
-            setOpen(saved)
+            // The panel may have been closed, or moved to another file, while this was saving.
+            setOpen((now) => (now?.id === saved.id ? saved : now))
             setData((page) => ({ ...page, items: page.items.map((item) => (item.id === saved.id ? saved : item)) }))
           }}
           onDeleted={(gone) => {

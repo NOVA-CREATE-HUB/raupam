@@ -5,40 +5,45 @@ import { Dialog } from '../components/ui/Dialog'
 import { Markdown } from '../components/Markdown'
 import { pathOf } from '../lib/content'
 import type { ContentItem } from '../lib/types'
+import { useWords } from '../lib/settings'
+import { useApi } from '../lib/useApi'
 import { usePageMeta } from '../lib/usePageMeta'
 import { GalleryRows, WallSkeleton } from './GalleryRows'
 import { useImageSizes } from './GalleryImages'
 import { ItemMedia, mediaKind } from './ItemMedia'
 import NotFoundPage from './NotFoundPage'
-import { CollectionBody, FilterNav, SampleTag, SectionHead, useCollection } from './SectionParts'
+import { CollectionBody, FilterNav, LoadError, SampleTag, SectionHead, useCollection } from './SectionParts'
 
 export default function GalleryPage() {
   const { slug } = useParams()
+  const words = useWords()
   const { search, state } = useLocation()
   const navigate = useNavigate()
   const collection = useCollection('gallery')
   const { items, all, loading, error } = collection
-  const { ready } = useImageSizes(all.map((item) => item.image_url))
-  const open = all.find((item) => item.slug === slug)
+  const listed = all.find((item) => item.slug === slug)
+  // The list has a limit, so an older work is asked for by name.
+  const older = useApi<ContentItem>(slug && !listed && !loading && !error ? `/content/${encodeURIComponent(slug)}` : null)
+  const open = listed ?? (older.data?.type === 'gallery' ? older.data : undefined)
   // A shared link may point outside the chosen category, and should still open.
-  const wall = open && !items.includes(open) ? all : items
+  const wall = !open || items.includes(open) ? items : listed ? all : [open]
 
-  usePageMeta(open?.title ?? 'Gallery', open ? open.seo_description || open.summary : 'The mural and its details, up close.', open?.seo_title)
+  usePageMeta(open?.title ?? words('gallery.title'), open ? open.seo_description || open.summary : words('gallery.description'), open?.seo_title)
   useReturn(slug)
 
-  if (slug && !open && !loading && !error) return <NotFoundPage />
+  if (slug && !open && (older.error || older.data)) return older.error && older.error.status !== 404 ? <LoadError error={older.error} retry={older.reload} /> : <NotFoundPage />
 
   const close = () => (state?.fromWall ? navigate(-1) : navigate(`/gallery${search}`, { replace: true }))
 
   return (
     <div className="pb-24 md:pb-36">
-      <SectionHead title="Gallery">One wall, seen whole and then up close. Choose a work to look longer.</SectionHead>
+      <SectionHead title={words('gallery.title')}>{words('gallery.intro')}</SectionHead>
       <div className="frame mb-10 min-h-11 md:mb-14">
-        {!loading && ready && <FilterNav collection={collection} label="Filter the gallery by category" />}
+        {!loading && <FilterNav collection={collection} label="Filter the gallery by category" />}
       </div>
       <CollectionBody
         collection={collection}
-        empty="The walls are bare for now. Works will hang here soon."
+        empty={words('gallery.empty')}
         skeleton={
           <div className="frame">
             <WallSkeleton />
@@ -92,7 +97,7 @@ function useReturn(slug: string | undefined) {
 function Caption({ item }: { item: ContentItem }) {
   return (
     <>
-      <p className="font-display text-2xl leading-tight">{item.title}</p>
+      <p dir="auto" className="font-display text-2xl leading-tight">{item.title}</p>
       <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
         {item.categories.map((category) => category.name).join(', ')}
         {item.is_sample && <SampleTag />}
@@ -164,7 +169,7 @@ function Viewer({ item, items, onClose }: { item: ContentItem; items: ContentIte
       <div {...swipe} className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-10">
         <Stage key={item.id} item={item} />
         <div className="flex flex-col gap-5 lg:justify-end">
-          {item.summary && <p className="text-lg">{item.summary}</p>}
+          {item.summary && <p dir="auto" className="text-lg">{item.summary}</p>}
           {item.body && <Markdown className="text-sm text-muted">{item.body}</Markdown>}
           {item.categories.length > 0 && <p className="text-sm text-muted">{item.categories.map((category) => category.name).join(', ')}</p>}
           {item.is_sample && (
@@ -200,23 +205,25 @@ function Step({ label, onClick, children }: { label: string; onClick: () => void
   )
 }
 
-/** The work itself. The stage keeps one height, so moving between works does not move the buttons. */
+/** The work itself, as large as fits. Small pictures are not enlarged until they blur. */
 function Stage({ item }: { item: ContentItem }) {
-  const { ready, sizeOf } = useImageSizes([item.image_url])
+  const { ready, sizeOf, frameOf } = useImageSizes([item.image_url])
   const size = sizeOf(item.image_url)
+  const failed = !frameOf(item.image_url)
   const kind = mediaKind(item.media_url)
   if (isVideo(item))
     return (
-      <div className="grid content-center lg:h-[calc(100dvh-11rem)] lg:max-h-[50rem]">
-        <ItemMedia item={item} className="max-h-full" />
-      </div>
+      <ItemMedia item={item} className="max-h-[calc(100dvh-11rem)]" />
     )
   return (
     <div className="flex min-h-0 flex-col gap-4">
       {item.image_url && (
-        <div aria-busy={!ready} className="grid h-[42dvh] place-items-center lg:h-[calc(100dvh-11rem)] lg:max-h-[50rem]">
-          {size && <img src={item.image_url} alt={item.image_alt} width={size.width} height={size.height} className="max-h-full min-h-0 w-auto max-w-full object-contain" style={{ height: `min(100%, ${Math.round(size.height * 1.5)}px)` }} />}
-          {ready && !size && <p className="text-sm text-muted">This picture did not load. {item.image_alt}</p>}
+        <div aria-busy={!ready} className={`grid place-items-center [--tallest:62dvh] lg:[--tallest:min(50rem,calc(100dvh-11rem))] ${ready ? '' : 'min-h-[42dvh]'}`}>
+          {size && (
+            <img src={item.image_url} alt={item.image_alt} width={size.width} height={size.height} className="h-auto" style={{ width: `min(100%, ${Math.round(size.width * 1.5)}px, calc(var(--tallest) * ${(size.width / size.height).toFixed(4)}))` }} />
+          )}
+          {ready && !size && !failed && <img src={item.image_url} alt={item.image_alt} className="max-h-(--tallest) max-w-full" />}
+          {failed && <p className="text-sm text-muted">This picture did not load. {item.image_alt}</p>}
         </div>
       )}
       {kind && <ItemMedia item={item} />}

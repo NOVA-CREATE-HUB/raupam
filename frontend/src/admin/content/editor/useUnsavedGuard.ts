@@ -1,5 +1,12 @@
 import { useContext, useEffect, useRef, useState } from 'react'
-import { UNSAFE_NavigationContext as NavigationContext, useLocation } from 'react-router-dom'
+import { UNSAFE_NavigationContext as NavigationContext, useLocation, type To } from 'react-router-dom'
+
+interface GuardState {
+  released: boolean
+  copied: boolean
+  /** Where `rewrite` has moved the page to. The entry under the copy catches up once the work is saved. */
+  address?: string
+}
 
 /**
  * Stops people leaving with unsaved work: links, the back button, and closing or reloading the tab.
@@ -10,12 +17,15 @@ import { UNSAFE_NavigationContext as NavigationContext, useLocation } from 'reac
  * added on top, so the first step back lands on the same page, and the question is asked there.
  *
  * `pending` is true while somebody is being asked; call `leave` or `stay` with their answer.
+ *
+ * With `sameQuery: false`, a change of only the query (?view=log) is not leaving. For a page that
+ * keeps the work in place while it shows something else.
  */
-export function useUnsavedGuard(dirty: boolean) {
+export function useUnsavedGuard(dirty: boolean, { sameQuery = true } = {}) {
   const { navigator } = useContext(NavigationContext)
   const { pathname } = useLocation()
   const [pending, setPending] = useState<{ go: () => void }>()
-  const guard = useRef({ released: false, copied: false })
+  const guard = useRef<GuardState>({ released: false, copied: false })
 
   useEffect(() => {
     if (!dirty) return
@@ -25,20 +35,23 @@ export function useUnsavedGuard(dirty: boolean) {
     const opensHistory = history.length === 1
 
     const addCopy = () => {
-      history.pushState(history.state, '')
+      history.pushState(history.state, '', state.address)
       state.copied = true
     }
     state.released = false
     history.scrollRestoration = 'manual' // stepping off the copy must not move the page
     addCopy()
 
+    const stays = (to: To) => !sameQuery && (typeof to === 'string' ? to.split(/[?#]/)[0] : to.pathname) === pathname
+
     navigator.push = (to, value, options) => {
       if (state.released) push.call(navigator, to, value, options)
       // Taking the copy's place leaves the history as it would have been without it.
+      else if (stays(to)) replace.call(navigator, to, value, options)
       else setPending({ go: () => replace.call(navigator, to, value, options) })
     }
     navigator.replace = (to, value, options) => {
-      if (state.released) replace.call(navigator, to, value, options)
+      if (state.released || stays(to)) replace.call(navigator, to, value, options)
       else setPending({ go: () => replace.call(navigator, to, value, options) })
     }
     const onPopState = () => {
@@ -53,12 +66,15 @@ export function useUnsavedGuard(dirty: boolean) {
     return () => {
       navigator.push = push
       navigator.replace = replace
+      setPending(undefined) // saved while the question was open
       window.removeEventListener('popstate', onPopState)
       window.removeEventListener('beforeunload', onBeforeUnload)
-      if (state.copied) void removeCopy(state)
+      const { address } = state
+      delete state.address
+      if (state.copied) void removeCopy(state).then(() => address?.startsWith(window.location.pathname) && replace.call(navigator, address))
       else history.scrollRestoration = 'auto'
     }
-  }, [dirty, navigator, pathname])
+  }, [dirty, navigator, pathname, sameQuery])
 
   return {
     pending: Boolean(pending),
@@ -67,6 +83,11 @@ export function useUnsavedGuard(dirty: boolean) {
       Object.assign(guard.current, { released: true, copied: false })
       setPending(undefined)
       pending?.go()
+    },
+    /** Changes the address without leaving, for a page that shows its parts under addresses of their own. */
+    rewrite: (address: string) => {
+      guard.current.address = address
+      window.history.replaceState(window.history.state, '', address)
     },
     /** Lets the page navigate without asking. Wait for it, so the history is tidy first. */
     release: async () => {
@@ -81,7 +102,7 @@ export function useUnsavedGuard(dirty: boolean) {
   }
 }
 
-function removeCopy(state: { copied: boolean }) {
+function removeCopy(state: GuardState) {
   state.copied = false
   return new Promise<void>((resolve) => {
     const done = () => {

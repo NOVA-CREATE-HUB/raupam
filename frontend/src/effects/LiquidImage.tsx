@@ -1,6 +1,7 @@
 import { useReducedMotion } from 'framer-motion'
 import { useEffect, useRef } from 'react'
-import { createRipple, type Ripple } from './LiquidImageRipple'
+import { useSettings } from '../lib/settings'
+import type { Ripple } from './LiquidImageRipple'
 
 interface Props {
   src: string
@@ -17,7 +18,9 @@ const MOST = 3
 /** An image that ripples like cloth under the pointer. */
 export function LiquidImage({ src, alt, className = '', loading = 'lazy' }: Props) {
   const image = useRef<HTMLImageElement>(null)
-  const still = useReducedMotion()
+  const { features } = useSettings().settings
+  const reduced = useReducedMotion()
+  const still = reduced || !features.liquid
 
   useEffect(() => {
     const shown = image.current
@@ -46,7 +49,7 @@ export function LiquidImage({ src, alt, className = '', loading = 'lazy' }: Prop
     const start = async () => {
       inside = true
       if (ripple || !shown.complete || !shown.naturalWidth) return
-      const source = await read()
+      const [source, { createRipple }] = await Promise.all([read(), import('./LiquidImageRipple')])
       if (!source || !live || !inside || ripple) return
       const made = createRipple(source, shown, () => {
         active.splice(active.indexOf(made!), 1)

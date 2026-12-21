@@ -1,5 +1,6 @@
 import { useReducedMotion } from 'framer-motion'
 import { useEffect, useRef } from 'react'
+import { useSettings } from '../lib/settings'
 import { fontReady, kernLetters, Letters, lettersIn } from './MagneticTypeLetters'
 
 // Distances are in em, so the feel is the same at every size.
@@ -26,6 +27,7 @@ interface Letter {
 export function MagneticType({ text, className }: { text: string; className?: string }) {
   const line = useRef<HTMLSpanElement>(null)
   const still = useReducedMotion()
+  const { magnetic } = useSettings().settings.features
 
   useEffect(() => {
     const root = line.current
@@ -137,7 +139,9 @@ export function MagneticType({ text, className }: { text: string; className?: st
       cancelAnimationFrame(frame)
       for (const { element } of letters) element.style.transform = ''
     }
-  }, [text, still])
+  }, [text, still, magnetic])
+
+  if (!magnetic) return <p className={className}>{text}</p>
 
   return (
     <p className={className}>

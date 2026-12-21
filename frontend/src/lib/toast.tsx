@@ -17,7 +17,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const dismiss = (id: number) => setToasts((all) => all.filter((toast) => toast.id !== id))
   const show = useCallback((message: string, kind: Kind = 'success') => {
     const id = ++nextId
-    setToasts((all) => [...all.slice(-2), { id, kind, message }])
+    // What went wrong before has been put right by the time something succeeds.
+    setToasts((all) => [...all.filter((toast) => kind === 'error' || toast.kind !== 'error').slice(-2), { id, kind, message }])
     setTimeout(() => dismiss(id), kind === 'error' ? 9000 : 6000)
   }, [])
 

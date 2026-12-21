@@ -1,9 +1,13 @@
 import { Controller, useFieldArray } from 'react-hook-form'
 import { Input, Select, Switch, Textarea } from '../../components/ui/Field'
-import type { Settings } from '../../lib/types'
 import { MediaPicker } from '../library/MediaPicker'
+import { LinkField } from '../ui/LinkField'
 import { AddButton, Group, RowTools } from './Lists'
 import type { FormOf } from './SectionForm'
+
+/** Describes the supplied mural. The same as defaultSettings.hero in backend/src/services/settings.ts. */
+const MURAL_ALT =
+  'Mural of two silhouetted figures clasping hands over a map of Africa, inside a heart woven from kente cloth. Lettering reads: African Union, Unity in Love.'
 
 const two = 'grid gap-6 md:grid-cols-2'
 
@@ -23,14 +27,14 @@ export function BrandFields({ form }: { form: FormOf<'brand'> }) {
           control={control}
           name="logo_url"
           render={({ field, fieldState }) => (
-            <MediaPicker label="Logo" kinds={['image']} hint="Leave empty to use the emblem and name supplied with the site." value={field.value} onChange={field.onChange} error={fieldState.error?.message} />
+            <MediaPicker label="Logo" kinds={['image']} supplied="/images/derived/lockup-640.webp" hint="Shown at the top of every page." value={field.value} onChange={field.onChange} error={fieldState.error?.message} />
           )}
         />
         <Controller
           control={control}
           name="favicon_url"
           render={({ field, fieldState }) => (
-            <MediaPicker label="Browser tab icon" kinds={['image']} hint="A square image works best. Leave empty to use the emblem." value={field.value} onChange={field.onChange} error={fieldState.error?.message} />
+            <MediaPicker label="Browser tab icon" kinds={['image']} supplied="/favicon-180.png" hint="A square image works best." value={field.value} onChange={field.onChange} error={fieldState.error?.message} />
           )}
         />
       </div>
@@ -58,11 +62,11 @@ export function HeroFields({ form }: { form: FormOf<'hero'> }) {
           <MediaPicker
             label="Main artwork"
             kinds={['image']}
-            hint="Leave empty to use the mural supplied with the site."
+            supplied="/images/derived/mural-640.webp"
             value={field.value}
             onChange={(url, media) => {
               field.onChange(url)
-              if (media?.alt) setValue('image_alt', media.alt, { shouldDirty: true })
+              setValue('image_alt', url ? (media?.alt ?? '') : MURAL_ALT, { shouldDirty: true })
             }}
             error={fieldState.error?.message}
           />
@@ -72,34 +76,20 @@ export function HeroFields({ form }: { form: FormOf<'hero'> }) {
       <Group title="Buttons">
         <div className={two}>
           <Input label="First button" {...register('primary_label')} error={errors.primary_label?.message} />
-          <Input label="First button goes to" {...register('primary_href')} error={errors.primary_href?.message} />
+          <Controller control={control} name="primary_href" render={({ field, fieldState }) => <LinkField label="First button goes to" value={field.value} onChange={field.onChange} error={fieldState.error?.message} />} />
           <Input label="Second button" hint="Leave empty to hide it." {...register('secondary_label')} error={errors.secondary_label?.message} />
-          <Input label="Second button goes to" {...register('secondary_href')} error={errors.secondary_href?.message} />
+          <Controller control={control} name="secondary_href" render={({ field, fieldState }) => <LinkField label="Second button goes to" value={field.value} onChange={field.onChange} error={fieldState.error?.message} />} />
         </div>
       </Group>
     </>
   )
 }
 
-const HOME_SECTIONS: [keyof Settings['sections'], string, string][] = [
-  ['emblem', 'The emblem', 'The artwork, taken apart layer by layer.'],
-  ['story', 'Story', 'The opening of your story, with a link to the rest.'],
-  ['initiatives', 'Initiatives', 'What you are working on.'],
-  ['updates', 'Updates', 'The latest news.'],
-  ['gallery', 'Gallery', 'A selection from the gallery.'],
-  ['join', 'Join', 'The cloth and the form people write through.'],
-]
-
-export function HomeSectionsFields({ form }: { form: FormOf<'sections'> }) {
-  return (
-    <div className="flex flex-col divide-y divide-line">
-      {HOME_SECTIONS.map(([name, label, hint]) => (
-        <div key={name} className="py-3 first:pt-0">
-          <Controller control={form.control} name={name} render={({ field }) => <Switch label={label} hint={hint} checked={field.value} onChange={field.onChange} />} />
-        </div>
-      ))}
-    </div>
-  )
+/** Measured as in site/SiteHeader.tsx, which opens the menu up only where its labels fit beside the logo. */
+function foldingMenu(items: { label: string }[]) {
+  const length = items.reduce((sum, { label }) => sum + label.length * 7.4 + 20, 0)
+  if (length < 390) return
+  return `These labels are too long to fit beside the logo${length < 500 ? ' on a small laptop' : ''}, so the links fold into the menu button${length < 500 ? ' there' : ' on every screen'}. Shorten a label or remove a link to keep them in view.`
 }
 
 export function NavigationFields({ form }: { form: FormOf<'navigation'> }) {
@@ -107,6 +97,7 @@ export function NavigationFields({ form }: { form: FormOf<'navigation'> }) {
   const { errors } = formState
   const { fields, append, move, remove } = useFieldArray({ control, name: 'items' })
   const items = watch('items')
+  const folds = foldingMenu(items)
   return (
     <>
       <ul className="flex flex-col gap-5">
@@ -114,7 +105,7 @@ export function NavigationFields({ form }: { form: FormOf<'navigation'> }) {
           <li key={field.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 max-md:border-b max-md:pb-5">
             <div className="grid min-w-0 flex-1 basis-64 gap-3 sm:grid-cols-2">
               <Input label="Label" {...register(`items.${i}.label`)} error={errors.items?.[i]?.label?.message} />
-              <Input label="Goes to" {...register(`items.${i}.href`)} error={errors.items?.[i]?.href?.message} />
+              <Controller control={control} name={`items.${i}.href`} render={({ field: link, fieldState }) => <LinkField label="Goes to" value={link.value} onChange={link.onChange} error={fieldState.error?.message} />} />
             </div>
             <div className="md:mt-7.5">
               <RowTools name={`${items[i]?.label || 'new'} link`} index={i} count={fields.length} onMove={move} onRemove={() => remove(i)} />
@@ -123,11 +114,16 @@ export function NavigationFields({ form }: { form: FormOf<'navigation'> }) {
         ))}
       </ul>
       {(errors.items?.root?.message ?? errors.items?.message) && <p className="border-l border-accent pl-3 text-sm font-medium">{errors.items?.root?.message ?? errors.items?.message}</p>}
+      {folds && (
+        <p role="status" className="border-l border-accent pl-3 text-sm font-medium">
+          {folds}
+        </p>
+      )}
       {fields.length < 8 ? <AddButton onClick={() => append({ label: '', href: '/' })}>Add a link</AddButton> : <p className="text-sm text-muted">Eight links is the most the menu holds.</p>}
       <Group title="Menu button" hint="The one coloured button at the end of the menu.">
         <div className={two}>
           <Input label="Label" {...register('cta_label')} error={errors.cta_label?.message} />
-          <Input label="Goes to" {...register('cta_href')} error={errors.cta_href?.message} />
+          <Controller control={control} name="cta_href" render={({ field, fieldState }) => <LinkField label="Goes to" value={field.value} onChange={field.onChange} error={fieldState.error?.message} />} />
         </div>
       </Group>
     </>

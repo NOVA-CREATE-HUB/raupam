@@ -1,16 +1,26 @@
 import { Suspense, useEffect, useLayoutEffect, useRef } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
+import { ErrorBoundary } from '../components/ErrorBoundary'
 import { useSettings } from '../lib/settings'
+import { recall } from '../lib/storage'
+import { showDark } from '../lib/theme'
 import { SiteFooter } from './SiteFooter'
 import { SiteHeader } from './SiteHeader'
 
-/** theme.js cannot know the site's default on a first visit, so it is applied here unless the visitor has chosen. */
-function useDefaultTheme(theme: 'system' | 'light' | 'dark') {
+/**
+ * theme.js cannot know the site's default on a first visit, so it is applied here unless the visitor has
+ * chosen. With the light and dark button switched off, a choice made earlier no longer counts.
+ */
+function useDefaultTheme(theme: 'system' | 'light' | 'dark', free: boolean) {
   useLayoutEffect(() => {
-    if (localStorage.getItem('raupam-theme')) return
-    const dark = theme === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : theme === 'dark'
-    document.documentElement.classList.toggle('dark', dark)
-  }, [theme])
+    const chosen = recall('raupam-theme')
+    if (free && chosen) return
+    showDark(theme === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : theme === 'dark')
+    // Staff keep their own choice in the CMS.
+    return () => {
+      if (chosen) showDark(chosen === 'dark')
+    }
+  }, [theme, free])
 }
 
 function useFavicon(url: string) {
@@ -34,9 +44,11 @@ function useFocusOnNavigation() {
 }
 
 export function SiteLayout() {
-  const { brand, notice } = useSettings().settings
+  const { brand, notice, features } = useSettings().settings
   const main = useFocusOnNavigation()
-  useDefaultTheme(brand.default_theme)
+  const { pathname } = useLocation()
+  // The CMS decides how its previews are lit.
+  useDefaultTheme(brand.default_theme, features.theme_switch || pathname.startsWith('/preview/'))
   useFavicon(brand.favicon_url)
 
   return (
@@ -51,9 +63,11 @@ export function SiteLayout() {
       )}
       <SiteHeader />
       <main ref={main} id="main" tabIndex={-1} className="overflow-x-clip outline-none">
-        <Suspense fallback={<div className="min-h-dvh" aria-busy="true" />}>
-          <Outlet />
-        </Suspense>
+        <ErrorBoundary at={pathname}>
+          <Suspense fallback={<div className="min-h-dvh" aria-busy="true" />}>
+            <Outlet />
+          </Suspense>
+        </ErrorBoundary>
       </main>
       <SiteFooter />
     </>

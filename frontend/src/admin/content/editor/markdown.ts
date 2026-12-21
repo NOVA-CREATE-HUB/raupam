@@ -32,7 +32,8 @@ function plainCharacters(markdown: string): string {
 /** Drops the empty paragraphs the editor keeps at the end for the cursor. */
 export const tidy = (markdown: string) => plainCharacters(markdown).replace(/(\s|&nbsp;)+$/, '')
 
-const words = (text: string) => text.replace(/&(nbsp|amp|lt|gt);|[\W_]+/g, '')
+/** Only the letters and numbers, of any script. */
+const words = (text: string) => text.replace(/&(nbsp|amp|lt|gt);|[^\p{L}\p{N}]+/gu, '')
 
 let manager: MarkdownManager | undefined
 

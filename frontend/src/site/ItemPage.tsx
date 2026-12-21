@@ -3,7 +3,6 @@ import { pathOf, TYPE_NAMES } from '../lib/content'
 import type { ContentItem, ContentType, Page } from '../lib/types'
 import { useApi } from '../lib/useApi'
 import { usePageMeta } from '../lib/usePageMeta'
-import { useImageSizes } from './GalleryImages'
 import { ItemView } from './ItemView'
 import NotFoundPage from './NotFoundPage'
 import { Blank, LoadError, Loading } from './SectionParts'
@@ -11,12 +10,10 @@ import { Blank, LoadError, Loading } from './SectionParts'
 export default function ItemPage({ type }: { type: ContentType }) {
   const { slug = '' } = useParams()
   const { data: item, error, reload } = useApi<ContentItem>(`/content/${encodeURIComponent(slug)}`)
-  // Waiting for the picture's size means the page appears once, already in its final shape.
-  const { ready } = useImageSizes([item?.image_url ?? ''])
 
   if (error?.status === 404 || (item && item.type !== type)) return <NotFoundPage />
   if (error) return <LoadError error={error} retry={reload} />
-  if (!item || !ready) return <ItemSkeleton />
+  if (!item) return <ItemSkeleton />
   return <LoadedItem key={item.id} item={item} />
 }
 
@@ -40,7 +37,7 @@ function NextItem({ item }: { item: ContentItem }) {
       <Link to={pathOf(next)} className="group frame grid items-center gap-x-12 gap-y-8 py-14 md:grid-cols-12 md:py-20">
         <span className="md:col-span-8">
           <span className="block text-sm text-muted">Next {TYPE_NAMES[item.type].one.toLowerCase()}</span>
-          <span className="mt-3 block font-display text-5xl leading-[0.95] underline decoration-transparent decoration-1 underline-offset-[0.14em] transition-colors duration-500 group-hover:decoration-accent md:text-7xl">
+          <span dir="auto" className="mt-3 block font-display text-5xl leading-[0.95] underline decoration-transparent decoration-1 underline-offset-[0.14em] transition-colors duration-500 group-hover:decoration-accent md:text-7xl">
             {next.title}
           </span>
         </span>

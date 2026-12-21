@@ -1,4 +1,4 @@
-import { plural } from './data'
+import { plural } from '../content/shared'
 import { countSms, SMS_MAX } from './sms'
 
 export function SmsCount({ message }: { message: string }) {

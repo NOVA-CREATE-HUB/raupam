@@ -37,7 +37,7 @@ export const NAVIGATION: { heading?: string; items: NavItem[] }[] = [
   {
     heading: 'Manage',
     items: [
-      { to: '/admin/settings', label: 'Settings', icon: Settings, role: 'super_admin' },
+      { to: '/admin/settings', label: 'Settings', icon: Settings, role: 'admin' },
       { to: '/admin/team', label: 'Team', icon: UsersRound, role: 'super_admin' },
       { to: '/admin/profile', label: 'Profile', icon: UserRound, role: 'editor' },
     ],
