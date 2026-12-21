@@ -52,6 +52,9 @@ export default function ProgrammesPage() {
   ]
 
   const loading = programmes.loading || pillars.loading
+  // Without the pillars there is no telling what a programme belongs to, or what the address asks for.
+  const error = programmes.error ?? pillars.error
+  const reload = () => [programmes, pillars].forEach((list) => list.error && list.reload())
   const filtered = Boolean(pillar || level)
 
   return (
@@ -66,7 +69,7 @@ export default function ProgrammesPage() {
             </div>
           </Loading>
         ) : (
-          !programmes.error &&
+          !error &&
           all.length > 0 && (
             <>
               {pillarChoices.length > 2 || pillarSlug ? <Filters label={words('programmes.pillar_filter')} choices={pillarChoices} chosen={pillarSlug} /> : null}
@@ -83,8 +86,8 @@ export default function ProgrammesPage() {
         <Loading>
           <ListSkeleton />
         </Loading>
-      ) : programmes.error ? (
-        <LoadError error={programmes.error} retry={programmes.reload} />
+      ) : error ? (
+        <LoadError error={error} retry={reload} />
       ) : all.length === 0 ? (
         <Notice title={words('programmes.empty')} />
       ) : shown.length === 0 ? (

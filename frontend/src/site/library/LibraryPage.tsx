@@ -34,8 +34,8 @@ export default function LibraryPage() {
   const gallery = useKind('gallery')
 
   const listed = gallery.items.find((item) => item.slug === slug)
-  // The list has a limit, so an older work is asked for by name.
-  const older = useApi<ContentItem>(slug && !listed && !gallery.loading && !gallery.error ? `/content/${encodeURIComponent(slug)}` : null)
+  // The list has a limit, and may not have come at all, so a work that is not in it is asked for by name.
+  const older = useApi<ContentItem>(slug && !listed && !gallery.loading ? `/content/${encodeURIComponent(slug)}` : null)
   const open = listed ?? (older.data?.type === 'gallery' ? older.data : undefined)
 
   const asked = params.get('tab')

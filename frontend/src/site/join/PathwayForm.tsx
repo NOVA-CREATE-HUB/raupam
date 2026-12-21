@@ -1,5 +1,6 @@
 import { TriangleAlert } from 'lucide-react'
 import { useEffect, useId } from 'react'
+import { flushSync } from 'react-dom'
 import type { FieldErrors, UseFormReturn } from 'react-hook-form'
 import { Link } from 'react-router-dom'
 import type { Pathway } from '../../../../backend/src/shared/kinds'
@@ -76,7 +77,8 @@ export function PathwayForm({ option, form, onSent }: PathwayFormProps) {
       const loose = Object.entries(named)
         .filter(([name]) => !(FIELD_ORDER as readonly string[]).includes(name))
         .map(([, text]) => text)
-      setError('root', { message: loose.length ? loose.join(' ') : message })
+      // Drawn at once, so that focus has somewhere to go: the button that had it was switched off meanwhile.
+      flushSync(() => setError('root', { message: loose.length ? loose.join(' ') : message }))
       if (known[0]) setFocus(known[0])
       else document.getElementById(`${ids}-root`)?.focus()
     }
