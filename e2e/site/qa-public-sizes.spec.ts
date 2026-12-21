@@ -79,7 +79,8 @@ test.describe('a phone on its side', () => {
       await viewer.getByRole('button', { name: button }).scrollIntoViewIfNeeded()
       await expect(viewer.getByRole('button', { name: button })).toBeInViewport({ ratio: 1 })
     }
-    // A finger drawn from right to left across the work turns to the next one.
+    // A finger drawn from right to left across the work, back in sight, turns to the next one.
+    await viewer.getByRole('img').first().scrollIntoViewIfNeeded()
     const box = (await viewer.getByRole('img').first().boundingBox())!
     const touch = await page.context().newCDPSession(page)
     const at = (x: number) => [{ x, y: box.y + box.height / 2 }]
