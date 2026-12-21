@@ -60,9 +60,11 @@ export function SiteHeader() {
         </nav>
         <div className="ml-auto flex items-center justify-end gap-2 sm:gap-4 lg:ml-4">
           {features.theme_switch && <ThemeToggle className="-mr-3 sm:mr-0" />}
-          <div className="hidden sm:block">
-            <ButtonLink to={navigation.cta_href}>{navigation.cta_label}</ButtonLink>
-          </div>
+          {navigation.cta_label && (
+            <div className="hidden sm:block">
+              <ButtonLink to={navigation.cta_href}>{navigation.cta_label}</ButtonLink>
+            </div>
+          )}
         </div>
       </div>
       {open && <Drawer onClose={() => setOpen(false)} />}
@@ -165,9 +167,11 @@ function Drawer({ onClose }: { onClose: () => void }) {
               </li>
             ))}
           </ul>
-          <ButtonLink to={navigation.cta_href} className="mt-8 w-full">
-            {navigation.cta_label}
-          </ButtonLink>
+          {navigation.cta_label && (
+            <ButtonLink to={navigation.cta_href} className="mt-8 w-full">
+              {navigation.cta_label}
+            </ButtonLink>
+          )}
           {contact.email && (
             <a href={`mailto:${contact.email}`} className="mt-4 flex min-h-11 items-center justify-center text-sm break-all">
               {contact.email}

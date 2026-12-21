@@ -5,6 +5,7 @@ import { useSettings, useWords } from '../lib/settings'
 import type { ContentItem } from '../lib/types'
 import { useApi } from '../lib/useApi'
 import { usePageMeta } from '../lib/usePageMeta'
+import { ItemMedia, mediaKind } from './ItemMedia'
 import { ItemSections } from './ItemSections'
 import { Emblem } from './Logo'
 import NotFoundPage from './NotFoundPage'
@@ -26,7 +27,14 @@ export function Document({ item }: { item: ContentItem }) {
   const { brand } = useSettings().settings
   const words = useWords()
   usePageMeta(item.title, item.seo_description || item.summary, item.seo_title)
-  const { title, summary, body, image_url, image_alt, sections, is_sample, updated_at } = item
+  const { title, summary, body, image_url, image_alt, sections, is_sample, updated_at, categories, tags } = item
+  const media = mediaKind(item.media_url)
+  const video = media === 'embed' || media === 'video'
+  const filed = [
+    categories.length > 0 && `${words('item.category')}: ${categories.map(({ name }) => name).join(', ')}`,
+    tags.length > 0 && words('item.tagged', { tags: tags.map(({ name }) => name).join(', ') }),
+    words('page.updated', { date: formatDate(updated_at) }),
+  ].filter(Boolean)
 
   return (
     <article className="pb-20 md:pb-32">
@@ -58,11 +66,26 @@ export function Document({ item }: { item: ContentItem }) {
       {body && (
         <div className="frame mt-14 md:mt-20">
           <Markdown className="prose-document mx-auto max-w-[38rem]">{body}</Markdown>
-          {words('page.updated') && <p className="mx-auto mt-16 max-w-[38rem] border-t pt-5 text-sm text-muted">{words('page.updated', { date: formatDate(updated_at) })}</p>}
+        </div>
+      )}
+
+      {media && (
+        <div className="frame mt-14 md:mt-20">
+          <ItemMedia item={item} className={`mx-auto ${video ? 'max-w-5xl' : 'max-w-[38rem]'}`} />
         </div>
       )}
 
       {sections.length > 0 && <ItemSections sections={sections} />}
+
+      {filed.length > 0 && (
+        <div className="frame mt-16">
+          <div className="mx-auto max-w-[38rem] border-t pt-5 text-sm text-muted">
+            {filed.map((line) => (
+              <p key={String(line)}>{line}</p>
+            ))}
+          </div>
+        </div>
+      )}
     </article>
   )
 }

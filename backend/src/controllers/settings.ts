@@ -3,11 +3,12 @@ import { z } from 'zod'
 import type { Context } from '../context.js'
 import { HttpError } from '../middleware/error.js'
 import { recordActivity } from '../services/activity.js'
+import { hideDeadLinks } from '../services/links.js'
 import { isSettingKey, readAdminSettings, readSettings, SETTING_TITLES, settingSchemas, writeSetting } from '../services/settings.js'
 
 export function settingsController({ store }: Context) {
   const read: RequestHandler = async (_req, res) => {
-    res.json(await readSettings(store))
+    res.json(await hideDeadLinks(store, await readSettings(store)))
   }
 
   const readAll: RequestHandler = async (_req, res) => {

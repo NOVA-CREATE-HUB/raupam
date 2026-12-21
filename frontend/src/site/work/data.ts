@@ -19,6 +19,9 @@ export const detailsOf = <K extends Kind>(item: ContentItem, _type: K) => (item.
 /** A list field that may be missing or, in an older record, not a list at all. */
 export const listOf = (value: unknown): string[] => (Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string' && entry.trim() !== '') : [])
 
+/** An item's summary, when it says more than the longer text that stands above it. */
+export const summaryBeside = (item: ContentItem, main = '') => (main && item.summary.trim() !== main.trim() ? item.summary : '')
+
 export const numberOf = (pillar: ContentItem) => {
   const number = detailsOf(pillar, 'pillar').number
   return typeof number === 'number' && Number.isFinite(number) ? number : null

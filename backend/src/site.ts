@@ -5,24 +5,12 @@ import express, { Router, type Request } from 'express'
 import { clientOrigins, isProduction } from './config/env.js'
 import { createPageLimit } from './middleware/rateLimit.js'
 import { readSettings } from './services/settings.js'
-import { itemPath, KINDS, OWN_PAGE } from './shared/kinds.js'
+import { itemPath, OWN_PAGE } from './shared/kinds.js'
+import { PAGE_WORDS } from './shared/words.js'
 import { listAll, type ContentItem, type Section, type Store } from './store/types.js'
 
 const DIST = fileURLToPath(new URL('../../frontend/dist', import.meta.url))
 const SOCIAL_CARD = '/images/derived/social-card.jpg'
-
-/**
- * The site's own pages. Settings, Search and sharing names and describes each one; these names are
- * only used when it does not.
- */
-const SECTIONS: Record<string, string> = {
-  '/about': 'About',
-  '/work': 'Our work',
-  '/programmes': KINDS.initiative.many,
-  '/publications': KINDS.story.many,
-  '/library': KINDS.gallery.many,
-  '/join': 'Join',
-}
 
 /** Addresses the site used before the mandate. They lead to the page that replaced them, item addresses included. */
 export const MOVED: Record<string, string> = {
@@ -86,28 +74,27 @@ export async function describePage(store: Store, path: string): Promise<PageMeta
     image: seo.image_url || SOCIAL_CARD,
     favicon: brand.favicon_url,
   }
-  if (path === '/unsubscribe') return { ...base, title: `Unsubscribe | ${brand.name}` }
+  if (path === '/unsubscribe') return { ...base, title: `${words['unsubscribe.title']} | ${brand.name}` }
   if (path === '/' || base.hidden) return base
 
-  const section = SECTIONS[path]
-  if (section) {
+  if (Object.hasOwn(PAGE_WORDS, path)) {
+    const own = PAGE_WORDS[path as keyof typeof PAGE_WORDS]
     const custom = seo.pages.find((page) => page.path === path)
-    const fallback = path === '/join' ? words['join.title'] : section
     return {
       ...base,
-      title: custom?.title || `${fallback} | ${brand.name}`,
-      description: custom?.description || (path === '/about' ? story.heading : '') || base.description,
+      title: custom?.title || `${words[own.title]} | ${brand.name}`,
+      description: custom?.description || words[own.description] || (path === '/about' ? story.heading : '') || base.description,
     }
   }
 
   const slug = path.split('/').pop() ?? ''
   const { rows } = await store.list('content_items', { where: { slug, status: 'published' }, limit: 1 })
   const item = rows[0]
-  if (!item || pathOf(item) !== path) return { ...base, status: 404, hidden: true, title: `Page not found | ${brand.name}` }
+  if (!item || pathOf(item) !== path) return { ...base, status: 404, hidden: true, title: `${words['missing.title']} | ${brand.name}` }
   return {
     ...base,
     title: item.seo_title || `${item.title} | ${brand.name}`,
-    description: item.seo_description || item.summary || excerpt(item.body || bodyOf(item.sections)) || base.description,
+    description: item.seo_description || item.summary || excerpt(String(item.details?.mission ?? '')) || excerpt(item.body || bodyOf(item.sections)) || base.description,
     image: item.image_url || imageOf(item.sections) || base.image,
   }
 }
@@ -155,7 +142,7 @@ export function createSite(store: Store): Router {
       order: [{ column: 'id', ascending: true }],
     })
     const entries = [
-      ...['/', ...Object.keys(SECTIONS)].map((path) => ({ path, changed: '' })),
+      ...['/', ...Object.keys(PAGE_WORDS)].map((path) => ({ path, changed: '' })),
       ...items.map((item) => ({ path: pathOf(item), changed: `<lastmod>${new Date(item.updated_at).toISOString()}</lastmod>` })),
     ]
     const urls = entries.map(({ path, changed }) => `<url><loc>${escape(originOf(req) + path)}</loc>${changed}</url>`).join('')

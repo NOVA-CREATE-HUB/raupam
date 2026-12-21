@@ -69,7 +69,9 @@ export function SettingsPanel({ form, item, editable, autoSlug, onSlugTouched }:
   const author = people.find(({ user_id }) => user_id === author_id)
 
   return (
-    <Panel>
+    // Beside the text it stays in view and scrolls by itself, without moving the page:
+    // it is as tall as the room below the action bar before anything is scrolled. Under the text, on a small screen, it scrolls with the page.
+    <Panel className="@4xl:sticky @4xl:top-(--editor-bar) @4xl:max-h-[max(20rem,calc(100dvh-15rem))] @4xl:overflow-y-auto @4xl:overscroll-contain @4xl:[scrollbar-width:thin]">
       <fieldset disabled={!editable} aria-label="Settings" className="min-w-0">
         {placement && (
           <Group title={type === 'gallery' ? 'Library' : 'Where it belongs'}>
@@ -118,7 +120,7 @@ export function SettingsPanel({ form, item, editable, autoSlug, onSlugTouched }:
           {slugChanges && (
             <p className="flex gap-2.5 rounded-md bg-hold-fill p-3 text-sm text-hold">
               <TriangleAlert size={17} className="mt-0.5 shrink-0" aria-hidden />
-              This page is live. Links people have already shared to the old address will stop working.
+              This page is live. The menu and the foot of the site follow it to the new address, but links people have already shared to the old one will stop working.
             </p>
           )}
         </Group>

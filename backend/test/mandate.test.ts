@@ -151,6 +151,19 @@ describe('details and pillars', () => {
     await admin('DELETE', `/api/content/${linked.body.id}`)
   })
 
+  it('keeps a summary that repeats the mission or the purpose in step with it', async () => {
+    for (const [type, lead] of [['pillar', 'mission'], ['engine', 'purpose']] as const) {
+      const { id, summary, details } = (await list(`type=${type}`)).items[1]
+      assert.equal(summary, details[lead])
+      const save = async (fields: object) => (await admin('PUT', `/api/content/${id}`, fields)).body.summary
+      assert.equal(await save({ details: { [lead]: 'New words' } }), 'New words')
+      assert.equal(await save({ details: { [lead]: 'x'.repeat(501) } }), '', 'too long for a summary, so the site shows the longer text itself')
+      assert.equal(await save({ summary: 'Its own sentence' }), 'Its own sentence')
+      assert.equal(await save({ details }), 'Its own sentence', 'a summary somebody wrote is left alone')
+      assert.equal(await save({ summary }), summary)
+    }
+  })
+
   it('keeps one flagship publication', async () => {
     const report = (await call('GET', '/content/state-of-africa-report')).body
     assert.equal(report.details.flagship, true)

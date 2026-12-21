@@ -428,11 +428,14 @@ test('team', async () => {
 
 test('site wording, colours and switches', async () => {
   const put = (key: string, value: unknown, who = 'admin') => h.api('PUT', '/site-settings', { key, value }, who as never)
-  const pub = (await h.api('GET', '/site-settings')).body
-  assert.equal(pub.messages, undefined)
+  assert.equal((await h.api('GET', '/site-settings')).body.messages, undefined)
+  // The CMS starts from what is saved. Visitors get no label for a link whose page is not public.
+  const pub = (await h.api('GET', '/admin/settings', undefined, 'admin')).body
 
-  // Only what differs from the original is stored, and unknown names are dropped.
-  const saved = await put('words', { ...pub.words, 'join.button': 'Send it', nonsense: 'x' })
+  // Only what differs from the original is stored, and unknown names are dropped. Visitors do not get the
+  // words of a link whose page is not public, so what is saved starts from the settings of the CMS.
+  const { words } = (await h.api('GET', '/admin/settings', undefined, 'admin')).body
+  const saved = await put('words', { ...words, 'join.button': 'Send it', nonsense: 'x' })
   assert.equal(saved.status, 200)
   const row = (await h.store.list('site_settings')).rows.find((r: any) => r.key === 'words')!
   assert.deepEqual(row.value, { 'join.button': 'Send it' })

@@ -3,8 +3,8 @@ import { Markdown } from '../../components/Markdown'
 import { Reveal } from '../../components/Reveal'
 import { useWords } from '../../lib/settings'
 import type { ContentItem } from '../../lib/types'
-import { Blank } from '../SectionParts'
-import { detailsOf, listOf, stepsOf, type KindList } from './data'
+import { Blank, SampleTag } from '../SectionParts'
+import { detailsOf, listOf, stepsOf, summaryBeside, type KindList } from './data'
 import { ListsState } from './Parts'
 import { EngineSummary, isEconomic } from './WorkEconomy'
 
@@ -13,9 +13,9 @@ export function TrainingPanel({ modules, engines }: { modules: KindList; engines
   // The engines that form people rather than capital stand behind the training.
   const forming = engines.items.filter((engine) => !isEconomic(engine))
   return (
-    <ListsState lists={[modules]} empty={words('work.training_empty')} skeleton={<TrainingSkeleton />}>
+    <ListsState lists={[modules, { ...engines, items: forming }]} empty={words('work.training_empty')} skeleton={<TrainingSkeleton />}>
       <div className="flex flex-col gap-24 md:gap-36">
-        <Modules modules={modules.items} />
+        {modules.items.length > 0 && <Modules modules={modules.items} />}
         <Cycle />
         {forming.length > 0 && (
           <section aria-labelledby="engines-heading" className="frame">
@@ -58,6 +58,16 @@ function Modules({ modules }: { modules: ContentItem[] }) {
                   <p dir="auto" className="mt-5 max-w-[46ch] text-lg leading-relaxed">
                     <span className="sr-only">{words('work.purpose')}: </span>
                     {purpose || module.summary}
+                  </p>
+                )}
+                {summaryBeside(module, purpose) && (
+                  <p dir="auto" className="mt-4 max-w-[52ch] leading-relaxed text-muted">
+                    {module.summary}
+                  </p>
+                )}
+                {module.is_sample && (
+                  <p className="mt-5">
+                    <SampleTag />
                   </p>
                 )}
                 {listed.length > 0 && (

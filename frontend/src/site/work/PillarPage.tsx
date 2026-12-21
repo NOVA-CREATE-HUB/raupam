@@ -11,7 +11,7 @@ import { PublicationRow } from '../publications/PublicationRow'
 import { Blank, Loading, SampleTag } from '../SectionParts'
 import { SiteTextLink } from '../SiteTextLink'
 import { detailsOf, listOf, numberOf, pathOf, useKind, usePillars, type KindList } from './data'
-import { BackLink, ItemGate, useItem } from './Detail'
+import { BackLink, ItemGate, LeadImage, useItem } from './Detail'
 import { Fact, RuledList } from './Parts'
 
 export default function PillarPage() {
@@ -61,6 +61,12 @@ function Pillar({ pillar }: { pillar: ContentItem }) {
           </div>
         </div>
       </header>
+
+      {pillar.image_url && (
+        <div className="frame mt-14 grid gap-x-12 md:mt-20 lg:grid-cols-12">
+          <LeadImage url={pillar.image_url} alt={pillar.image_alt} />
+        </div>
+      )}
 
       <Reveal className="frame mt-16 md:mt-24">
         <dl className="grid gap-x-12 gap-y-10 border-t pt-10 md:grid-cols-3">

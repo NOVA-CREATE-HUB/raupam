@@ -64,6 +64,7 @@ export function Viewer({ item, items, onClose }: { item: ContentItem; items: Con
           )}
           {item.body && <Markdown className="text-sm text-muted">{item.body}</Markdown>}
           {item.categories.length > 0 && <p className="text-sm text-muted">{item.categories.map((category) => category.name).join(', ')}</p>}
+          {item.tags.length > 0 && <p className="text-sm text-muted">{words('item.tagged', { tags: item.tags.map((tag) => tag.name).join(', ') })}</p>}
           {item.is_sample && (
             <p>
               <SampleTag />

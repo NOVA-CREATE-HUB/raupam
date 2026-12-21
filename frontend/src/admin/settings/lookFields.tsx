@@ -77,9 +77,9 @@ export function HeroFields({ form }: { form: FormOf<'hero'> }) {
       <Group title="Buttons">
         <div className={two}>
           <Input label="First button" {...register('primary_label')} error={errors.primary_label?.message} />
-          <Controller control={control} name="primary_href" render={({ field, fieldState }) => <LinkField label="First button goes to" value={field.value} onChange={field.onChange} error={fieldState.error?.message} />} />
+          <Controller control={control} name="primary_href" render={({ field, fieldState }) => <LinkField hides label="First button goes to" value={field.value} onChange={field.onChange} error={fieldState.error?.message} />} />
           <Input label="Second button" hint="Leave empty to hide it." {...register('secondary_label')} error={errors.secondary_label?.message} />
-          <Controller control={control} name="secondary_href" render={({ field, fieldState }) => <LinkField label="Second button goes to" value={field.value} onChange={field.onChange} error={fieldState.error?.message} />} />
+          <Controller control={control} name="secondary_href" render={({ field, fieldState }) => <LinkField hides label="Second button goes to" value={field.value} onChange={field.onChange} error={fieldState.error?.message} />} />
         </div>
       </Group>
     </>
@@ -106,7 +106,7 @@ export function NavigationFields({ form }: { form: FormOf<'navigation'> }) {
           <li key={field.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 max-md:border-b max-md:pb-5">
             <div className="grid min-w-0 flex-1 basis-64 gap-3 sm:grid-cols-2">
               <Input label="Label" {...register(`items.${i}.label`)} error={errors.items?.[i]?.label?.message} />
-              <Controller control={control} name={`items.${i}.href`} render={({ field: link, fieldState }) => <LinkField label="Goes to" value={link.value} onChange={link.onChange} error={fieldState.error?.message} />} />
+              <Controller control={control} name={`items.${i}.href`} render={({ field: link, fieldState }) => <LinkField hides label="Goes to" value={link.value} onChange={link.onChange} error={fieldState.error?.message} />} />
             </div>
             <div className="md:mt-7.5">
               <RowTools name={`${items[i]?.label || 'new'} link`} index={i} count={fields.length} onMove={move} onRemove={() => remove(i)} />
@@ -124,7 +124,7 @@ export function NavigationFields({ form }: { form: FormOf<'navigation'> }) {
       <Group title="Menu button" hint="The one coloured button at the end of the menu.">
         <div className={two}>
           <Input label="Label" {...register('cta_label')} error={errors.cta_label?.message} />
-          <Controller control={control} name="cta_href" render={({ field, fieldState }) => <LinkField label="Goes to" value={field.value} onChange={field.onChange} error={fieldState.error?.message} />} />
+          <Controller control={control} name="cta_href" render={({ field, fieldState }) => <LinkField hides label="Goes to" value={field.value} onChange={field.onChange} error={fieldState.error?.message} />} />
         </div>
       </Group>
     </>

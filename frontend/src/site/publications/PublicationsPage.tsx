@@ -11,7 +11,7 @@ import { useImageSizes } from '../GalleryImages'
 import { Blank, LoadError, Loading, Notice, SampleTag, SectionHead } from '../SectionParts'
 import { detailsOf, pathOf, useKind } from '../work/data'
 import { Tag } from '../work/Detail'
-import { Filters, withParam, type Choice } from '../work/Filters'
+import { categoryFilter, Filters, inCategory, withParam, type Choice } from '../work/Filters'
 import { isFlagship, isPublicationType, newestFirst, PublicationRow, publishedOf, useTypeName } from './PublicationRow'
 
 const loadBoard = () => import('../../effects/SplitFlap')
@@ -34,17 +34,21 @@ export default function PublicationsPage() {
   const kindOf = (item: ContentItem) => detailsOf(item, 'story').kind
   const asked = params.get('type')
   const type = isPublicationType(asked) ? asked : ''
+  const ofType = all.filter((item) => !type || kindOf(item) === type)
+  const category = categoryFilter(all, ofType, pathname, params, words('publications.all_categories'))
+  const inChosen = all.filter((item) => inCategory(item, category.chosen))
   const flagship = all.find(isFlagship)
-  // The flagship stands above the list; it joins the list only when a type is chosen.
-  const shown = type ? all.filter((item) => kindOf(item) === type) : all.filter((item) => item !== flagship)
+  const filtered = Boolean(type || category.chosen)
+  // The flagship stands above the list; it joins the list only when a filter is chosen.
+  const shown = ofType.filter((item) => inCategory(item, category.chosen) && (filtered || item !== flagship))
   const latest = all.filter((item) => item !== flagship).slice(0, 5)
 
   const choices: Choice[] = [
-    { key: '', label: words('publications.all_types'), count: all.length, href: withParam(pathname, params, 'type', '') },
+    { key: '', label: words('publications.all_types'), count: inChosen.length, href: withParam(pathname, params, 'type', '') },
     ...TYPES.filter((key) => key === type || all.some((item) => kindOf(item) === key)).map((key) => ({
       key,
       label: typeName(key),
-      count: all.filter((item) => kindOf(item) === key).length,
+      count: inChosen.filter((item) => kindOf(item) === key).length,
       href: withParam(pathname, params, 'type', key),
     })),
   ]
@@ -63,10 +67,13 @@ export default function PublicationsPage() {
       ) : (
         <>
           {split_flap && latest.length > 0 && <Board items={latest} />}
-          {flagship && !type && <Flagship item={flagship} />}
-          <div className="frame mt-16 mb-4 md:mt-24">{choices.length > 2 || type ? <Filters label={words('publications.type_filter')} choices={choices} chosen={type} /> : null}</div>
+          {flagship && !filtered && <Flagship item={flagship} />}
+          <div className="frame mt-16 mb-4 flex flex-col gap-3 md:mt-24">
+            {choices.length > 2 || type ? <Filters label={words('publications.type_filter')} choices={choices} chosen={type} /> : null}
+            {category.choices.length > 2 || category.chosen ? <Filters label={words('publications.category_filter')} choices={category.choices} chosen={category.chosen} /> : null}
+          </div>
           {shown.length === 0 ? (
-            <Notice title={words('publications.none_match')}>
+            <Notice title={words(category.chosen ? 'publications.none_in_category' : 'publications.none_match')}>
               <Link to={pathname} replace className="inline-flex min-h-11 items-center underline decoration-accent underline-offset-8">
                 {words('publications.show_all')}
               </Link>
