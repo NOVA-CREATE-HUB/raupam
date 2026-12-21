@@ -29,7 +29,7 @@ export function App() {
       <Suspense fallback={<div className="min-h-dvh" aria-busy="true" />}>
         <Routes>
           <Route path="/admin/*" element={<AdminApp />} />
-          <Route path="/preview/:id" element={<PreviewPage />} />
+          <Route path="/preview/:id/*" element={<PreviewPage />} />
           <Route element={<SiteLayout />}>
             <Route index element={<HomePage />} />
             <Route path="story" element={<StoryPage />} />

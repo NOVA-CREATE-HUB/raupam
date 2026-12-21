@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
+import { Archive, Check, ChevronLeft, ChevronRight, CircleDashed, Clock, PenLine, Search, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
@@ -22,31 +22,38 @@ export function Panel({ children, className = '' }: { children: ReactNode; class
   return <section className={`rounded-lg bg-surface p-5 shadow-soft md:p-7 ${className}`}>{children}</section>
 }
 
-type Tone = 'good' | 'hold' | 'neutral'
+type Tone = 'good' | 'hold' | 'neutral' | 'bad'
 const TONES: Record<Tone, string> = {
   good: 'bg-good-fill text-good',
   hold: 'bg-hold-fill text-hold',
   neutral: 'bg-neutral-fill text-neutral',
+  bad: 'bg-ink text-bg',
 }
-const STATUS: Record<string, [Tone, string]> = {
-  published: ['good', 'Published'],
-  scheduled: ['hold', 'Scheduled'],
-  pending: ['hold', 'In review'],
-  draft: ['neutral', 'Draft'],
-  archived: ['neutral', 'Archived'],
+/** The icon says the same as the colour, for people who cannot tell the colours apart. */
+const STATUS: Record<string, [Tone, string, LucideIcon?]> = {
+  published: ['good', 'Published', Check],
+  scheduled: ['hold', 'Scheduled', Clock],
+  pending: ['hold', 'In review', CircleDashed],
+  draft: ['neutral', 'Draft', PenLine],
+  archived: ['neutral', 'Archived', Archive],
   new: ['hold', 'Unread'],
   reviewed: ['neutral', 'Read'],
-  contacted: ['good', 'Contacted'],
-  subscribed: ['good', 'Subscribed'],
+  contacted: ['good', 'Contacted', Check],
+  subscribed: ['good', 'Subscribed', Check],
   unsubscribed: ['neutral', 'Unsubscribed'],
-  sent: ['good', 'Sent'],
-  simulated: ['hold', 'Simulated'],
-  failed: ['neutral', 'Failed'],
+  sent: ['good', 'Sent', Check],
+  simulated: ['hold', 'Simulated', CircleDashed],
+  failed: ['bad', 'Failed', TriangleAlert],
 }
 
 export function StatusBadge({ status }: { status: string }) {
-  const [tone, label] = STATUS[status] ?? ['neutral', status]
-  return <span className={`inline-block rounded-sm px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${TONES[tone]}`}>{label}</span>
+  const [tone, label, Icon] = STATUS[status] ?? ['neutral', status]
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-sm px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${TONES[tone]}`}>
+      {Icon && <Icon size={12} strokeWidth={2.25} aria-hidden="true" />}
+      {label}
+    </span>
+  )
 }
 
 export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
@@ -61,9 +68,14 @@ export function EmptyState({ title, children, action }: { title: string; childre
 
 export function ErrorState({ error, retry }: { error: ApiError; retry: () => void }) {
   return (
-    <EmptyState title="This did not load" action={<Button variant="outline" onClick={retry}>Try again</Button>}>
-      {error.message}
-    </EmptyState>
+    <div role="alert" className="flex flex-col items-center gap-3 px-6 py-16 text-center">
+      <TriangleAlert size={28} strokeWidth={1.5} aria-hidden="true" className="text-accent" />
+      <h2 className="text-3xl">This did not load</h2>
+      <p className="max-w-[46ch] text-sm text-muted">{error.message}</p>
+      <Button variant="outline" onClick={retry} className="mt-3">
+        Try again
+      </Button>
+    </div>
   )
 }
 
@@ -95,7 +107,7 @@ export function SearchInput({ value, onChange, label }: { value: string; onChang
         value={text}
         onChange={(event) => setText(event.target.value)}
         placeholder={label}
-        className="min-h-11 w-full rounded-md bg-surface pr-4 pl-10 text-sm shadow-soft placeholder:text-muted"
+        className="min-h-11 w-full rounded-md bg-surface pr-4 pl-10 text-base shadow-soft placeholder:text-muted md:text-sm"
       />
     </label>
   )
@@ -105,7 +117,7 @@ export function FilterSelect({ value, onChange, label, children }: { value: stri
   return (
     <label className="block">
       <span className="sr-only">{label}</span>
-      <select value={value} onChange={(event) => onChange(event.target.value)} className="min-h-11 rounded-md bg-surface px-3 text-sm shadow-soft">
+      <select value={value} onChange={(event) => onChange(event.target.value)} className="min-h-11 rounded-md bg-surface px-3 text-base shadow-soft md:text-sm">
         {children}
       </select>
     </label>

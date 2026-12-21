@@ -136,7 +136,7 @@ export const defaultSettings: Settings = {
   hero: {
     headline: 'African unity, in love.',
     subtitle:
-      'Two people, one cloth, and a continent held between their hands. This is the Real African Union: the Pan-African Mandate.',
+      'Two people, one cloth, and a continent behind their joined hands. This is the Real African Union: the Pan-African Mandate.',
     mission: '',
     image_url: '',
     image_alt:

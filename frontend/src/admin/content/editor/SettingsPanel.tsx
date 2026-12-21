@@ -1,0 +1,195 @@
+import { TriangleAlert } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { Controller, type UseFormReturn } from 'react-hook-form'
+import { Input, Select, Switch, Textarea } from '../../../components/ui/Field'
+import { pathOf, TYPE_NAMES } from '../../../lib/content'
+import type { ContentItem, ContentType, Page, Profile } from '../../../lib/types'
+import { useApi } from '../../../lib/useApi'
+import { MediaPicker } from '../../library/MediaPicker'
+import { useStaff } from '../../session'
+import { Panel } from '../../ui'
+import { isAdmin, slugify, timeZoneName, TYPES } from '../shared'
+import { SearchPreview } from './SearchPreview'
+import { TermPicker } from './TermPicker'
+import type { Values } from './values'
+
+interface Props {
+  form: UseFormReturn<Values>
+  item: ContentItem | undefined
+  editable: boolean
+  /** The address still follows the title. */
+  autoSlug: boolean
+  onSlugTouched: () => void
+}
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-5 border-t py-6 first:border-0 first:pt-0 last:pb-0">
+      <h2 className="text-2xl">{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+export function SettingsPanel({ form, item, editable, autoSlug, onSlugTouched }: Props) {
+  const staff = useStaff()
+  const admin = isAdmin(staff)
+  const team = useApi<Page<Profile>>(admin ? '/team' : null)
+  const { register, control, watch, setValue, formState } = form
+  const { errors } = formState
+  const [type, title, typedSlug, summary, image_url, author_id, seoTitle, seoDescription] = watch([
+    'type', 'title', 'slug', 'summary', 'image_url', 'author_id', 'seo_title', 'seo_description',
+  ])
+  const slug = autoSlug ? slugify(title) : typedSlug
+  const wasLive = Boolean(item?.published_at)
+  const slugChanges = item?.status === 'published' && slug !== item.slug
+
+  const people = team.data?.items ?? []
+  const author = people.find(({ user_id }) => user_id === author_id)
+
+  return (
+    <Panel>
+      <fieldset disabled={!editable} aria-label="Settings" className="min-w-0">
+        <Group title="Address">
+          {!wasLive && (
+            <Select label="Kind" value={type} onChange={(event) => setValue('type', event.target.value as ContentType, { shouldDirty: true })}>
+              {TYPES.map((name) => (
+                <option key={name} value={name}>
+                  {TYPE_NAMES[name].one}
+                </option>
+              ))}
+            </Select>
+          )}
+          <Input
+            label="Address on the site"
+            value={slug}
+            error={errors.slug?.message}
+            spellCheck={false}
+            autoCapitalize="none"
+            onChange={(event) => {
+              onSlugTouched()
+              setValue('slug', event.target.value.toLowerCase().replace(/\s+/g, '-'), { shouldDirty: true, shouldValidate: Boolean(errors.slug) })
+            }}
+          />
+          <p className="-mt-2 text-sm break-all text-muted">{window.location.origin + pathOf({ type, slug: slug || '…' })}</p>
+          {slugChanges && (
+            <p className="flex gap-2.5 rounded-md bg-hold-fill p-3 text-sm text-hold">
+              <TriangleAlert size={17} className="mt-0.5 shrink-0" aria-hidden />
+              This page is live. Links people have already shared to the old address will stop working.
+            </p>
+          )}
+        </Group>
+
+        <Group title="Main image">
+          <Controller
+            control={control}
+            name="image_url"
+            render={({ field }) => (
+              <MediaPicker
+                label="Image"
+                kinds={['image']}
+                value={field.value}
+                error={errors.image_url?.message}
+                onChange={(url, media) => {
+                  field.onChange(url)
+                  // A new picture needs its own description, never the last one's.
+                  setValue('image_alt', url ? (media?.alt ?? '') : '', { shouldDirty: true, shouldValidate: Boolean(errors.image_alt) })
+                }}
+              />
+            )}
+          />
+          {image_url && (
+            <Textarea label="What the image shows" rows={2} className="field-sizing-content" hint="Read aloud to people who cannot see it. Needed before publishing." error={errors.image_alt?.message} {...register('image_alt')} />
+          )}
+        </Group>
+
+        <Group title="Categories and tags">
+          <Controller
+            control={control}
+            name="categories"
+            render={({ field }) => (
+              <TermPicker label="Categories" one="category" path="/categories" value={field.value} onChange={field.onChange} canCreate={admin && editable} error={errors.categories?.message} />
+            )}
+          />
+          <Controller
+            control={control}
+            name="tags"
+            render={({ field }) => <TermPicker label="Tags" one="tag" path="/tags" value={field.value} onChange={field.onChange} canCreate={admin && editable} error={errors.tags?.message} />}
+          />
+        </Group>
+
+        {type === 'initiative' && (
+          <Group title="Date and place">
+            <Input type="datetime-local" label="When (optional)" hint={`Your time zone: ${timeZoneName()}`} error={errors.event_date?.message} {...register('event_date')} />
+            <Input label="Where (optional)" error={errors.location?.message} {...register('location')} />
+          </Group>
+        )}
+
+        <Group title="Video or document">
+          <Controller
+            control={control}
+            name="media_url"
+            render={({ field }) => (
+              <MediaPicker label="Video or document" kinds={['video', 'document']} value={field.value} onChange={field.onChange} error={errors.media_url?.message} hint="Shown with the text on its page" />
+            )}
+          />
+        </Group>
+
+        <Group title="In lists">
+          <Controller
+            control={control}
+            name="is_featured"
+            render={({ field }) => <Switch label="Featured" hint="Shown first and larger" checked={field.value} onChange={field.onChange} disabled={!editable} />}
+          />
+          <Controller
+            control={control}
+            name="is_sample"
+            render={({ field }) => <Switch label="Sample" hint="Marks this as an example, not a real programme or event" checked={field.value} onChange={field.onChange} disabled={!editable} />}
+          />
+          <Input type="number" inputMode="numeric" label="Order" hint="Lower numbers come first. Items with the same number go newest first." error={errors.sort_order?.message} {...register('sort_order', { valueAsNumber: true })} />
+          {admin && (
+            <Select label="Author" value={author_id ?? ''} onChange={(event) => setValue('author_id', event.target.value || null, { shouldDirty: true })}>
+              <option value="">No author</option>
+              {author_id && !author && <option value={author_id}>{item?.author_name || staff.full_name || staff.email}</option>}
+              {people.map(({ user_id, full_name, email }) => (
+                <option key={user_id} value={user_id}>
+                  {full_name || email}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Group>
+
+        <Group title="Search and sharing">
+          <Input
+            label="Title in search results"
+            placeholder={title}
+            hint={<Count text={seoTitle || title} max={60} fallback={!seoTitle && 'Uses the title.'} />}
+            error={errors.seo_title?.message}
+            {...register('seo_title')}
+          />
+          <Textarea
+            label="Description"
+            rows={3}
+            placeholder={summary}
+            hint={<Count text={seoDescription || summary} max={155} fallback={!seoDescription && 'Uses the summary.'} />}
+            error={errors.seo_description?.message}
+            {...register('seo_description')}
+          />
+          <SearchPreview control={control} />
+        </Group>
+      </fieldset>
+    </Panel>
+  )
+}
+
+/** Advice, not a limit: search engines cut longer texts off. */
+function Count({ text, max, fallback }: { text: string; max: number; fallback: string | false }) {
+  const { length } = text
+  return (
+    <>
+      {fallback && `${fallback} `}
+      {length > max ? `${length} characters. Search engines usually cut it off after ${max}.` : `${length} of ${max} characters`}
+    </>
+  )
+}
