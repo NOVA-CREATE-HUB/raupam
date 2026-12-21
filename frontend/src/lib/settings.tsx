@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useContext, useLayoutEffect, useMemo, type ReactNode } from 'react'
 import { fill } from '../../../backend/src/shared/fill'
 import type { WordKey } from '../../../backend/src/shared/words'
 import { ApiError } from './api'
@@ -15,15 +15,13 @@ interface SettingsContext {
 const Context = createContext<SettingsContext | null>(null)
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
-  const { data, error, reload } = useApi<Settings>('/site-settings')
-  const [saved, setSaved] = useState<Settings>()
-  const settings = saved ?? data
+  const { data: settings, error, reload, setData } = useApi<Settings>('/site-settings')
 
   useLayoutEffect(() => {
     if (settings) applyTheme(settings)
   }, [settings])
 
-  const value = useMemo(() => settings && { settings, replaceSettings: setSaved }, [settings])
+  const value = useMemo(() => settings && { settings, replaceSettings: (next: Settings) => setData(() => next) }, [settings, setData])
 
   if (value) return <Context value={value}>{children}</Context>
   if (error) return <Unreachable error={error} retry={reload} />
