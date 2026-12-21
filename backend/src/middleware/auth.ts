@@ -1,23 +1,23 @@
 import type { Request, RequestHandler } from 'express'
 import type { AuthProvider } from '../services/auth.js'
-import type { AdminProfile, Role, Store } from '../store/types.js'
+import type { Profile, Role, Store } from '../store/types.js'
 import { HttpError } from './error.js'
 
 declare global {
   namespace Express {
     interface Request {
-      staff?: AdminProfile
+      staff?: Profile
     }
   }
 }
 
 export function createAuthMiddleware(store: Store, auth: AuthProvider) {
-  async function identify(req: Request): Promise<AdminProfile | undefined> {
+  async function identify(req: Request): Promise<Profile | undefined> {
     const token = req.headers.authorization?.match(/^Bearer (.+)$/)?.[1]
     if (!token) return undefined
     const user = await auth.verify(token)
     if (!user) return undefined
-    const { rows } = await store.list('admin_profiles', { where: { user_id: user.id }, limit: 1 })
+    const { rows } = await store.list('profiles', { where: { user_id: user.id }, limit: 1 })
     return rows[0]
   }
 
@@ -36,7 +36,12 @@ export function createAuthMiddleware(store: Store, auth: AuthProvider) {
       next()
     }
 
-  return { optional, staff: requireRole('admin', 'editor'), admin: requireRole('admin') }
+  return {
+    optional,
+    staff: requireRole('super_admin', 'admin', 'editor'),
+    admin: requireRole('super_admin', 'admin'),
+    superAdmin: requireRole('super_admin'),
+  }
 }
 
 export type AuthMiddleware = ReturnType<typeof createAuthMiddleware>

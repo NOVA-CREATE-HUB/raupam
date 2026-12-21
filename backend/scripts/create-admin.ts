@@ -11,5 +11,5 @@ if (!usesSupabase) throw new Error('Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_K
 
 const client = createServiceClient()
 const user = await createSupabaseAuth(client).createUser(email.toLowerCase(), password)
-await createSupabaseStore(client).insert('admin_profiles', { user_id: user.id, email: user.email, full_name, role: 'admin' })
+await createSupabaseStore(client).insert('profiles', { user_id: user.id, email: user.email, full_name, role: 'super_admin' })
 console.log(`${email} can now sign in at /admin.`)

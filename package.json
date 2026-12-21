@@ -7,6 +7,7 @@
     "dev": "concurrently -n api,web -c yellow,green \"npm run dev -w backend\" \"npm run dev -w frontend\"",
     "build": "npm run build -w backend && npm run build -w frontend",
     "start": "npm start -w backend",
+    "db:schema": "node supabase/build-schema.mjs",
     "typecheck": "npm run typecheck -w backend && npm run typecheck -w frontend",
     "test": "npm test -w backend",
     "test:e2e": "playwright test -c e2e/playwright.config.ts"

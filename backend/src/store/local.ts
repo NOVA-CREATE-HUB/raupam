@@ -1,12 +1,12 @@
-import { mkdirSync, readFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PGlite } from '@electric-sql/pglite'
 import { DuplicateError, type Query, type Store, type TableName } from './types.js'
 
-const SCHEMA = fileURLToPath(new URL('../../../supabase/schema.sql', import.meta.url))
+const MIGRATIONS = fileURLToPath(new URL('../../../supabase/migrations', import.meta.url))
 
-/** The parts of a Supabase project that schema.sql relies on. */
+/** The parts of a Supabase project that the migrations rely on. */
 const SUPABASE_STUB = `
   do $$ begin
     if not exists (select 1 from pg_roles where rolname = 'anon') then
@@ -24,12 +24,26 @@ const SUPABASE_STUB = `
   grant usage on schema auth to anon, authenticated, service_role;
 `
 
-/** Real Postgres running in-process, using the same schema.sql that Supabase gets. */
+/** Runs each migration once, in name order, as the Supabase CLI does. */
+async function migrate(db: PGlite) {
+  await db.exec('create schema if not exists local; create table if not exists local.migrations (name text primary key)')
+  const { rows } = await db.query<{ name: string }>('select name from local.migrations')
+  const done = new Set(rows.map((row) => row.name))
+  for (const name of readdirSync(MIGRATIONS).filter((file) => file.endsWith('.sql')).sort()) {
+    if (done.has(name)) continue
+    await db.transaction(async (tx) => {
+      await tx.exec(readFileSync(join(MIGRATIONS, name), 'utf8'))
+      await tx.query('insert into local.migrations (name) values ($1)', [name])
+    })
+  }
+}
+
+/** Real Postgres running in-process, built from the same migrations that Supabase gets. */
 export async function openLocalDatabase(dir?: string): Promise<PGlite> {
   if (dir) mkdirSync(dir, { recursive: true })
   const db = await PGlite.create(dir ? join(dir, 'db') : undefined)
   await db.exec(SUPABASE_STUB)
-  await db.exec(readFileSync(SCHEMA, 'utf8'))
+  await migrate(db)
   return db
 }
 

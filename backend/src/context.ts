@@ -42,10 +42,10 @@ async function createLocalContext(): Promise<Context> {
   const store = createLocalStore(db)
   const auth = createLocalAuth(db, readSecret(join(dir, 'secret')))
 
-  if ((await store.count('admin_profiles')) === 0) {
+  if ((await store.count('profiles')) === 0) {
     const password = env.LOCAL_ADMIN_PASSWORD || randomBytes(9).toString('base64url')
     const user = await auth.createUser(env.LOCAL_ADMIN_EMAIL, password)
-    await store.insert('admin_profiles', { user_id: user.id, email: user.email, full_name: 'Local admin', role: 'admin' })
+    await store.insert('profiles', { user_id: user.id, email: user.email, full_name: 'Local admin', role: 'super_admin' })
     if (!env.LOCAL_ADMIN_PASSWORD) console.log(`Local CMS login: ${user.email} / ${password}`)
   }
   await seed(store)

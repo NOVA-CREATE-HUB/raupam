@@ -1,0 +1,211 @@
+@import 'tailwindcss';
+@import '@fontsource/cormorant-garamond/latin-500.css';
+@import '@fontsource/cormorant-garamond/latin-600.css';
+@import '@fontsource/cormorant-garamond/latin-500-italic.css';
+@import '@fontsource/cormorant-garamond/latin-ext-500.css';
+@import '@fontsource/cormorant-garamond/latin-ext-600.css';
+@import '@fontsource-variable/plus-jakarta-sans/index.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* Change the two typefaces here and the whole site follows. */
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+  --font-body: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+
+  --bg: #f4efe6;
+  --surface: #faf7f2;
+  --ink: #1a1715;
+  --muted: #57504a;
+  --accent: #b85d3b;
+  --gold: #c9a25b;
+  --line: #dfd7c8;
+  /* One step darker than the accent: white on #b85d3b measures 4.4997:1, just under the 4.5 minimum. */
+  --button: #b75d3b;
+  --on-button: #ffffff;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #12100e;
+  --surface: #1a1715;
+  --ink: #f4efe6;
+  --muted: #a89f94;
+  --accent: #d4724e;
+  --gold: #c9a25b;
+  --line: #2e2925;
+  color-scheme: dark;
+}
+
+.cms {
+  --bg: #faf8f5;
+  --surface: #ffffff;
+  --line: #ece7df;
+  --rail: #1a1715;
+  --on-rail: #f4efe6;
+  --good: #166534;
+  --good-fill: #dcfce7;
+  --hold: #854d0e;
+  --hold-fill: #fef9c3;
+  --neutral: #1a1715;
+  --neutral-fill: #e7e2da;
+}
+
+.dark .cms {
+  --bg: #12100e;
+  --surface: #1a1715;
+  --line: #2e2925;
+  --rail: #0b0a09;
+  --good: #bbf7d0;
+  --good-fill: #14361f;
+  --hold: #fde68a;
+  --hold-fill: #3d2c0b;
+  --neutral: #f4efe6;
+  --neutral-fill: #2e2925;
+}
+
+@theme inline {
+  --font-display: var(--font-display);
+  --font-sans: var(--font-body);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-gold: var(--gold);
+  --color-line: var(--line);
+  --color-button: var(--button);
+  --color-on-button: var(--on-button);
+  --color-rail: var(--rail);
+  --color-on-rail: var(--on-rail);
+  --color-good: var(--good);
+  --color-good-fill: var(--good-fill);
+  --color-hold: var(--hold);
+  --color-hold-fill: var(--hold-fill);
+  --color-neutral: var(--neutral);
+  --color-neutral-fill: var(--neutral-fill);
+  --shadow-soft: 0 1px 2px rgb(26 23 21 / 0.04), 0 8px 24px -12px rgb(26 23 21 / 0.14);
+  --breakpoint-3xl: 112rem;
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--line);
+  }
+
+  html {
+    scroll-padding-top: 6rem;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.4s ease, color 0.4s ease;
+  }
+
+  /* Paper grain: one flat tile at 3%, not a live filter, so scrolling stays cheap. */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    pointer-events: none;
+    opacity: 0.03;
+    background: url('/grain.png');
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    line-height: 1.04;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  button:not(:disabled),
+  [role='button'] {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--ink);
+    color: var(--bg);
+  }
+}
+
+@layer components {
+  /* Page gutter and maximum width, shared by every section. */
+  .frame {
+    width: 100%;
+    max-width: 100rem;
+    margin-inline: auto;
+    padding-inline: clamp(1.25rem, 4.5vw, 5rem);
+  }
+
+  .prose-raupam > * + * {
+    margin-top: 1.15em;
+  }
+  .prose-raupam h2 {
+    margin-top: 1.8em;
+    font-size: 2rem;
+  }
+  .prose-raupam h3 {
+    margin-top: 1.6em;
+    font-size: 1.5rem;
+  }
+  .prose-raupam a {
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-underline-offset: 0.25em;
+  }
+  .prose-raupam ul {
+    list-style: square;
+    padding-left: 1.2em;
+  }
+  .prose-raupam ol {
+    list-style: decimal;
+    padding-left: 1.4em;
+  }
+  .prose-raupam li + li {
+    margin-top: 0.5em;
+  }
+  .prose-raupam li::marker {
+    color: var(--accent);
+  }
+  .prose-raupam blockquote {
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    line-height: 1.25;
+  }
+  .prose-raupam img {
+    width: 100%;
+    height: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
