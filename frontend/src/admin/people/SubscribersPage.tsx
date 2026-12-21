@@ -9,7 +9,7 @@ import type { Page, Subscriber } from '../../lib/types'
 import { useApi } from '../../lib/useApi'
 import { plural } from '../content/shared'
 import { ConfirmDialog, EmptyState, ErrorState, FilterSelect, PageHeader, Pagination, SearchInput, Skeleton, StatusBadge } from '../ui'
-import { query } from './data'
+import { oneOf, query } from './data'
 import { ExportButton } from './ExportButton'
 
 const LIMIT = 50
@@ -17,7 +17,7 @@ const LIMIT = 50
 export default function SubscribersPage() {
   const toast = useToast()
   const [params, setParams] = useSearchParams()
-  const status = params.get('status') ?? ''
+  const status = oneOf(params.get('status'), ['subscribed', 'unsubscribed'])
   const [q, setQ] = useState('')
   const [offset, setOffset] = useState(0)
   const [deleting, setDeleting] = useState<Subscriber>()

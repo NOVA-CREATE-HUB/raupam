@@ -98,6 +98,9 @@ test('submissions', async () => {
   assert.equal((await h.api('GET', '/submissions?q=mensah', undefined, 'admin')).body.count, 1)
   assert.equal((await h.api('GET', '/submissions?q=%25', undefined, 'admin')).body.count, 0)
   assert.equal((await h.api('GET', '/submissions?category=policy', undefined, 'admin')).body.count, 1)
+  // A phone number is found as it was typed, and as it is kept.
+  for (const q of ['024 123 4567', '0241234567', '+233241234567'])
+    assert.equal((await h.api('GET', `/submissions?q=${encodeURIComponent(q)}`, undefined, 'admin')).body.count, 1, q)
   const id = body.items[1].id
   assert.equal((await h.api('PATCH', `/submissions/${id}`, { status: 'archived' }, 'admin')).body.status, 'archived')
   assert.equal((await h.api('GET', '/submissions', undefined, 'admin')).body.count, 1)
@@ -110,6 +113,7 @@ test('submissions', async () => {
   )
   assert.match(first, /^"\d{4}-\d\d-\d\d \d\d:\d\d","Ama Mensah",.*"Archived","Yes","No","No"$/)
   assert.match(csv, /"Unread"/)
+  assert.match(csv, /"\+233241234567","Leadership Academy","Ghana"/)
   assert.match(csv, /"'=HYPERLINK\(""http/)
   assert.match(csv, /"'-2\+3 ""quoted"", line"/)
   assert.match(csv, /"\+233241234567"/)
@@ -203,6 +207,9 @@ test('subscribers', async () => {
   assert.deepEqual((await send(['s@v.test'], randomUUID())).body, { sent: 0, failed: 0, simulated: 0, skipped: 1 })
   await h.api('POST', '/submissions', form({ email: 's@v.test' }))
   assert.equal((await send(['s@v.test'], randomUUID())).body.simulated, 1)
+  // An announcement that comes down to one person is no reply: somebody who left is skipped.
+  const announce = { recipients: ['s@v.test'], subject: 'Hi', message: 'M', idempotency_key: randomUUID(), broadcast: true }
+  assert.equal((await h.api('POST', '/comms/send-email', announce, 'admin')).body.skipped, 1)
   assert.match((await send(['bad', 'z@v.test'])).body.fields.recipients, /bad/)
   // Coming back works, but typing in the address of somebody who left sends at most one email a day.
   const welcomes = () => h.store.count('communication_logs', { where: { event: 'subscriber.welcome' } })

@@ -186,8 +186,8 @@ A draft may hold unfinished sections. Publishing or scheduling one answers 400 w
 | `PATCH /subscribers/:id` | `{status}` |
 | `DELETE /subscribers/:id` | |
 | `GET /subscribers/export.csv` | As above |
-| `POST /comms/send-email` | `{recipients, subject, message, idempotency_key}` gives `{sent, failed, simulated, skipped}`. At most 100 recipients |
-| `POST /comms/send-sms` | `{recipients, message, idempotency_key}` gives the same. At most 480 characters |
+| `POST /comms/send-email` | `{recipients, subject, message, idempotency_key, broadcast?}` gives `{sent, failed, simulated, skipped}`. At most 100 recipients. `broadcast: true` marks an announcement: without it, a message to one person counts as a reply, which also goes to people who unsubscribed or are under 18 |
+| `POST /comms/send-sms` | `{recipients, message, idempotency_key, broadcast?}` gives the same. At most 480 characters |
 | `GET /comms/logs?channel&status&limit&offset` | `CommunicationLog` list |
 
 `idempotency_key`: a UUID made when the form opens. Sending the same key twice never delivers twice (`skipped` counts those).

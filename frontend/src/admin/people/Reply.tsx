@@ -27,7 +27,7 @@ const TRY_AGAIN: Record<Channel, string> = {
 
 interface ReplyProps {
   message: Submission
-  /** Half-written replies, kept while staff look at other messages. */
+  /** Half-written replies, kept while staff look at other messages and screens. */
   drafts: RefObject<Map<string, Draft>>
   onReplied: () => void
 }

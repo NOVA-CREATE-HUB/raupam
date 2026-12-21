@@ -1,6 +1,6 @@
 import { Images, LayoutDashboard, Mail, Send, Settings, Tags, UserRound, Users, UsersRound, type LucideIcon } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
-import { KINDS, type Kind } from '../../../../backend/src/shared/kinds'
+import { KIND_NAMES, KINDS, type Kind } from '../../../../backend/src/shared/kinds'
 import type { Role } from '../../lib/types'
 import { ALL_CONTENT_ICON, SETUP } from '../content/kinds'
 
@@ -92,14 +92,15 @@ export const useEditingKind = () =>
     () => editing,
   )
 
-const EDITOR = /^\/admin\/content\/./
+const EDITOR = /^\/admin\/content\/[^/]+\/?$/
 
 /** The kind a content address is about: the list's filter, or the item in the editor. */
 export function kindOf(pathname: string, search: string, editingKind?: Kind): Kind | undefined {
-  if (EDITOR.test(pathname)) return editingKind ?? (new URLSearchParams(search).get('type') as Kind | null) ?? undefined
-  if (!/^\/admin\/content\/?$/.test(pathname)) return undefined
+  const inEditor = EDITOR.test(pathname)
+  if (inEditor && editingKind) return editingKind
+  if (!inEditor && !/^\/admin\/content\/?$/.test(pathname)) return undefined
   const type = new URLSearchParams(search).get('type')
-  return type && type in KINDS ? (type as Kind) : undefined
+  return KIND_NAMES.find((name) => name === type)
 }
 
 /** The dashboard is every address's parent, so it only counts as current on its own page. */
@@ -107,10 +108,11 @@ export function isCurrent(item: Pick<NavItem, 'to' | 'kind'>, pathname: string, 
   const { to } = item
   if (to === '/admin') return /^\/admin\/?$/.test(pathname)
   if (to === '/admin/content' || item.kind) {
-    if (!/^\/admin\/content(\/|$)/.test(pathname)) return false
+    if (!EDITOR.test(pathname) && !/^\/admin\/content\/?$/.test(pathname)) return false
     return kindOf(pathname, search, editingKind) === item.kind
   }
-  return pathname === to || pathname.startsWith(`${to}/`)
+  // These screens have none below them: a longer address is a wrong one.
+  return pathname.replace(/\/+$/, '') === to
 }
 
 export function titleOf(pathname: string, search = ''): string {

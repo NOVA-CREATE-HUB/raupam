@@ -39,7 +39,7 @@ function useCounts(section: string): Counts {
 
 export function Shell({ onSignOut }: { onSignOut: () => void }) {
   const { role } = useStaff()
-  const { pathname, search } = useLocation()
+  const { pathname, search, key } = useLocation()
   const [narrow, setNarrow] = useState(() => localStorage.getItem(NARROW_KEY) === 'narrow')
   const [drawer, setDrawer] = useState(false)
   const main = useRef<HTMLElement>(null)
@@ -56,7 +56,8 @@ export function Shell({ onSignOut }: { onSignOut: () => void }) {
     shownScreen.current = screen
     main.current?.focus({ preventScroll: true })
   }, [screen])
-  useEffect(() => setDrawer(false), [pathname])
+  // By visit, not by address: the lists of content differ only in their query.
+  useEffect(() => setDrawer(false), [key])
   const closeDrawer = useCallback(() => setDrawer(false), [])
 
   const toggleNarrow = () => {

@@ -2,7 +2,7 @@ import { useSettings } from '../../lib/settings'
 import { SmsCount } from './SmsCount'
 import type { Channel } from './useSender'
 
-/** What the person receiving it will see. Follows the layout in backend/src/services/email.ts. */
+/** What the person receiving it will see. Follows the layout in backend/src/services/templates.ts. */
 export function MessagePreview({ channel, subject, message }: { channel: Channel; subject: string; message: string }) {
   const { brand } = useSettings().settings
   if (channel === 'sms')

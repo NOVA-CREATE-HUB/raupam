@@ -4,8 +4,9 @@ import type { Context } from '../context.js'
 import { HttpError } from '../middleware/error.js'
 import { recordActivity } from '../services/activity.js'
 import { gmt, toCsv, yesNo } from '../services/csv.js'
+import { normalisePhone } from '../services/phone.js'
 import { readSettings } from '../services/settings.js'
-import { ACADEMY_TRACKS, FUND_INTERESTS, PATHWAYS, POLICY_REQUESTS, SCHOOL_LEVELS, readableAnswers, type Pathway } from '../shared/kinds.js'
+import { ACADEMY_TRACKS, FUND_INTERESTS, PATHWAYS, POLICY_REQUESTS, SCHOOL_LEVELS, pathwayName, readableAnswers, type Pathway } from '../shared/kinds.js'
 import { listAll, type Submission, type SubmissionStatus } from '../store/types.js'
 import { emailAddress, honeypot, paging, phoneNumber, search } from './schemas.js'
 import { signUp } from './subscribers.js'
@@ -122,7 +123,7 @@ const seedFrom = (id: string) => parseInt(id.replace(/-/g, '').slice(0, 8), 16)
 const gone = () => new HttpError(404, 'That message no longer exists.')
 
 /** Editors can see the activity list but not messages, so it never says who wrote. */
-const describe = ({ id, category }: Submission) => ({ entity_type: 'submission', entity_id: id, summary: `Message about ${category}` })
+const describe = ({ id, category }: Submission) => ({ entity_type: 'submission', entity_id: id, summary: `a message (${pathwayName(category)})` })
 
 export function submissionsController({ store, comms }: Context) {
   /**
@@ -171,7 +172,8 @@ export function submissionsController({ store, comms }: Context) {
     const { status, category, q, limit, offset } = listSchema.parse(req.query)
     const { rows, count } = await store.list('submissions', {
       where: { status: status ?? ['new', 'reviewed', 'contacted'], ...(category && { category }) },
-      ...(q && { search: { columns: ['full_name', 'email', 'phone', 'message'], text: q } }),
+      // Numbers are kept as +233…, and people type and read them as 024….
+      ...(q && { search: { columns: ['full_name', 'email', 'phone', 'message'], text: normalisePhone(q) ?? q } }),
       order: [{ column: 'created_at', ascending: false }, { column: 'id', ascending: false }],
       limit,
       offset,
@@ -189,7 +191,7 @@ export function submissionsController({ store, comms }: Context) {
       ['Name', (row) => row.full_name],
       ['Email', (row) => row.email],
       ['Phone', (row) => row.phone],
-      ['About', (row) => row.category],
+      ['About', (row) => pathwayName(row.category)],
       ['Country', (row) => String(row.details?.country ?? '')],
       ['Answers', (row) => describeDetails(row.details)],
       ['Message', (row) => row.message],
@@ -198,7 +200,7 @@ export function submissionsController({ store, comms }: Context) {
       ['Thank-you email sent', (row) => yesNo(row.email_sent)],
       ['Thank-you text sent', (row) => yesNo(row.sms_sent)],
     ])
-    await recordActivity(store, req.staff!, { action: 'exported', entity_type: 'submission', summary: `${rows.length} messages` })
+    await recordActivity(store, req.staff!, { action: 'exported', entity_type: 'submission', summary: rows.length === 1 ? '1 message' : `${rows.length} messages` })
     const day = new Date().toISOString().slice(0, 10)
     res.attachment(`raupam-messages-${day}.csv`).set('Cache-Control', 'no-store').type('text/csv').send(csv)
   }

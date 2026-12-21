@@ -1,16 +1,8 @@
 import { ShieldAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { ACADEMY_TRACKS, FUND_INTERESTS, PATHWAYS, POLICY_REQUESTS, SCHOOL_LEVELS, type Pathway } from '../../../../backend/src/shared/kinds'
+import { ACADEMY_TRACKS, FUND_INTERESTS, PATHWAY_NAMES, PATHWAYS, POLICY_REQUESTS, SCHOOL_LEVELS, type Pathway } from '../../../../backend/src/shared/kinds'
 import { useSettings } from '../../lib/settings'
 import type { Submission } from '../../lib/types'
-
-/** Short names for the list and the filter. The public wording in Settings > Join can be longer. */
-const SHORT: Record<Pathway, string> = {
-  chapter: 'Chapter',
-  academy: 'Leadership Academy',
-  fund: 'Cooperative Fund',
-  policy: 'Policy, partnership or press',
-}
 
 /** Each pathway has its own mark, so a long list can be scanned. */
 const TONE: Record<Pathway, string> = {
@@ -32,7 +24,7 @@ export function pathwayOf(message: Pick<Submission, 'category'>): Pathway | null
 /** How the public form names each pathway, for the filter and the message itself. */
 export function usePathwayNames() {
   const { join } = useSettings().settings
-  return Object.fromEntries(PATHWAYS.map((key) => [key, { short: SHORT[key], full: join.pathways?.[key]?.label || SHORT[key] }])) as Record<Pathway, { short: string; full: string }>
+  return Object.fromEntries(PATHWAYS.map((key) => [key, { short: PATHWAY_NAMES[key], full: join.pathways?.[key]?.label || PATHWAY_NAMES[key] }])) as Record<Pathway, { short: string; full: string }>
 }
 
 /** Someone under 18 who asked to join a chapter. They are never sent marketing. */
@@ -45,7 +37,7 @@ export function PathwayTag({ message }: { message: Pick<Submission, 'category' |
   return (
     <span className="flex min-w-0 items-center gap-1.5">
       <span className={`inline-flex min-w-0 items-center truncate rounded-sm border-l-[3px] bg-neutral-fill px-2 py-0.5 text-xs font-semibold text-neutral ${TONE[pathway]}`}>
-        {SHORT[pathway]}
+        {PATHWAY_NAMES[pathway]}
       </span>
       {isMinor(message) && <MinorTag />}
     </span>

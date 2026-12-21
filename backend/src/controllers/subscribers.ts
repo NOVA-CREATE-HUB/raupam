@@ -85,7 +85,7 @@ export function subscribersController({ store, comms }: Context) {
       ['Last agreed to emails (GMT)', (row) => gmt(row.consented_at)],
       ['Unsubscribed (GMT)', (row) => gmt(row.unsubscribed_at)],
     ])
-    await recordActivity(store, req.staff!, { action: 'exported', entity_type: 'subscriber', summary: `${rows.length} subscribers` })
+    await recordActivity(store, req.staff!, { action: 'exported', entity_type: 'subscriber', summary: rows.length === 1 ? '1 subscriber' : `${rows.length} subscribers` })
     const day = new Date().toISOString().slice(0, 10)
     res.attachment(`raupam-subscribers-${day}.csv`).set('Cache-Control', 'no-store').type('text/csv').send(csv)
   }
@@ -99,14 +99,14 @@ export function subscribersController({ store, comms }: Context) {
     const unsubscribed_at = status === 'unsubscribed' ? new Date().toISOString() : null
     const updated = await store.update('subscribers', { id }, { status, unsubscribed_at })
     if (!updated) throw gone()
-    await recordActivity(store, req.staff!, { action: status, entity_type: 'subscriber', entity_id: id, summary: 'A newsletter subscriber' })
+    await recordActivity(store, req.staff!, { action: status, entity_type: 'subscriber', entity_id: id, summary: 'a newsletter subscriber' })
     res.json(present(updated))
   }
 
   const remove: RequestHandler = async (req, res) => {
     const id = z.uuid().parse(req.params.id)
     if (!(await store.remove('subscribers', { id }))) throw gone()
-    await recordActivity(store, req.staff!, { action: 'deleted', entity_type: 'subscriber', entity_id: id, summary: 'A newsletter subscriber' })
+    await recordActivity(store, req.staff!, { action: 'deleted', entity_type: 'subscriber', entity_id: id, summary: 'a newsletter subscriber' })
     res.status(204).end()
   }
 

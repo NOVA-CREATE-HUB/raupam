@@ -7,6 +7,9 @@ export function query(values: Record<string, string | number | undefined>) {
   return new URLSearchParams(filled.map(([name, value]) => [name, String(value)])).toString()
 }
 
+/** A filter from the address, or none when it is not one of the choices. */
+export const oneOf = (value: string | null, choices: readonly string[]) => (value && choices.includes(value) ? value : '')
+
 const PAGE = 200
 
 /** Reads a whole list, page by page, or until `enough` says there is no need to go on. */
